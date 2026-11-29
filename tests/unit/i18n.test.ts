@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { I18N_KEYS, I18N_TABLES, LANGS, setLang, tr, trAuto, trKnown } from '@/lib/i18n'
+import { DICTS, EN } from '@/locales/lang'
+import { toSimplified } from '@/locales/t2s'
 import { importThemeCss, listImported, removeImported } from '@/lib/themeImport'
 
 describe('i18n', () => {
@@ -25,10 +27,30 @@ describe('i18n fallback', () => {
     setLang('fr')
     expect(tr('粗體')).toBe('Bold')
     setLang('zh-CN')
-    expect(tr('開啟檔案…')).toBe('开启文件…')
+    expect(tr('開啟檔案…')).toBe('打开文件…')
     expect(tr('儲存')).toBe('保存')
     setLang('zh-TW')
     expect(tr('粗體')).toBe('粗體')
+  })
+})
+
+describe('language files', () => {
+  it('every language is its own file, registered once and listed in LANGS', () => {
+    for (const l of LANGS) expect(DICTS[l.id], l.id).toBeDefined()
+    expect(Object.keys(DICTS).length).toBe(LANGS.length)
+  })
+  it('zh-CN is a complete table of the simplified language and has no leftover traditional characters', () => {
+    const zh = DICTS['zh-CN']
+    for (const k of Object.keys(EN)) expect(zh[k], k).toBeTruthy()
+    const mixed = Object.entries(zh).filter(([, v]) => toSimplified(v) !== v).map(([k]) => k)
+    expect(mixed).toEqual([])
+  })
+  it('non-Chinese languages only hold their own language (no CJK ideographs in values)', () => {
+    for (const id of ['en', 'fr', 'de', 'es', 'it', 'pt', 'ru', 'ar', 'hi']) {
+      const bad = Object.entries(DICTS[id]).filter(([, v]) => /[\u4e00-\u9fff]/.test(v)).map(([k]) => k)
+      // 少數條目（例如「文A」「A/文」）本來就含漢字；其餘都不應該有
+      expect(bad.filter((k) => !/文/.test(k)), id).toEqual([])
+    }
   })
 })
 

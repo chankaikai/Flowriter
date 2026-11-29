@@ -1,7 +1,7 @@
 /**
  * 補充翻譯：選單項目、功能區按鈕、命令標題與提示。
  * 英文為完整；其他非中文語言查不到時退回英文（外國使用者看英文比看中文有用）。
- * 簡體中文用逐字轉換，不需要另外維護一份表。
+ * 簡體中文有自己的完整詞表（lang/zh-CN.ts），不再靠執行時逐字轉換。
  */
 export const EN: Record<string, string> = {
   'AI 改寫選取文字': 'AI rewrite selection', '上一個分頁': 'Previous tab', '下一個分頁': 'Next tab', '主題：跟隨系統': 'Theme: follow system',
@@ -46,23 +46,4 @@ export const EN: Record<string, string> = {
   '高音譜號': 'Treble clef', '低音譜號': 'Bass clef', '中音譜號': 'Alto clef', '調號': 'Key', '拍號': 'Time signature', '連音線': 'Slur', '延音線': 'Tie',
   '三連音': 'Triplet', '踏板踩下': 'Pedal down', '踏板抬起': 'Pedal up', '高八度': 'Octave up', '低八度': 'Octave down', '附點': 'Dotted', '八分': 'Eighth',
   '十六分': 'Sixteenth', '延時線': 'Sustain dash', '功能標記': 'Function mark'
-}
-
-const SIMP: Record<string, string> = {}
-// 繁→簡：只收會出現在介面文字裡的字，漏掉的字會維持繁體（仍可讀）
-const T2S_FROM = '啟檔編輯插檢視導覽寫歷與整收護專匯區塊連結記階說復儲開關另為執顯隱縮縮預設體調譜聲總載後選擇類別層項時點擊內並設則備註總結權鎖機議庫窗頁邊便籤閱讀鍵樹資料夾圖兩個來這種還對於從當開關網頁應該請輸確認為產傳歸動態處條無單裡面項們進測試錯誤訊嘗確應驗證覆蓋稱組織變實現畫響優級環繞電腦戶語氣讀聽寫繪點線號碼臺灣當時間經過計劃導引釋義異範圍術語視覺幫助響應稅購買賣價錢銀屬於樣業務'
-const T2S_TO = '启档编辑插检视导览写历与整收护专汇区块连结记阶说复储开关另为执显隐缩缩预设体调谱声总载后选择类别层项时点击内并设则备注总结权锁机议库窗页边便签阅读键树资料夹图两个来这种还对于从当开关网页应该请输确认为产传归动态处条无单里面项们进测试错误讯尝确应验证覆盖称组织变实现画响优级环绕电脑户语气读听写绘点线号码台湾当时间经过计划导引释义异范围术语视觉帮助响应税购买卖价钱银属于样业务'
-{
-  const a = [...T2S_FROM], b = [...T2S_TO]
-  const n = Math.min(a.length, b.length)
-  for (let i = 0; i < n; i++) SIMP[a[i]] = b[i]
-}
-// 逐字轉換前先處理幾個詞，避免「檔案」變「档案」以外的歧義詞
-const WORDS: [string, string][] = [['檔案', '文件'], ['游標', '光标'], ['儲存', '保存'], ['程式', '程序'], ['資料夾', '文件夹'], ['源碼', '源码'], ['代碼', '代码'], ['表格', '表格'], ['剪貼簿', '剪贴板'], ['介面', '界面'], ['設定', '设置'], ['預覽', '预览'], ['匯出', '导出'], ['復原', '撤销'], ['重做', '重做'], ['視窗', '窗口'], ['分頁', '标签页'], ['列表', '列表'], ['清單', '清单'], ['便籤', '便签']]
-export function toSimplified(zh: string): string {
-  let s = zh
-  for (const [a, b] of WORDS) s = s.split(a).join(b)
-  let out = ''
-  for (const ch of s) out += SIMP[ch] ?? ch
-  return out
 }

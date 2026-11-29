@@ -394,3 +394,7 @@ html[data-tone='dark'] .music-block[data-lang='lilypond'] .music-mount svg { fil
 .editor-col .milkdown .list-item .label-wrapper, .editor-col .milkdown li::marker { font-family: var(--font-num, var(--font-list, var(--font-body))); }
 .editor-col .milkdown table, .editor-col .milkdown th, .editor-col .milkdown td { font-family: var(--font-table, var(--font-body)); }
 .editor-col .milkdown blockquote { font-family: var(--font-quote, var(--font-body)); }
+
+/* 拖滑桿時停用所有視窗拖曳區，避免視窗被拖著跑 */
+body.sp-dragging * { -webkit-app-region: no-drag !important; }
+.sp-box, .rb-drop, .pop, .xdetail { -webkit-app-region: no-drag; }

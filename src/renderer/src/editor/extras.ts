@@ -115,7 +115,7 @@ export const footnoteDefNode = $node('inkwell_fndef', () => ({
       // 空的定義在 .md 裡以零寬空格佔位（見 toMarkdown）；讀回來時還原成空段落
       const kids: any[] = node.children ?? []
       const placeholder = kids.length === 1 && kids[0].type === 'paragraph' && kids[0].children?.length === 1 && kids[0].children[0].type === 'text' && kids[0].children[0].value === '\u200b'
-      if (placeholder) {
+      if (placeholder || kids.length === 0) {
         state.openNode(type.schema.nodes.paragraph)
         state.closeNode()
       } else state.next(kids)
