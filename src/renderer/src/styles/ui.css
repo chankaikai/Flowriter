@@ -512,3 +512,6 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .ct-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--hover); font-size: 12px; cursor: pointer; }
 .ct-item input[type='color'] { width: 28px; height: 28px; border: 0; padding: 0; background: none; cursor: pointer; }
 .ct-item code { margin-left: auto; color: var(--fg-faint); font-size: 11px; }
+.ver-list { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.ver-list .clip-pick { padding: 3px 6px; border-radius: 8px; font-size: 12px; }
+.ver-list .clip-pick:hover { background: var(--hover); }

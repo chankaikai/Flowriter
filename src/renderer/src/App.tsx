@@ -46,6 +46,7 @@ import { Ruler } from '@/components/Ruler'
 import { SelectionBubble } from '@/components/SelectionBubble'
 import { ResumeBubble } from '@/components/ResumeBubble'
 import { TextPrompt, type PromptRequest } from '@/components/TextPrompt'
+import { CapacityDialog, clampKeep } from '@/components/VersionAdmin'
 import { addResume, getBookmark, getResumes, removeResume, saveCaret, type Resume } from '@/lib/bookmarks'
 import { ResumePanel } from '@/components/ResumePanel'
 import { Dashboard } from '@/components/Dashboard'
@@ -171,6 +172,28 @@ export default function App() {
   const [ambient, setAmbientKind] = useState<AmbientKind>('off')
   const [reading, setReading] = useState(false)
   const lastSnap = useRef<Record<string, number>>({})
+  /** 版本快照：帶上容量與保留天數；達上限時彈出覆蓋警告（每個「覆蓋週期」只問一次） */
+  const [capDlg, setCapDlg] = useState<{ path: string; md: string } | null>(null)
+  const overwriteOk = useRef<Set<string>>(new Set())
+  const capAsked = useRef<Set<string>>(new Set())
+  const snapshotVersion = useCallback(async (path: string, md: string, force = false) => {
+    const st = settingsRef.current
+    const keep = clampKeep(st.histKeep)
+    const r = await window.api.historySave(path, md, { keep, overwrite: force || overwriteOk.current.has(path), retainDays: st.histRetainDays })
+    if (r === 'full' && !capAsked.current.has(path)) {
+      capAsked.current.add(path)
+      setCapDlg({ path, md })
+    }
+  }, [])
+  useEffect(() => {
+    // 容量或刪除版本後，視為新的覆蓋週期
+    const reset = () => {
+      overwriteOk.current.clear()
+      capAsked.current.clear()
+    }
+    window.addEventListener('flowriter:history-changed', reset)
+    return () => window.removeEventListener('flowriter:history-changed', reset)
+  }, [])
   const [sticky, setSticky] = useState(false)
   /** 由分頁拖出建立的視窗：不讀寫「上次分頁」的工作階段，避免蓋掉主視窗的 */
   const secondary = useRef(false)
@@ -349,7 +372,7 @@ export default function App() {
         const gap = Math.max(90, settingsRef.current.autosaveSec) * 1000
         if (!silent || now - (lastSnap.current[d.path] || 0) >= (settingsRef.current.autosaveSec >= 90 ? 1000 : gap)) {
           lastSnap.current[d.path] = now
-          void window.api.historySave(d.path, md)
+          void snapshotVersion(d.path, md)
         }
       } else showToast(tr('儲存失敗'))
     },
@@ -951,7 +974,7 @@ export default function App() {
       snapshotActive()
       const t = tabsRef.current.find((x) => x.id === activeIdRef.current)
       if (!t || md === t.md) return
-      if (t.path) void window.api.historySave(t.path, t.md)
+      if (t.path) void snapshotVersion(t.path, t.md)
       t.md = md
       activate(t)
       if (settingsRef.current.autosave && t.path) {
@@ -2151,6 +2174,26 @@ export default function App() {
             ).map(([id, label, icon]) => ({ id, label, icon, run: () => cmdRun(id) }))}
           />
           <TextPrompt req={promptReq} />
+          {capDlg && (
+            <CapacityDialog
+              keep={clampKeep(settings.histKeep)}
+              onAdjust={(n) => {
+                update({ histKeep: n })
+                settingsRef.current = { ...settingsRef.current, histKeep: n }
+                window.dispatchEvent(new Event('flowriter:history-changed'))
+                const d = capDlg
+                setCapDlg(null)
+                void snapshotVersion(d.path, d.md)
+              }}
+              onConfirm={() => {
+                overwriteOk.current.add(capDlg.path)
+                const d = capDlg
+                setCapDlg(null)
+                void snapshotVersion(d.path, d.md)
+              }}
+              onCancel={() => setCapDlg(null)}
+            />
+          )}
           {cmp && (
             <CompareView
               current={cmp.current}
@@ -2185,6 +2228,8 @@ export default function App() {
             {panel === 'history' && (
               <TimeMachine
                 path={doc.path}
+                paraDays={settings.paraRetainDays}
+                trashDays={settings.trashRetainDays}
                 current={() => mdRef.current}
                 onMilestone={milestoneCmd}
                 onJump={(t) => { if (!jumpText(t)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
@@ -2476,6 +2521,7 @@ export default function App() {
         version={appVersion}
         updateStatus={upd}
         materialKind={matKind}
+        docPath={doc.path}
         onClose={() => setSettingsOpen(false)}
       />
       <div className={`toast${toast ? ' show' : ''}`}>{toast?.msg}</div>

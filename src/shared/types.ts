@@ -191,7 +191,12 @@ export interface InkwellApi {
   openExternal(url: string): void
   reveal(path: string): void
   /** 版本快照（時光機） */
-  historySave(path: string, content: string): Promise<boolean>
+  /** 回傳 'full'：已達版本上限、尚未同意覆蓋最舊版本（沒有寫入） */
+  historySave(path: string, content: string, opts?: { keep?: number; overwrite?: boolean; retainDays?: number }): Promise<boolean | 'full'>
+  historyDelete(path: string, tss: number[]): Promise<number>
+  historyClear(path: string): Promise<number>
+  historyDismissed(path: string): Promise<string[]>
+  historyDismiss(path: string, keys: string[]): Promise<boolean>
   historyList(path: string): Promise<HistoryItem[]>
   historyRead(path: string, ts: number): Promise<string | null>
   historyMilestone(path: string, content: string, tag: string): Promise<boolean>

@@ -574,7 +574,14 @@ function registerIpc(): void {
     }
   }
 
-  const histWrite = async (p: string, content: string, force: boolean): Promise<number | null> => {
+  interface HistOpts {
+    keep?: number
+    overwrite?: boolean
+    retainDays?: number
+  }
+  /** 回傳 'full'＝已達版本上限且尚未取得覆蓋同意（此時不寫入） */
+  const histWrite = async (p: string, content: string, force: boolean, o: HistOpts = {}): Promise<number | null | 'full'> => {
+    const keep = Math.max(10, Math.min(2000, Math.floor(o.keep || HIST_KEEP)))
     const dir = histDir(p)
     await fs.mkdir(dir, { recursive: true })
     await fs.writeFile(join(dir, 'name.txt'), basename(p), 'utf8').catch(() => {})
@@ -584,11 +591,28 @@ function registerIpc(): void {
       const prev = await fs.readFile(join(dir, last), 'utf8')
       if (prev === content) return force ? Number(last.slice(0, -3)) : null
     }
+    // 保留天數：超過的非里程碑版本直接清掉（只有「版本」這一項會提示覆蓋，保留期限是使用者自己設的，不另外提示）
+    let all = [...names]
+    if (o.retainDays && o.retainDays > 0) {
+      const cutoff = Date.now() - o.retainDays * 86_400_000
+      for (const n of [...all]) {
+        const t = Number(n.slice(0, -3))
+        if (t < cutoff && !(await tagOf(dir, t))) {
+          all = all.filter((x) => x !== n)
+          await fs.unlink(join(dir, n)).catch(() => {})
+        }
+      }
+    }
+    if (all.length >= keep && !o.overwrite) {
+      let deletable = false
+      for (const n of all) if (!(await tagOf(dir, Number(n.slice(0, -3))))) { deletable = true; break }
+      if (deletable) return 'full'
+    }
     const ts = Date.now()
     await fs.writeFile(join(dir, `${ts}.md`), content, 'utf8')
-    // 只保留最近 HIST_KEEP 份；有標籤的里程碑不會被清掉
-    const all = [...names]
-    for (let i = 0; all.length >= HIST_KEEP && i < all.length; ) {
+    // 只保留最近 keep 份；有標籤的里程碑不會被清掉
+    all = [...all]
+    for (let i = 0; all.length >= keep && i < all.length; ) {
       const n = all[i]
       if (await tagOf(dir, Number(n.slice(0, -3)))) {
         i++
@@ -600,9 +624,68 @@ function registerIpc(): void {
     return ts
   }
 
-  ipcMain.handle('history:save', async (_e, p: string, content: string) => {
+  ipcMain.handle('history:save', async (_e, p: string, content: string, o?: HistOpts) => {
     try {
-      return (await histWrite(p, content, false)) != null
+      const r = await histWrite(p, content, false, o)
+      return r === 'full' ? 'full' : r != null
+    } catch {
+      return false
+    }
+  })
+
+  /** 刪除指定版本（連同標籤），不可復原。 */
+  ipcMain.handle('history:delete', async (_e, p: string, tss: number[]) => {
+    try {
+      const dir = histDir(p)
+      let n = 0
+      for (const t of tss) {
+        const ts = Math.floor(Number(t))
+        if (!Number.isFinite(ts) || ts <= 0) continue
+        await fs.unlink(join(dir, `${ts}.md`)).then(() => n++).catch(() => {})
+        await fs.unlink(join(dir, `${ts}.tag`)).catch(() => {})
+      }
+      return n
+    } catch {
+      return 0
+    }
+  })
+
+  /** 清空這份文件的所有版本。 */
+  ipcMain.handle('history:clear', async (_e, p: string) => {
+    try {
+      const dir = histDir(p)
+      let n = 0
+      for (const f of await fs.readdir(dir)) {
+        if (/^\d+\.(md|tag)$/.test(f)) {
+          await fs.unlink(join(dir, f)).catch(() => {})
+          if (f.endsWith('.md')) n++
+        }
+      }
+      return n
+    } catch {
+      return 0
+    }
+  })
+
+  /** 「段落回滾／垃圾桶」中被使用者刪除（隱藏）的項目；以內容雜湊記錄。 */
+  ipcMain.handle('history:dismissed', async (_e, p: string) => {
+    try {
+      return JSON.parse(await fs.readFile(join(histDir(p), 'dismissed.json'), 'utf8')) as string[]
+    } catch {
+      return []
+    }
+  })
+  ipcMain.handle('history:dismiss', async (_e, p: string, keys: string[]) => {
+    try {
+      const dir = histDir(p)
+      await fs.mkdir(dir, { recursive: true })
+      let cur: string[] = []
+      try {
+        cur = JSON.parse(await fs.readFile(join(dir, 'dismissed.json'), 'utf8'))
+      } catch { /* 第一次 */ }
+      const set = new Set([...cur, ...keys.filter((k) => typeof k === 'string').slice(0, 5000)])
+      await fs.writeFile(join(dir, 'dismissed.json'), JSON.stringify([...set]), 'utf8')
+      return true
     } catch {
       return false
     }
@@ -611,8 +694,8 @@ function registerIpc(): void {
   /** 把目前內容存成有名字的里程碑（內容與最近一版相同時，直接替那一版加標籤）。 */
   ipcMain.handle('history:milestone', async (_e, p: string, content: string, tag: string) => {
     try {
-      const ts = await histWrite(p, content, true)
-      if (ts == null) return false
+      const ts = await histWrite(p, content, true, { overwrite: true })
+      if (ts == null || ts === 'full') return false
       await fs.writeFile(join(histDir(p), `${ts}.tag`), tag.trim().slice(0, 60), 'utf8')
       return true
     } catch {

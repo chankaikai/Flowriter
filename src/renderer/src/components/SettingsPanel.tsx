@@ -8,6 +8,7 @@ import { THEMES, CUSTOM_THEME_ID, DEFAULT_CUSTOM, themeById, type CustomTheme } 
 import { ExpandCard } from './ExpandCard'
 import { Icon } from './Icon'
 import { AiSetup } from './AiSetup'
+import { VersionManager, DaysField, clampKeep, HIST_MIN, HIST_MAX } from './VersionAdmin'
 import { resolveAi } from '@/lib/ai'
 import { Segmented } from './Segmented'
 import { AboutPanel } from './AboutPanel'
@@ -64,6 +65,7 @@ export function SettingsPanel({
   materialKind,
   version,
   updateStatus,
+  docPath,
   onClose
 }: {
   open: boolean
@@ -73,6 +75,7 @@ export function SettingsPanel({
   materialKind: MaterialSupport
   version: string
   updateStatus: UpdateStatus
+  docPath?: string | null
   onClose(): void
 }) {
   const keyed = commands.filter((c) => c.keys?.length)
@@ -255,6 +258,29 @@ export function SettingsPanel({
 
             <ExpandCard wide active={open} icon="image" title={tr('圖片與圖床')} summary={tr('PicGo、自訂 HTTP 圖床')}>
               <ImageHostPanel />
+            </ExpandCard>
+
+            <div className="xgroup">{tr('時光機')}</div>
+            <ExpandCard wide
+              active={open}
+              icon="history"
+              title={tr('版本與時光機')}
+              summary={trf('最多 {0} 個版本', clampKeep(settings.histKeep))}
+            >
+              <div className="ai-setup">
+                <label>
+                  <span>{trf('版本數量上限（{0}–{1}）', HIST_MIN, HIST_MAX)}</span>
+                  <input className="ai-input" type="number" min={HIST_MIN} max={HIST_MAX} value={settings.histKeep}
+                    onChange={(e) => { update({ histKeep: clampKeep(+e.target.value) }); window.dispatchEvent(new Event('flowriter:history-changed')) }} />
+                </label>
+                <p className="hist-hint">{tr('達到上限後，新快照會覆蓋最舊的版本；只有「版本」會先跳出提示，段落回滾與垃圾桶不提示。')}</p>
+                <DaysField label={tr('版本保留天數（0＝不限）')} value={settings.histRetainDays} onChange={(v) => update({ histRetainDays: v })} />
+                <DaysField label={tr('段落回滾保留天數（0＝不限）')} value={settings.paraRetainDays} onChange={(v) => update({ paraRetainDays: v })} />
+                <DaysField label={tr('垃圾桶保留天數（0＝不限）')} value={settings.trashRetainDays} onChange={(v) => update({ trashRetainDays: v })} />
+                <div className="set-sep" />
+                <div className="set-help">{tr('目前文件的版本：可勾選刪除，或清空全部（皆不可復原）。')}</div>
+                <VersionManager path={docPath ?? null} />
+              </div>
             </ExpandCard>
 
             <div className="xgroup">{tr('AI 與自訂')}</div>

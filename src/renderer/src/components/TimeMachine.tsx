@@ -3,13 +3,18 @@ import { fmtTime, HistoryPanel } from './Panels'
 import { diffBlocks, findDeleted, mergeHunks, splitBlocks } from '@/lib/diff'
 import { parseOutline, sectionRange } from '@/lib/markdown'
 import { pickMemories, type Memory } from '@/lib/memories'
-import { tr } from '@/lib/i18n'
+import { tr, trf } from '@/lib/i18n'
+import { confirmBox } from '@/lib/confirm'
+import { VersionManager } from './VersionAdmin'
 
 type Tab = 'versions' | 'blocks' | 'trash' | 'section' | 'memory'
 const TABS: [Tab, string][] = [['versions', '版本'], ['blocks', '段落回滾'], ['trash', '垃圾桶'], ['section', '章節演進'], ['memory', '那年今天']]
 
 interface Props {
   path: string | null
+  /** 段落回滾／垃圾桶只看最近幾天內的版本（0＝不限） */
+  paraDays?: number
+  trashDays?: number
   current: () => string
   onRestore(md: string): void
   onInsert(md: string): void
@@ -27,7 +32,15 @@ export function TimeMachine(p: Props) {
           <button key={k} className={`chip${tab === k ? ' on' : ''}`} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
-      {tab === 'versions' && <HistoryPanel path={p.path} current={p.current} onRestore={p.onRestore} onMilestone={p.onMilestone} />}
+      {tab === 'versions' && (
+        <>
+          <HistoryPanel path={p.path} current={p.current} onRestore={p.onRestore} onMilestone={p.onMilestone} />
+          <details className="ver-details">
+            <summary>{tr('管理版本（刪除）')}</summary>
+            <VersionManager path={p.path} />
+          </details>
+        </>
+      )}
       {tab === 'blocks' && <BlocksTab {...p} />}
       {tab === 'trash' && <TrashTab {...p} />}
       {tab === 'section' && <SectionTab {...p} />}
@@ -36,7 +49,32 @@ export function TimeMachine(p: Props) {
   )
 }
 
-function useSnaps(path: string | null, limit = 60) {
+/** 以內容雜湊記錄「已刪除」的項目 */
+const hashKey = (t: string): string => {
+  let h = 5381
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0
+  return `${t.length}:${h >>> 0}`
+}
+
+function useDismissed(path: string | null) {
+  const [set, setSet] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    let live = true
+    if (path) void window.api.historyDismissed(path).then((l) => live && setSet(new Set(l)))
+    return () => {
+      live = false
+    }
+  }, [path])
+  const dismiss = async (keys: string[]) => {
+    if (!path || !keys.length) return
+    if (!(await confirmBox(trf('要刪除這 {0} 項嗎？\n刪除後無法復原。', keys.length), tr('刪除')))) return
+    await window.api.historyDismiss(path, keys)
+    setSet((s) => new Set([...s, ...keys]))
+  }
+  return { set, dismiss }
+}
+
+function useSnaps(path: string | null, limit = 60, days = 0) {
   const [snaps, setSnaps] = useState<{ ts: number; md: string }[] | null>(null)
   useEffect(() => {
     let live = true
@@ -45,17 +83,19 @@ function useSnaps(path: string | null, limit = 60) {
       setSnaps([])
       return
     }
-    window.api.historyReadAll(path, limit).then((l) => live && setSnaps(l))
+    const cutoff = days > 0 ? Date.now() - days * 86_400_000 : 0
+    window.api.historyReadAll(path, limit).then((l) => live && setSnaps(cutoff ? l.filter((x) => x.ts >= cutoff) : l))
     return () => {
       live = false
     }
-  }, [path, limit])
+  }, [path, limit, days])
   return snaps
 }
 
 /* ---- 段落級還原：只把勾選的段落換回舊版 ---- */
-function BlocksTab({ path, current, onRestore, onJump }: Props) {
-  const snaps = useSnaps(path)
+function BlocksTab({ path, current, onRestore, onJump, paraDays }: Props) {
+  const snaps = useSnaps(path, 60, paraDays ?? 0)
+  const dm = useDismissed(path)
   const [ts, setTs] = useState<number | null>(null)
   const [pick, setPick] = useState<Set<number>>(new Set())
   const cur = useMemo(() => current(), [current])
@@ -65,7 +105,8 @@ function BlocksTab({ path, current, onRestore, onJump }: Props) {
   if (!path) return <p className="pop-empty">{tr('先儲存檔案，才會開始記錄版本。')}</p>
   if (!snaps) return <p className="pop-empty">{tr('讀取中…')}</p>
   if (!snaps.length) return <p className="pop-empty">{tr('還沒有歷史版本。')}</p>
-  const changes = hunks.map((h, i) => [h, i] as const).filter(([h]) => h.kind === 'change')
+  const changes = hunks.map((h, i) => [h, i] as const).filter(([h]) => h.kind === 'change' && !dm.set.has(hashKey(h.old.join('\n\n') + '|' + h.cur.join('\n\n'))))
+  const keyOf = (h: (typeof hunks)[number]) => hashKey(h.old.join('\n\n') + '|' + h.cur.join('\n\n'))
   return (
     <>
       <select className="tm-select" value={snap?.ts} onChange={(e) => setTs(+e.target.value)}>
@@ -90,17 +131,21 @@ function BlocksTab({ path, current, onRestore, onJump }: Props) {
         ))}
       </div>
       <div className="pop-actions">
+        <button className="btn ghost" disabled={!changes.length} onClick={() => setPick(pick.size === changes.length ? new Set() : new Set(changes.map(([, i]) => i)))}>{pick.size === changes.length && changes.length ? tr('取消全選') : tr('全選')}</button>
         <button className="btn" disabled={!pick.size} onClick={() => onRestore(mergeHunks(hunks, pick))}>換回勾選的 {pick.size} 處</button>
+        <button className="btn ghost" disabled={!pick.size} onClick={() => void dm.dismiss([...pick].map((i) => keyOf(hunks[i])))}>{trf('刪除選取（{0}）', pick.size)}</button>
       </div>
     </>
   )
 }
 
 /* ---- 垃圾桶：歷史裡有、現在沒有的段落 ---- */
-function TrashTab({ path, current, onInsert }: Props) {
-  const snaps = useSnaps(path, 80)
+function TrashTab({ path, current, onInsert, trashDays }: Props) {
+  const snaps = useSnaps(path, 80, trashDays ?? 0)
+  const dm = useDismissed(path)
+  const [pick, setPick] = useState<Set<string>>(new Set())
   const cur = useMemo(() => current(), [current])
-  const items = useMemo(() => (snaps ? findDeleted(cur, snaps).slice(0, 60) : []), [snaps, cur])
+  const items = useMemo(() => (snaps ? findDeleted(cur, snaps).filter((x) => !dm.set.has(hashKey(x.text))).slice(0, 60) : []), [snaps, cur, dm.set])
   if (!path) return <p className="pop-empty">{tr('先儲存檔案，才會開始記錄版本。')}</p>
   if (!snaps) return <p className="pop-empty">{tr('讀取中…')}</p>
   if (!items.length) return <p className="pop-empty">{tr('沒有找到被刪掉的段落。')}</p>
@@ -110,6 +155,7 @@ function TrashTab({ path, current, onInsert }: Props) {
       <div className="tm-list">
         {items.map((it, i) => (
           <div key={i} className="tm-hunk">
+            <input type="checkbox" checked={pick.has(hashKey(it.text))} onChange={() => setPick((s) => { const n = new Set(s); const k = hashKey(it.text); n.has(k) ? n.delete(k) : n.add(k); return n })} />
             <span style={{ flex: 1 }}>
               <small className="tm-when">{fmtTime(it.ts)} 還在</small>
               <pre className="tm-add">{it.text.length > 400 ? it.text.slice(0, 400) + '…' : it.text}</pre>
@@ -117,6 +163,10 @@ function TrashTab({ path, current, onInsert }: Props) {
             <button className="btn ghost" onClick={() => onInsert(it.text)}>{tr('插回游標處')}</button>
           </div>
         ))}
+      </div>
+      <div className="pop-actions">
+        <button className="btn ghost" onClick={() => setPick(pick.size === items.length ? new Set() : new Set(items.map((x) => hashKey(x.text))))}>{pick.size === items.length && items.length ? tr('取消全選') : tr('全選')}</button>
+        <button className="btn" disabled={!pick.size} onClick={() => void dm.dismiss([...pick]).then(() => setPick(new Set()))}>{trf('刪除選取（{0}）', pick.size)}</button>
       </div>
     </>
   )

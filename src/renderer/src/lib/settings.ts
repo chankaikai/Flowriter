@@ -48,6 +48,12 @@ export interface Settings {
   surfaceOpacity: number
   winMaterial: 'acrylic' | 'mica'
   customCss: string
+  /** 時光機：版本數量上限（10–2000） */
+  histKeep: number
+  /** 版本／段落回滾／垃圾桶各自的保留天數（0＝不限） */
+  histRetainDays: number
+  paraRetainDays: number
+  trashRetainDays: number
   /** 自訂主題的顏色 */
   customTheme: CustomTheme
   autoTheme: boolean
@@ -96,6 +102,10 @@ export const DEFAULT_SETTINGS: Settings = {
   surfaceOpacity: 0.72,
   winMaterial: 'acrylic',
   customCss: '',
+  histKeep: 200,
+  histRetainDays: 0,
+  paraRetainDays: 0,
+  trashRetainDays: 0,
   customTheme: DEFAULT_CUSTOM,
   autoTheme: false,
   inkRipple: true,
