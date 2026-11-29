@@ -14,9 +14,34 @@ pub fn encode(data: &[u8]) -> String {
     out
 }
 
+/// 解碼標準 base64（忽略空白與結尾 `=`）。含非法字元回傳 None。
+pub fn decode(src: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(src.len() / 4 * 3);
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for b in src.bytes() {
+        let v = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' | b'\n' | b'\r' | b' ' | b'\t' => continue,
+            _ => return None,
+        };
+        acc = acc << 6 | v as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
+        }
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::encode;
+    use super::{decode, encode};
     #[test]
     fn rfc4648_vectors() {
         assert_eq!(encode(b""), "");
@@ -26,5 +51,14 @@ mod tests {
         assert_eq!(encode(b"foob"), "Zm9vYg==");
         assert_eq!(encode(b"fooba"), "Zm9vYmE=");
         assert_eq!(encode(b"foobar"), "Zm9vYmFy");
+    }
+    #[test]
+    fn decode_roundtrip() {
+        for n in 0..40usize {
+            let d: Vec<u8> = (0..n).map(|i| (i * 37 + 11) as u8).collect();
+            assert_eq!(decode(&encode(&d)).unwrap(), d, "{n}");
+        }
+        assert_eq!(decode("Zm9v\nYmE=").unwrap(), b"fooba");
+        assert!(decode("Zm9v*").is_none());
     }
 }

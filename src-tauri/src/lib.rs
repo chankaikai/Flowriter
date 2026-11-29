@@ -218,6 +218,124 @@ fn history_read_key(h: Hist, key: String, ts: f64) -> Option<String> {
     h.read_key(&key, ts)
 }
 
+// ---------- 時間膠囊 / 加密抽屜 / sidecar（notes・refs・locks） ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CapsuleMeta {
+    id: String,
+    title: String,
+    created_at: f64,
+    unlock_at: f64,
+}
+
+/// `{ok:false}`、`{ok:false,unlockAt}` 或 `{ok:true,title,text}`
+#[tauri::command]
+fn capsule_create(c: tauri::State<core::Capsules>, title: String, text: String, unlock_at: f64) -> Option<String> {
+    c.create(&title, &text, unlock_at)
+}
+#[tauri::command]
+fn capsule_list(c: tauri::State<core::Capsules>) -> Vec<CapsuleMeta> {
+    c.list().into_iter().map(|m| CapsuleMeta { id: m.id, title: m.title, created_at: m.created_at, unlock_at: m.unlock_at }).collect()
+}
+#[tauri::command]
+fn capsule_open(c: tauri::State<core::Capsules>, id: String) -> serde_json::Value {
+    match c.open(&id) {
+        core::CapsuleOpen::Locked(t) => serde_json::json!({ "ok": false, "unlockAt": t }),
+        core::CapsuleOpen::Opened { title, text } => serde_json::json!({ "ok": true, "title": title, "text": text }),
+        core::CapsuleOpen::Failed => serde_json::json!({ "ok": false }),
+    }
+}
+#[tauri::command]
+fn capsule_delete(c: tauri::State<core::Capsules>, id: String) -> bool {
+    c.delete(&id)
+}
+
+#[tauri::command]
+fn drawer_read(d: tauri::State<core::Drawer>) -> Option<String> {
+    d.read()
+}
+#[tauri::command]
+fn drawer_write(d: tauri::State<core::Drawer>, blob: String) -> bool {
+    d.write(&blob)
+}
+
+/// AES-256-GCM，格式與 Electron 版相同：iv(12) | tag(16) | 密文
+struct Gcm(aes_gcm::Aes256Gcm);
+
+impl core::Aead for Gcm {
+    fn seal(&self, plain: &[u8]) -> Vec<u8> {
+        use aes_gcm::aead::{AeadInPlace, OsRng};
+        use aes_gcm::AeadCore;
+        let nonce = aes_gcm::Aes256Gcm::generate_nonce(&mut OsRng);
+        let mut buf = plain.to_vec();
+        let tag = self.0.encrypt_in_place_detached(&nonce, b"", &mut buf).expect("encrypt");
+        let mut out = nonce.to_vec();
+        out.extend_from_slice(&tag);
+        out.extend_from_slice(&buf);
+        out
+    }
+    fn open(&self, raw: &[u8]) -> Option<Vec<u8>> {
+        use aes_gcm::aead::{generic_array::GenericArray, AeadInPlace};
+        let (iv, rest) = raw.split_at(12);
+        let (tag, ct) = rest.split_at(16);
+        let mut buf = ct.to_vec();
+        self.0.decrypt_in_place_detached(GenericArray::from_slice(iv), b"", &mut buf, GenericArray::from_slice(tag)).ok()?;
+        Some(buf)
+    }
+}
+
+fn sidecar_read(c: &Gcm, doc: &str, name: &str) -> String {
+    core::read_sidecar(&core::sidecar_file(doc, name), c)
+}
+
+fn sidecar_write(c: &Gcm, doc: &str, name: &str, json: &str) -> bool {
+    let Some(limit) = core::sidecar_limit(name) else { return false };
+    if json.chars().count() > limit {
+        return false;
+    }
+    let file = core::sidecar_file(doc, name);
+    match core::write_sidecar(&file, json, c) {
+        Some(fresh) => {
+            #[cfg(windows)]
+            if fresh {
+                // 新建的 .inkwell 資料夾在 Windows 上設為隱藏
+                if let Some(dir) = std::path::Path::new(&file).parent() {
+                    let _ = std::process::Command::new("attrib").arg("+h").arg(dir).spawn();
+                }
+            }
+            let _ = fresh;
+            true
+        }
+        None => false,
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn notes_read(c: tauri::State<Gcm>, doc_path: String) -> String {
+    sidecar_read(&c, &doc_path, "notes")
+}
+#[tauri::command(rename_all = "camelCase")]
+fn notes_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
+    sidecar_write(&c, &doc_path, "notes", &json)
+}
+#[tauri::command(rename_all = "camelCase")]
+fn refs_read(c: tauri::State<Gcm>, doc_path: String) -> String {
+    sidecar_read(&c, &doc_path, "refs")
+}
+#[tauri::command(rename_all = "camelCase")]
+fn refs_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
+    sidecar_write(&c, &doc_path, "refs", &json)
+}
+#[tauri::command(rename_all = "camelCase")]
+fn locks_read(c: tauri::State<Gcm>, doc_path: String) -> String {
+    sidecar_read(&c, &doc_path, "locks")
+}
+#[tauri::command(rename_all = "camelCase")]
+fn locks_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
+    sidecar_write(&c, &doc_path, "locks", &json)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -228,6 +346,16 @@ pub fn run() {
             let root = std::env::var_os("FLOWRITER_DATA_DIR")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_else(|| app.path().app_data_dir().expect("app data dir"));
+            // sidecar 金鑰：第一次使用時產生的隨機 32 位元組，存在資料根目錄的 sidecar.key（與 Electron 版同名同格式）
+            let key = core::store::load_or_create_key(&root.join("sidecar.key").to_string_lossy(), &|| {
+                use aes_gcm::aead::OsRng;
+                use aes_gcm::KeyInit;
+                aes_gcm::Aes256Gcm::generate_key(OsRng).into()
+            })
+            .expect("sidecar key");
+            app.manage(Gcm(<aes_gcm::Aes256Gcm as aes_gcm::KeyInit>::new(aes_gcm::aead::generic_array::GenericArray::from_slice(&key))));
+            app.manage(core::Capsules::new(&root));
+            app.manage(core::Drawer::new(&root));
             app.manage(core::History::new(root));
             Ok(())
         })
@@ -257,6 +385,18 @@ pub fn run() {
             history_read_all,
             history_index,
             history_read_key,
+            capsule_create,
+            capsule_list,
+            capsule_open,
+            capsule_delete,
+            drawer_read,
+            drawer_write,
+            notes_read,
+            notes_write,
+            refs_read,
+            refs_write,
+            locks_read,
+            locks_write,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

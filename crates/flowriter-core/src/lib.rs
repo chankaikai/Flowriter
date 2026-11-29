@@ -9,6 +9,8 @@ pub mod fs;
 pub mod history;
 pub mod json;
 pub mod sha1;
+pub mod store;
 
 pub use fs::*;
+pub use store::{read_sidecar, sidecar_file, sidecar_limit, write_sidecar, Aead, CapsuleMeta, CapsuleOpen, Capsules, Drawer};
 pub use history::{HistOpts, History, HistoryIndexItem, HistoryItem, SaveResult};

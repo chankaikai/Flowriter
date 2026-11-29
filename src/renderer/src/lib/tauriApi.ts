@@ -53,7 +53,19 @@ export function createTauriApi(): InkwellApi {
     historyMilestone: (path, content, tag) => invoke('history_milestone', { path, content, tag }),
     historyReadAll: (path, limit) => invoke('history_read_all', { path, limit }),
     historyIndex: () => invoke('history_index'),
-    historyReadKey: (key, ts) => invoke('history_read_key', { key, ts })
+    historyReadKey: (key, ts) => invoke('history_read_key', { key, ts }),
+    capsuleCreate: (title, text, unlockAt) => invoke('capsule_create', { title, text, unlockAt }),
+    capsuleList: () => invoke('capsule_list'),
+    capsuleOpen: (id) => invoke('capsule_open', { id }),
+    capsuleDelete: (id) => invoke('capsule_delete', { id }),
+    drawerRead: () => invoke('drawer_read'),
+    drawerWrite: (blob) => invoke('drawer_write', { blob }),
+    notesRead: (docPath) => invoke('notes_read', { docPath }),
+    notesWrite: (docPath, json) => invoke('notes_write', { docPath, json }),
+    refsRead: (docPath) => invoke('refs_read', { docPath }),
+    refsWrite: (docPath, json) => invoke('refs_write', { docPath, json }),
+    locksRead: (docPath) => invoke('locks_read', { docPath }),
+    locksWrite: (docPath, json) => invoke('locks_write', { docPath, json })
   }
   const warned = new Set<string>()
   return new Proxy(implemented as InkwellApi, {
