@@ -19,7 +19,9 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 | file:open/read/save/saveAs/stat/create/dataUrl、dir:read、path:rename/trash、folder:open/listAll/search、image:save | ✅ core 已實作並有單元測試；Tauri command 已寫（尚未在真機編譯） |
 | history:*（11 條：save/delete/clear/dismissed/dismiss/milestone/list/read/readAll/index/readKey） | ✅ core 已實作（含與 Node 相同的 SHA-1 資料夾命名，磁碟格式相容舊快照）並有測試；Tauri command 已寫。想與 Electron 版共用快照：設環境變數 `FLOWRITER_DATA_DIR` 為 Electron 的 userData |
 | capsule:*（4）、drawer:read/write、notes・refs・locks:read/write（加密 sidecar） | ✅ core 已實作並有測試（格式與舊版相同：`FWENC1\n`＋base64(iv\|tag\|密文)、`sidecar.key`）；AES-GCM 由 Tauri 外殼用 `aes-gcm` 套件提供（核心只處理格式，加密本身這裡沒法驗證，需在真機用舊版加密檔互讀確認） |
-| cache:*、data:*（備份／還原）、voice:* | ⬜ 下一步 |
+| voice:read/write/save/load/delete（音檔與索引） | ✅ core 已實作並有測試；二進位暫以數字陣列傳輸 |
+| voice:transcribe、imagehost:upload、ai:*（HTTP） | ⬜ 下一步：引入 reqwest，一次處理所有對外 HTTP |
+| data:*（備份／還原／搬移資料夾）、cache:* | ⬜ cache 是 Chromium 專屬，Tauri 的 WebView 快取位置不同，需重新設計 |
 | data:*（備份／還原／搬移資料夾） | ⬜ |
 | git:*（呼叫系統 git） | ⬜ |
 | music:*、ambient:*、inbox:* | ⬜ |

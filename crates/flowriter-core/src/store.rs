@@ -182,9 +182,45 @@ pub fn sidecar_file(doc_path: &str, name: &str) -> String {
 pub fn sidecar_limit(name: &str) -> Option<usize> {
     match name {
         "notes" | "locks" => Some(2_000_000),
-        "refs" => Some(4_000_000),
+        "refs" | "voice" => Some(4_000_000),
         _ => None,
     }
+}
+
+// ---------------------------------------------------------------- 語音便籤音檔（.inkwell/media/<id>.webm）
+
+/// id 嚴格驗證（小寫英數 6–32 碼），不能跳出 media 資料夾
+pub fn ok_voice_id(id: &str) -> bool {
+    (6..=32).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
+fn voice_audio(doc_path: &str, id: &str) -> PathBuf {
+    Path::new(doc_path).parent().unwrap_or_else(|| Path::new("")).join(".inkwell").join("media").join(format!("{id}.webm"))
+}
+
+/// 1 位元組到 20,000,000 位元組；不覆蓋既有音檔
+pub fn voice_save(doc_path: &str, id: &str, data: &[u8]) -> bool {
+    if !ok_voice_id(id) || data.is_empty() || data.len() > 20_000_000 {
+        return false;
+    }
+    let f = voice_audio(doc_path, id);
+    let Some(dir) = f.parent() else { return false };
+    if fs::create_dir_all(dir).is_err() {
+        return false;
+    }
+    use std::io::Write;
+    fs::OpenOptions::new().write(true).create_new(true).open(&f).and_then(|mut h| h.write_all(data)).is_ok()
+}
+
+pub fn voice_load(doc_path: &str, id: &str) -> Option<Vec<u8>> {
+    if !ok_voice_id(id) {
+        return None;
+    }
+    fs::read(voice_audio(doc_path, id)).ok()
+}
+
+pub fn voice_delete(doc_path: &str, id: &str) -> bool {
+    ok_voice_id(id) && fs::remove_file(voice_audio(doc_path, id)).is_ok()
 }
 
 /// 讀金鑰檔（base64 的 32 位元組）；不存在或長度不對就用 `rand32` 產生新的存起來
@@ -303,7 +339,27 @@ mod tests {
     fn sidecar_paths_and_limits() {
         assert_eq!(sidecar_file("/a/b/doc.md", "notes"), "/a/b/.inkwell/notes.json");
         assert_eq!(sidecar_limit("refs"), Some(4_000_000));
-        assert_eq!(sidecar_limit("voice"), None);
+        assert_eq!(sidecar_limit("voice"), Some(4_000_000));
+        assert_eq!(sidecar_limit("other"), None);
+    }
+
+    #[test]
+    fn voice_files() {
+        let d = tmp("voice");
+        let doc = d.join("doc.md");
+        let doc = doc.to_str().unwrap();
+        for bad in ["", "abc", "ABCDEF", "../../etc1", "a/b/c/d/e", &"a".repeat(33)] {
+            assert!(!ok_voice_id(bad), "{bad}");
+            assert!(!voice_save(doc, bad, b"x"));
+        }
+        assert!(!voice_save(doc, "abc123", b""), "空檔不收");
+        assert!(voice_save(doc, "abc123", b"RIFF"));
+        assert!(!voice_save(doc, "abc123", b"other"), "不覆蓋");
+        assert_eq!(voice_load(doc, "abc123").unwrap(), b"RIFF");
+        assert!(voice_load(doc, "zzz999").is_none());
+        assert!(voice_delete(doc, "abc123"));
+        assert!(!voice_delete(doc, "abc123"));
+        assert!(d.join(".inkwell/media").is_dir());
     }
 
     #[test]

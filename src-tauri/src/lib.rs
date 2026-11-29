@@ -328,6 +328,27 @@ fn refs_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
     sidecar_write(&c, &doc_path, "refs", &json)
 }
 #[tauri::command(rename_all = "camelCase")]
+fn voice_read(c: tauri::State<Gcm>, doc_path: String) -> String {
+    sidecar_read(&c, &doc_path, "voice")
+}
+#[tauri::command(rename_all = "camelCase")]
+fn voice_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
+    sidecar_write(&c, &doc_path, "voice", &json)
+}
+#[tauri::command(rename_all = "camelCase")]
+fn voice_save(doc_path: String, id: String, data: Vec<u8>) -> bool {
+    core::voice_save(&doc_path, &id, &data)
+}
+#[tauri::command(rename_all = "camelCase")]
+fn voice_load(doc_path: String, id: String) -> Option<Vec<u8>> {
+    core::voice_load(&doc_path, &id)
+}
+#[tauri::command(rename_all = "camelCase")]
+fn voice_delete(doc_path: String, id: String) -> bool {
+    core::voice_delete(&doc_path, &id)
+}
+
+#[tauri::command(rename_all = "camelCase")]
 fn locks_read(c: tauri::State<Gcm>, doc_path: String) -> String {
     sidecar_read(&c, &doc_path, "locks")
 }
@@ -397,6 +418,11 @@ pub fn run() {
             refs_write,
             locks_read,
             locks_write,
+            voice_read,
+            voice_write,
+            voice_save,
+            voice_load,
+            voice_delete,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

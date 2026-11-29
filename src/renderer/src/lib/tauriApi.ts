@@ -65,7 +65,15 @@ export function createTauriApi(): InkwellApi {
     refsRead: (docPath) => invoke('refs_read', { docPath }),
     refsWrite: (docPath, json) => invoke('refs_write', { docPath, json }),
     locksRead: (docPath) => invoke('locks_read', { docPath }),
-    locksWrite: (docPath, json) => invoke('locks_write', { docPath, json })
+    locksWrite: (docPath, json) => invoke('locks_write', { docPath, json }),
+    voiceRead: (docPath) => invoke('voice_read', { docPath }),
+    voiceWrite: (docPath, json) => invoke('voice_write', { docPath, json }),
+    voiceSave: (docPath, id, data) => invoke('voice_save', { docPath, id, data: Array.from(new Uint8Array(data)) }),
+    voiceLoad: async (docPath, id) => {
+      const arr = await invoke<number[] | null>('voice_load', { docPath, id })
+      return arr ? new Uint8Array(arr).buffer : null
+    },
+    voiceDelete: (docPath, id) => invoke('voice_delete', { docPath, id })
   }
   const warned = new Set<string>()
   return new Proxy(implemented as InkwellApi, {
