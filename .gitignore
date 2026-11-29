@@ -2,8 +2,3 @@ node_modules
 out
 dist
 *.log
-
-# Rust
-target/
-src-tauri/gen/
-Cargo.lock.bak

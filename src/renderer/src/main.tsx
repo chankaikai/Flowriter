@@ -1,7 +1,6 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { startDomTranslate } from '@/locales/dom'
-import { installTauriApi } from '@/lib/tauriApi'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/source-serif-4'
 import '@fontsource-variable/jetbrains-mono'
@@ -10,9 +9,6 @@ import './styles/ui.css'
 import './styles/editor.css'
 import './styles/glass.css'
 import './styles/translucent.css'
-
-// Tauri 裡沒有 preload：先補上 window.api（Electron 裡什麼都不做）
-installTauriApi()
 
 /** 把錯誤直接顯示在視窗裡，避免白屏時什麼線索都沒有。 */
 function showFatal(title: string, err: unknown): void {
