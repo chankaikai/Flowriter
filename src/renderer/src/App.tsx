@@ -69,6 +69,9 @@ import { WELCOME } from '@/lib/welcome'
 import { INITIAL_DOC, lastSeenVersion, markWelcomeDocShown, setSeenVersion, suggestedName } from '@/lib/startup'
 import { buildHtmlDocument, renderHtmlBody } from '@/export/exportHtml'
 import { musicHiddenMode } from '@/editor/musicUi'
+import { readAppLook, frameOverrideCss } from '@/export/appTheme'
+import { optionsCss, loadExportOpts } from '@/export/exportOptions'
+import { paginateBody, cardBodySize } from '@/export/cardPaginate'
 import { buildDocx } from '@/export/exportDocx'
 import { tr, trf, trAuto } from '@/lib/i18n'
 
@@ -904,13 +907,18 @@ export default function App() {
       const { width, height } = CARD_SIZE[ratio]
       try {
         showToast(trf('正在繪製 {0} 張卡片…', cards.length))
-        const pages: { html: string }[] = []
+        const look = readAppLook()
+        const css = `${look.themeCss}\n${look.fontCss}\n${frameOverrideCss(look)}`
+        const pieces: { body: string; cover: boolean; title: string }[] = []
         for (const c of cards) {
           const body = await renderHtmlBody(c.md, dir, musicHiddenMode)
-          const html = buildHtmlDocument(c.title || base, `<div class="card${c.cover ? ' cover' : ''}"><div class="card-glass"><div class="card-body">${body}</div></div><span class="card-no">${c.index + 1}/${c.total}</span></div>`)
-            .replace('</style>', `${cardCss(width, height)}</style>`)
-          pages.push({ html })
+          // 放不下就自動接到下一張，內容不會被截掉
+          const parts = await paginateBody(body, width, height, css)
+          parts.forEach((p, i) => pieces.push({ body: p, cover: c.cover && i === 0, title: c.title || base }))
         }
+        const pages: { html: string }[] = pieces.map((c, i) => ({
+          html: buildHtmlDocument(c.title, `<div class="card${c.cover ? ' cover' : ''}"><div class="card-glass"><div class="card-body">${c.body}</div></div><span class="card-no">${i + 1}/${pieces.length}</span></div>`).replace('</style>', `${cardCss(width, height)}${css}</style>`)
+        }))
         const out = await window.api.exportCards({ name: base, cards: pages, width, height, mode })
         if (!out) return setToast(null)
         showToast(out.overflow.length ? trf('已匯出 {0} 張；第 {1} 張內容太長被截掉，建議多分一張', out.count, out.overflow.join('、')) : trf('已匯出 {0} 張輪播圖', out.count))
@@ -951,14 +959,16 @@ export default function App() {
         } else if (kind === 'png') {
           showToast(tr('正在繪製長圖…'))
           const body = await renderHtmlBody(md, dir, musicHiddenMode)
+          const look = readAppLook()
           const html = buildHtmlDocument(base, `<main class="share-card">${body}</main><p class="share-foot">FLOWITER</p>`)
-            .replace('</style>', `${SHARE_CSS}</style>`)
+            .replace('</style>', `${SHARE_CSS}${look.themeCss}\n${look.fontCss}\n${frameOverrideCss(look)}</style>`)
           out = await window.api.exportImage({ name: base, html, width: 760 })
         } else if (kind === 'docx') {
           out = await window.api.exportFile({ name: base, ext: 'docx', filterName: 'Word', data: await buildDocx(md, musicHiddenMode) })
         } else {
           showToast(tr('正在處理…'))
-          const html = buildHtmlDocument(base, await renderHtmlBody(md, dir, musicHiddenMode))
+          const look = readAppLook()
+          const html = buildHtmlDocument(base, await renderHtmlBody(md, dir, musicHiddenMode), optionsCss(loadExportOpts(), kind === 'html' ? 'html' : 'pdf', look))
           out =
             kind === 'html'
               ? await window.api.exportFile({ name: base, ext: 'html', filterName: 'HTML', data: html })

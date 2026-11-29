@@ -6,7 +6,7 @@
  */
 export interface Card { md: string; index: number; total: number; cover: boolean; title: string }
 
-export const CARD_LIMIT = 30
+export const CARD_LIMIT = 120
 export type Ratio = '3:4' | '4:5'
 export const CARD_SIZE: Record<Ratio, { width: number; height: number }> = { '3:4': { width: 600, height: 800 }, '4:5': { width: 600, height: 750 } }
 

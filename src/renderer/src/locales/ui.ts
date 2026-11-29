@@ -4,6 +4,8 @@
  * 其他非中文語言查不到時退回英文；簡體中文用逐字轉換。
  */
 export const UI: Record<string, string> = {
+  '同目前畫面': 'Same as current view',
+  '同目前主題': 'Same as current theme',
   '標題': 'Headings',
   '編號／項目符號': 'Numbers / bullets',
   '跟隨預設': 'Follow default',

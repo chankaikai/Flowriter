@@ -1,8 +1,8 @@
 /** 匯出／列印設定（純函式）：選項 → 附加 CSS、PDF 頁首頁尾模板。設定存在 localStorage。 */
 
 export type Paper = 'A3' | 'A4' | 'A5' | 'Letter' | 'Legal'
-export type FontKind = 'sans' | 'serif' | 'mono'
-export type ExportTheme = 'light' | 'sepia' | 'dark'
+export type FontKind = 'app' | 'sans' | 'serif' | 'mono'
+export type ExportTheme = 'current' | 'light' | 'sepia' | 'dark'
 
 export interface ExportOpts {
   paper: Paper
@@ -32,11 +32,11 @@ export const PAPER_MM: Record<Paper, [number, number]> = { A3: [297, 420], A4: [
 
 export const DEFAULT_EXPORT: ExportOpts = {
   paper: 'A4', landscape: false, mt: 20, mr: 18, mb: 20, ml: 18,
-  fontSize: 16, font: 'sans', lineHeight: 1.85, width: 780, theme: 'light',
+  fontSize: 16, font: 'app', lineHeight: 1.85, width: 780, theme: 'current',
   toc: false, header: false, pageNumbers: true, background: true, customCss: ''
 }
 
-const FONTS: Record<FontKind, string> = {
+const FONTS: Record<Exclude<FontKind, 'app'>, string> = {
   sans: "-apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif",
   serif: "'Songti TC', 'Noto Serif TC', 'Source Han Serif TC', 'PMingLiU', Georgia, 'Times New Roman', serif",
   mono: "'JetBrains Mono', Consolas, 'SF Mono', 'Microsoft JhengHei', monospace"
@@ -57,10 +57,10 @@ export function normalizeOpts(raw: unknown): ExportOpts {
     landscape: r.landscape === true,
     mt: clamp(r.mt, 0, 60, d.mt), mr: clamp(r.mr, 0, 60, d.mr), mb: clamp(r.mb, 0, 60, d.mb), ml: clamp(r.ml, 0, 60, d.ml),
     fontSize: clamp(r.fontSize, 9, 32, d.fontSize),
-    font: pick(r.font, ['sans', 'serif', 'mono'] as const, d.font),
+    font: pick(r.font, ['app', 'sans', 'serif', 'mono'] as const, d.font),
     lineHeight: clamp(r.lineHeight, 1.1, 3, d.lineHeight),
     width: clamp(r.width, 360, 1600, d.width),
-    theme: pick(r.theme, ['light', 'sepia', 'dark'] as const, d.theme),
+    theme: pick(r.theme, ['current', 'light', 'sepia', 'dark'] as const, d.theme),
     toc: r.toc === true,
     header: r.header === true,
     pageNumbers: r.pageNumbers !== false,
@@ -86,21 +86,26 @@ export function saveExportOpts(o: ExportOpts): void {
 }
 
 const THEME_CSS: Record<ExportTheme, string> = {
+  current: '',
   light: '',
   sepia: 'body{background:#f4ecd8;color:#4b3a28}a{color:#9a4a1a}code,pre,th{background:#eadfc5}blockquote{border-left-color:#c9b78f;color:#7a6548}th,td,hr{border-color:#d7c8a3}',
   dark: 'body{background:#1f1f1f;color:#dedbd4}a{color:#e08a73}code,pre,th{background:#2c2c2c}blockquote{border-left-color:#555;color:#aaa}th,td,hr{border-color:#444}h5,h6{color:#aaa}'
 }
 
 /** 附加在 buildHtmlDocument 之後的 CSS。kind：html＝網頁，pdf／print＝分頁輸出 */
-export function optionsCss(o: ExportOpts, kind: 'html' | 'pdf' | 'print'): string {
+export function optionsCss(o: ExportOpts, kind: 'html' | 'pdf' | 'print', look?: { themeCss: string; fontCss: string }): string {
   const paged = kind !== 'html'
   const parts: string[] = []
   if (paged) parts.push(`@page{size:${o.paper} ${o.landscape ? 'landscape' : 'portrait'};margin:${o.mt}mm ${o.mr}mm ${o.mb}mm ${o.ml}mm}`)
-  parts.push(`body{font-family:${FONTS[o.font]};font-size:${o.fontSize}px;line-height:${o.lineHeight};${paged ? 'max-width:none;padding:0;' : `max-width:${o.width}px;`}}`)
-  parts.push(THEME_CSS[o.theme])
+  const useAppFont = o.font === 'app' && !!look
+  parts.push(`body{${useAppFont ? '' : `font-family:${FONTS[o.font === 'app' ? 'sans' : o.font]};`}font-size:${o.fontSize}px;line-height:${o.lineHeight};${paged ? 'max-width:none;padding:0;' : `max-width:${o.width}px;`}}`)
+  parts.push(o.theme === 'current' && look ? look.themeCss : THEME_CSS[o.theme])
+  if (useAppFont) parts.push(look!.fontCss)
   if (paged) parts.push('h1,h2,h3,h4{page-break-after:avoid}img,figure,.diagram{page-break-inside:avoid}')
   if (paged && !o.background) parts.push('*{background:transparent!important}')
   if (paged && o.theme !== 'light' && o.background) parts.push('html{background:inherit}')
+  // 分頁輸出時整張紙都要上底色（含邊距區），否則深色主題的頁邊會是白的
+  if (paged && o.theme === 'current' && look && o.background) parts.push('@page{background:' + (/background:([^}]+)\}/.exec(look.themeCss)?.[1] ?? '#fff') + '}')
   if (o.customCss.trim()) parts.push(o.customCss)
   return parts.join('\n')
 }

@@ -115,7 +115,7 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
     if (!svgs.length) continue // 渲染失敗：保留代碼，不要讓匯出少東西
     const holder = dom.createElement('div')
     holder.className = 'diagram score'
-    holder.innerHTML = svgs.join('')
+    holder.innerHTML = svgs.map((x) => `<div class="score-page">${x}</div>`).join('')
     const pre = code.parentElement
     if (!pre) continue
     if (mode === 'code') pre.replaceWith(holder)

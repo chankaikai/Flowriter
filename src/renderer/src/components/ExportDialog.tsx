@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { buildHtmlDocument, renderHtmlBody } from '@/export/exportHtml'
 import { DEFAULT_EXPORT, headerFooter, loadExportOpts, optionsCss, previewCss, saveExportOpts, withToc, type ExportOpts, type Paper } from '@/export/exportOptions'
 import { musicHiddenMode } from '@/editor/musicUi'
+import { readAppLook } from '@/export/appTheme'
 import { tr } from '@/lib/i18n'
 
 export type PagedKind = 'html' | 'pdf' | 'print'
@@ -21,6 +22,7 @@ export function ExportDialog({ kind, md, base, dir, onClose, onDone }: { kind: P
   const [body, setBody] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const look = useMemo(() => readAppLook(), [])
   const set = (p: Partial<ExportOpts>) => setO((x) => ({ ...x, ...p }))
   const paged = kind !== 'html'
 
@@ -43,8 +45,8 @@ export function ExportDialog({ kind, md, base, dir, onClose, onDone }: { kind: P
     return () => window.removeEventListener('keydown', h)
   }, [busy, onClose])
 
-  const html = useMemo(() => (body === null ? '' : buildHtmlDocument(base, body, optionsCss(o, kind))), [body, o, kind, base])
-  const preview = useMemo(() => (body === null ? '' : buildHtmlDocument(base, body, `${optionsCss(o, kind)}\n${previewCss(o, kind)}`)), [body, o, kind, base])
+  const html = useMemo(() => (body === null ? '' : buildHtmlDocument(base, body, optionsCss(o, kind, look))), [body, o, kind, base, look])
+  const preview = useMemo(() => (body === null ? '' : buildHtmlDocument(base, body, `${optionsCss(o, kind, look)}\n${previewCss(o, kind)}`)), [body, o, kind, base, look])
 
   const go = async () => {
     if (body === null || busy) return
@@ -106,6 +108,7 @@ export function ExportDialog({ kind, md, base, dir, onClose, onDone }: { kind: P
           <div className="xp-row">
             <label>{tr('字體')}
               <select value={o.font} onChange={(e) => set({ font: e.target.value as ExportOpts['font'] })}>
+                <option value="app">{tr('同目前畫面')}</option>
                 <option value="sans">{tr('黑體')}</option>
                 <option value="serif">{tr('宋體／襯線')}</option>
                 <option value="mono">{tr('等寬')}</option>
@@ -113,6 +116,7 @@ export function ExportDialog({ kind, md, base, dir, onClose, onDone }: { kind: P
             </label>
             <label>{tr('主題')}
               <select value={o.theme} onChange={(e) => set({ theme: e.target.value as ExportOpts['theme'] })}>
+                <option value="current">{tr('同目前主題')}</option>
                 <option value="light">{tr('淺色')}</option>
                 <option value="sepia">{tr('米黃')}</option>
                 <option value="dark">{tr('深色')}</option>

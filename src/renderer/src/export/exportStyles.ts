@@ -26,6 +26,9 @@ hr { border: 0; border-top: 1px solid #e3dfd5; margin: 2em 0; }
 ul.contains-task-list { list-style: none; padding-left: 1.2em; }
 .diagram { text-align: center; margin: 1.2em 0; }
 .diagram svg { max-width: 100%; height: auto; }
+.diagram.score { display: flow-root; position: static; text-align: initial; background: #fff; border-radius: 8px; padding: 6px 8px; }
+.score-page { position: relative; margin: 0 0 14px; break-inside: avoid; page-break-inside: avoid; }
+.score-page svg { display: block; position: static; }
 math { font-size: 1.08em; }
 math[display="block"] { display: block math; margin: 1em 0; }
 .footnotes { margin-top: 3em; font-size: .9em; color: #6f6b62; border-top: 1px solid #e3dfd5; }

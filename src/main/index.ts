@@ -1055,21 +1055,50 @@ function registerIpc(): void {
     if (r.canceled || !r.filePath) return null
     const tmp = join(tmpdir(), `inkwell-img-${Date.now()}.html`)
     await fs.writeFile(tmp, o.html, 'utf8')
+    const W = Math.max(320, Math.min(2400, Math.floor(o.width) || 800))
+    const TILE = 1400
+    // 離屏渲染：隱藏視窗用 capturePage 在 Windows 上常拿到空圖（0 位元組）。
+    // 並且分段（捲動＋逐段截圖）再拼接，避開單張紋理的高度上限。
     const w = new BrowserWindow({
       show: false,
-      width: o.width,
-      height: 800,
-      webPreferences: { sandbox: true, offscreen: false, zoomFactor: 1 }
+      width: W,
+      height: TILE,
+      useContentSize: true,
+      webPreferences: { sandbox: true, offscreen: true, zoomFactor: 1, backgroundThrottling: false }
     })
     try {
+      w.webContents.setFrameRate(30)
       await w.loadFile(tmp)
       await w.webContents.executeJavaScript('document.fonts.ready.then(() => true)')
-      const h: number = await w.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)')
-      // 超長文章會被 GPU 紋理上限截斷，這裡限制在 16000 像素
-      w.setContentSize(o.width, Math.min(h, 16000))
-      await new Promise((res) => setTimeout(res, 350))
-      const img = await w.webContents.capturePage()
-      await fs.writeFile(r.filePath, img.toPNG())
+      w.setContentSize(W, TILE)
+      await new Promise((res) => setTimeout(res, 300))
+      const total = Math.max(1, Math.min(30000, Math.ceil(Number(await w.webContents.executeJavaScript('Math.ceil(document.documentElement.scrollHeight)')) || TILE)))
+      let out: Buffer | null = null
+      let outW = 0
+      for (let y = 0; y < total; y += TILE) {
+        await w.webContents.executeJavaScript(`window.scrollTo(0, ${y})`)
+        await new Promise((res) => setTimeout(res, 160))
+        const sy: number = await w.webContents.executeJavaScript('Math.round(window.scrollY)')
+        const img = await w.webContents.capturePage()
+        const sz = img.getSize()
+        if (!sz.width || !sz.height) continue
+        const bmp = img.toBitmap()
+        if (!out) {
+          outW = sz.width
+          out = Buffer.alloc(outW * total * 4)
+        }
+        const rowBytes = outW * 4
+        // 這一段實際對應文件的 [sy, sy + sz.height)；只寫入尚未寫過的部分
+        for (let r = 0; r < sz.height; r++) {
+          const dy = sy + r
+          if (dy < y || dy >= total) continue
+          bmp.copy(out, dy * rowBytes, r * sz.width * 4, r * sz.width * 4 + Math.min(rowBytes, sz.width * 4))
+        }
+      }
+      if (!out) throw new Error('無法擷取畫面')
+      const png = nativeImage.createFromBitmap(out, { width: outW, height: total }).toPNG()
+      if (!png.length) throw new Error('產生的圖片是空的')
+      await fs.writeFile(r.filePath, png)
       return r.filePath
     } finally {
       w.destroy()
@@ -1080,7 +1109,7 @@ function registerIpc(): void {
   // 輪播圖：每張卡片載入一個隱藏視窗截圖；zip 模式打包成一個檔，png 模式寫進選好的資料夾
   ipcMain.handle('export:cards', async (e, o: { name: string; cards: { html: string }[]; width: number; height: number; mode: 'zip' | 'png' }) => {
     const okNum = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 200 && n <= 2000
-    if (!o || !Array.isArray(o.cards) || o.cards.length < 1 || o.cards.length > 30 || !okNum(o.width) || !okNum(o.height)) return null
+    if (!o || !Array.isArray(o.cards) || o.cards.length < 1 || o.cards.length > 300 || !okNum(o.width) || !okNum(o.height)) return null
     if (o.cards.some((c) => typeof c?.html !== 'string' || c.html.length > 8_000_000)) return null
     const base = String(o.name || 'cards').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'cards'
     const win = BrowserWindow.fromWebContents(e.sender)!
