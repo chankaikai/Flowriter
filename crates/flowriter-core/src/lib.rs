@@ -1,0 +1,10 @@
+//! Flowriter 核心（Rust）。
+//!
+//! 遷移原則：行為與 `src/main/index.ts` 的同名 IPC 逐條對應——同樣的過濾規則、同樣的失敗回傳（None／false），
+//! 前端不用改。這個 crate 不依賴任何外部套件，所以 `cargo test` 在哪裡都能跑；
+//! Tauri 外殼（`src-tauri`）只負責把這些函式包成 command。
+
+pub mod base64;
+pub mod fs;
+
+pub use fs::*;

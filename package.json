@@ -12,7 +12,11 @@
     "dist": "electron-vite build && electron-builder",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "electron-vite build && playwright test"
+    "test:e2e": "electron-vite build && playwright test",
+    "dev:web": "vite --config vite.web.config.ts",
+    "build:web": "vite build --config vite.web.config.ts",
+    "tauri": "tauri",
+    "test:rust": "cargo test --manifest-path crates/flowriter-core/Cargo.toml"
   },
   "dependencies": {
     "abcjs": "^6.4.4",

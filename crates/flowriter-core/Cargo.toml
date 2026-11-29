@@ -1,0 +1,11 @@
+[package]
+name = "flowriter-core"
+version = "0.6.0"
+edition = "2021"
+description = "Flowriter 的 Rust 核心：不依賴 Tauri／Electron 的純邏輯（檔案系統、搜尋、圖片），可單獨測試"
+publish = false
+
+# 獨立 workspace：沒有任何第三方依賴，離線也能 cargo test
+[workspace]
+
+[dependencies]
