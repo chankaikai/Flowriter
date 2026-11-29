@@ -46,7 +46,7 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 const isMac = process.platform === 'darwin'
-const MD_RE = /\.(md|markdown|mdown|txt)$/i
+const MD_RE = /\.(md|markdown|mdown|mkd|txt)$/i
 const IMG_MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
