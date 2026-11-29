@@ -357,6 +357,213 @@ fn locks_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
     sidecar_write(&c, &doc_path, "locks", &json)
 }
 
+// ---------- 對外 HTTP：AI／餘額／連線測試、圖床、語音轉文字 ----------
+// 邏輯（組請求、解析回應、錯誤文字）都在 flowriter-core::{ai, imagehost}，這裡只負責真的發出請求。
+
+use core::ai::{AiOut, AiReq, BalanceReq, HttpReq, Kind};
+use std::time::{Duration, Instant};
+
+/// (HTTP 狀態碼, 回應文字)；失敗時 (是否逾時, 訊息)
+async fn send(r: &HttpReq) -> Result<(u16, String), (bool, String)> {
+    let client = reqwest::Client::builder().timeout(Duration::from_secs(r.timeout_secs)).build().map_err(|e| (false, e.to_string()))?;
+    let mut b = if r.method == "GET" { client.get(&r.url) } else { client.post(&r.url) };
+    for (k, v) in &r.headers {
+        b = b.header(k.as_str(), v.as_str());
+    }
+    if let Some(body) = &r.body {
+        b = b.body(body.clone());
+    }
+    let res = b.send().await.map_err(|e| (e.is_timeout(), e.to_string()))?;
+    let status = res.status().as_u16();
+    let text = res.text().await.map_err(|e| (e.is_timeout(), e.to_string()))?;
+    Ok((status, text))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AiReqDto {
+    kind: String,
+    base_url: String,
+    api_key: String,
+    model: String,
+    instruction: String,
+    text: String,
+    max_tokens: Option<f64>,
+}
+
+impl From<AiReqDto> for AiReq {
+    fn from(d: AiReqDto) -> Self {
+        AiReq {
+            kind: if d.kind == "anthropic" { Kind::Anthropic } else { Kind::OpenAi },
+            base_url: d.base_url,
+            api_key: d.api_key,
+            model: d.model,
+            instruction: d.instruction,
+            text: d.text,
+            max_tokens: d.max_tokens,
+        }
+    }
+}
+
+async fn call_ai(r: &AiReq, max_tokens: u32, timeout_secs: u64) -> AiOut {
+    let req = match core::ai::build_request(r, max_tokens, timeout_secs) {
+        Ok(q) => q,
+        Err(e) => return AiOut::Err { error: e, reasoning: false },
+    };
+    match send(&req).await {
+        Ok((status, raw)) => core::ai::parse_response(r, &req.url, status, &raw),
+        Err((timed_out, msg)) => AiOut::Err { error: core::ai::net_error(&req.url, timed_out, &msg, timeout_secs), reasoning: false },
+    }
+}
+
+#[tauri::command]
+async fn ai_rewrite(req: AiReqDto) -> serde_json::Value {
+    let r: AiReq = req.into();
+    let max = core::ai::clamp_max_tokens(r.max_tokens);
+    match call_ai(&r, max, 120).await {
+        AiOut::Ok { text, usage } => match usage {
+            Some(u) => serde_json::json!({ "text": text, "usage": { "in": u.input, "out": u.output } }),
+            None => serde_json::json!({ "text": text }),
+        },
+        AiOut::Err { error, .. } => serde_json::json!({ "error": error }),
+    }
+}
+
+#[tauri::command]
+async fn ai_test(req: AiReqDto) -> serde_json::Value {
+    let r: AiReq = req.into();
+    let t0 = Instant::now();
+    let out = match core::ai::test_request(&r) {
+        Ok(q) => match send(&q).await {
+            Ok((status, raw)) => core::ai::parse_response(&r, &q.url, status, &raw),
+            Err((timed_out, msg)) => AiOut::Err { error: core::ai::net_error(&q.url, timed_out, &msg, q.timeout_secs), reasoning: false },
+        },
+        Err(e) => AiOut::Err { error: e, reasoning: false },
+    };
+    let ms = t0.elapsed().as_millis() as u64;
+    match core::ai::test_result(out, ms) {
+        core::ai::TestResult::Ok { reply, ms } => serde_json::json!({ "ok": true, "reply": reply, "ms": ms }),
+        core::ai::TestResult::Failed { error, ms } => serde_json::json!({ "ok": false, "error": error, "ms": ms }),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BalanceDto {
+    base_url: String,
+    api_key: String,
+}
+
+#[tauri::command]
+async fn ai_balance(req: BalanceDto) -> serde_json::Value {
+    match core::ai::balance_request(&req.base_url, &req.api_key) {
+        BalanceReq::Unsupported => serde_json::json!({ "ok": false, "unsupported": true }),
+        BalanceReq::Error(e) => serde_json::json!({ "ok": false, "error": e }),
+        BalanceReq::Request(kind, q) => match send(&q).await {
+            Ok((status, raw)) => match core::ai::parse_balance(kind, &q.url, status, &raw) {
+                Ok(lines) => serde_json::json!({ "ok": true, "lines": lines }),
+                Err(e) => serde_json::json!({ "ok": false, "error": e }),
+            },
+            Err((true, _)) => serde_json::json!({ "ok": false, "error": "查詢逾時" }),
+            Err((false, m)) => serde_json::json!({ "ok": false, "error": format!("網路錯誤：{m}") }),
+        },
+    }
+}
+
+#[derive(Deserialize)]
+struct UploadDto {
+    cfg: serde_json::Value,
+    name: String,
+    data: Vec<u8>,
+}
+
+async fn upload(o: UploadDto) -> Result<String, String> {
+    use core::imagehost as ih;
+    let cfg = ih::normalize_host(&core::jsonv::Json::parse(&o.cfg.to_string()).unwrap_or(core::jsonv::Json::Null));
+    let safe = ih::upload_name(&o.name);
+    let short = |e: String| e.chars().take(160).collect::<String>();
+    match ih::upload_plan(&cfg)? {
+        ih::UploadPlan::PicGo { url } => {
+            // PicGo 的介面吃「本機檔案路徑」，所以先寫一個暫存檔，用完就刪
+            let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let tmp = std::env::temp_dir().join(format!("flowriter-{ms}-{safe}"));
+            tokio::fs::write(&tmp, &o.data).await.map_err(|e| short(e.to_string()))?;
+            let body = ih::picgo_body(&tmp.to_string_lossy());
+            let r = send(&HttpReq { method: "POST", url, headers: vec![("Content-Type".into(), "application/json".into())], body: Some(body), timeout_secs: 60 }).await;
+            let _ = tokio::fs::remove_file(&tmp).await;
+            let (status, raw) = r.map_err(|(_, m)| short(m))?;
+            ih::picgo_result(status, &raw)
+        }
+        ih::UploadPlan::Custom { url, field, headers } => {
+            let part = reqwest::multipart::Part::bytes(o.data).file_name(safe);
+            let form = reqwest::multipart::Form::new().part(field, part);
+            let client = reqwest::Client::builder().timeout(Duration::from_secs(60)).build().map_err(|e| short(e.to_string()))?;
+            let mut b = client.post(&url).multipart(form);
+            for (k, v) in headers {
+                b = b.header(k, v);
+            }
+            let res = b.send().await.map_err(|e| short(e.to_string()))?;
+            let status = res.status().as_u16();
+            let text = res.text().await.map_err(|e| short(e.to_string()))?;
+            ih::custom_result(status, &text, &cfg.custom_path)
+        }
+    }
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn imagehost_upload(o: UploadDto) -> serde_json::Value {
+    match upload(o).await {
+        Ok(url) => serde_json::json!({ "ok": true, "url": url }),
+        Err(error) => serde_json::json!({ "ok": false, "error": error }),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TranscribeCfg {
+    base_url: Option<String>,
+    api_key: Option<String>,
+    model: Option<String>,
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn voice_transcribe(doc_path: String, id: String, cfg: TranscribeCfg) -> serde_json::Value {
+    let fail = |e: String| serde_json::json!({ "error": e });
+    if !core::ok_voice_id(&id) {
+        return fail("無效的語音編號".into());
+    }
+    let plan = match core::imagehost::transcribe_plan(cfg.base_url.as_deref(), cfg.model.as_deref()) {
+        Ok(p) => p,
+        Err(e) => return fail(e),
+    };
+    let Some(audio) = core::voice_load(&doc_path, &id) else { return fail("找不到音檔".into()) };
+    let part = match reqwest::multipart::Part::bytes(audio).file_name(format!("{id}.webm")).mime_str("audio/webm") {
+        Ok(p) => p,
+        Err(e) => return fail(e.to_string()),
+    };
+    let form = reqwest::multipart::Form::new().part("file", part).text("model", plan.model).text("language", "zh").text("response_format", "json");
+    let client = match reqwest::Client::builder().timeout(Duration::from_secs(120)).build() {
+        Ok(c) => c,
+        Err(e) => return fail(e.to_string()),
+    };
+    let mut b = client.post(&plan.url).multipart(form);
+    if let Some(k) = cfg.api_key.as_deref().filter(|k| !k.is_empty()) {
+        b = b.bearer_auth(k);
+    }
+    match b.send().await {
+        Ok(res) => {
+            let status = res.status().as_u16();
+            let raw = res.text().await.unwrap_or_default();
+            match core::imagehost::parse_transcribe(status, &raw) {
+                Ok(text) => serde_json::json!({ "text": text }),
+                Err(e) => fail(e),
+            }
+        }
+        Err(e) if e.is_timeout() => fail("轉文字逾時".into()),
+        Err(e) => fail(format!("連線失敗：{}", e.to_string().chars().take(120).collect::<String>())),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -423,6 +630,11 @@ pub fn run() {
             voice_save,
             voice_load,
             voice_delete,
+            ai_rewrite,
+            ai_test,
+            ai_balance,
+            imagehost_upload,
+            voice_transcribe,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

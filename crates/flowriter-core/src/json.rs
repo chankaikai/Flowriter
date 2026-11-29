@@ -46,7 +46,7 @@ fn hex4(c: &[char], i: usize) -> Option<u32> {
     u32::from_str_radix(&s, 16).ok()
 }
 
-fn parse_string(c: &[char], start: usize) -> Option<(String, usize)> {
+pub(crate) fn parse_string(c: &[char], start: usize) -> Option<(String, usize)> {
     let mut i = start + 1;
     let mut s = String::new();
     while i < c.len() {

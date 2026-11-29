@@ -4,12 +4,16 @@
 //! 前端不用改。這個 crate 不依賴任何外部套件，所以 `cargo test` 在哪裡都能跑；
 //! Tauri 外殼（`src-tauri`）只負責把這些函式包成 command。
 
+pub mod ai;
 pub mod base64;
 pub mod fs;
 pub mod history;
+pub mod imagehost;
 pub mod json;
+pub mod jsonv;
 pub mod sha1;
 pub mod store;
+pub mod url;
 
 pub use fs::*;
 pub use store::{ok_voice_id, voice_delete, voice_load, voice_save, read_sidecar, sidecar_file, sidecar_limit, write_sidecar, Aead, CapsuleMeta, CapsuleOpen, Capsules, Drawer};

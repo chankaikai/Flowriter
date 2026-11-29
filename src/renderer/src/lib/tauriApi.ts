@@ -73,7 +73,12 @@ export function createTauriApi(): InkwellApi {
       const arr = await invoke<number[] | null>('voice_load', { docPath, id })
       return arr ? new Uint8Array(arr).buffer : null
     },
-    voiceDelete: (docPath, id) => invoke('voice_delete', { docPath, id })
+    voiceDelete: (docPath, id) => invoke('voice_delete', { docPath, id }),
+    voiceTranscribe: (docPath, id, cfg) => invoke('voice_transcribe', { docPath, id, cfg }),
+    aiRewrite: (req) => invoke('ai_rewrite', { req }),
+    aiTest: (req) => invoke('ai_test', { req }),
+    aiBalance: (req) => invoke('ai_balance', { req }),
+    imageHostUpload: (o) => invoke('imagehost_upload', { o: { cfg: o.cfg, name: o.name, data: Array.from(new Uint8Array(o.data)) } })
   }
   const warned = new Set<string>()
   return new Proxy(implemented as InkwellApi, {
