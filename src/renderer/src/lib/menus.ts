@@ -284,6 +284,34 @@ export const RIBBON: RibbonTab[] = [
         label: '尋找',
         cols: 1,
         items: [r('nav.find', '查找', { icon: 'search' }), r('nav.replace', '替換', { icon: 'replace' })]
+      },
+      {
+        label: '筆記',
+        cols: 3,
+        items: [
+          r('panel.links', '連結', { glyph: '[[' }),
+          r('panel.radar', '知識雷達', { icon: 'focus' }),
+          r('panel.notes', '頁邊便條', { icon: 'pen' }),
+          r('panel.refs', '參考抽屜', { icon: 'book' }),
+          r('doc.compare', '文件比對', { icon: 'swap' }),
+          r('panel.clips', '剪貼簿', { icon: 'list' })
+        ]
+      },
+      {
+        label: '專注',
+        cols: 2,
+        items: [
+          r('panel.focus', '番茄鐘', { icon: 'timer' }),
+          r('panel.ambient', '氛圍音', { glyph: '♪' }),
+          r('panel.dashboard', '儀表板', { icon: 'chart' }),
+          r('doc.resumeHint', '接續提示', {
+            icon: 'pin',
+            sub: [
+              { cmd: 'doc.resumeHint', label: '添加接續提示' },
+              { cmd: 'panel.resumes', label: '接續列表' }
+            ]
+          })
+        ]
       }
     ]
   },
@@ -431,7 +459,7 @@ export const RIBBON: RibbonTab[] = [
           r('panel.history', '時光機', { icon: 'history', lg: true }),
           r('panel.links', '連結', { icon: 'link', lg: true }),
           r('panel.radar', '知識雷達', { icon: 'search', lg: true }),
-          r('panel.tasks', '任務', { icon: 'tasks', lg: true }),
+          r('panel.tasks', '任務', { icon: 'tasks', lg: true, sub: [{ cmd: 'fmt.task', label: '插入任務' }, { cmd: 'panel.tasks', label: '任務清單' }] }),
           r('panel.notes', '頁邊便條', { icon: 'pen', lg: true }),
           r('panel.refs', '參考抽屜', { icon: 'book', lg: true }),
           r('doc.milestone', '里程碑', { icon: 'flag', lg: true }),

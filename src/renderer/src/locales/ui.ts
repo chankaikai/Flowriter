@@ -4,6 +4,7 @@
  * 其他非中文語言查不到時退回英文；簡體中文用逐字轉換。
  */
 export const UI: Record<string, string> = {
+  '插入任務': 'Insert task',
   '移到側欄': 'Move to sidebar',
   '獨立視窗': 'Separate window',
   '改放到左側欄的「關係圖」分頁': 'Show in the sidebar Graph tab',
