@@ -671,6 +671,129 @@ fn data_relaunch(app: tauri::AppHandle) {
     app.restart();
 }
 
+// ---------- Git 同步 ----------
+
+/// 以系統 git 執行（參數陣列、不經 shell、有逾時；不提示輸入帳密）
+struct SysGit;
+
+impl core::gitsync::Git for SysGit {
+    fn run(&self, cwd: &str, args: &[&str], timeout_secs: u64) -> core::gitsync::Out {
+        use std::io::Read;
+        use std::process::{Command, Stdio};
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(cwd).env("GIT_TERMINAL_PROMPT", "0").env("LC_ALL", "C.UTF-8").stdout(Stdio::piped()).stderr(Stdio::piped()).stdin(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let mut child = match cmd.spawn() {
+            Ok(c) => c,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return core::gitsync::Out { ok: false, out: "NO_GIT".into() },
+            Err(e) => return core::gitsync::Out { ok: false, out: e.to_string() },
+        };
+        let mut so = child.stdout.take().unwrap();
+        let mut se = child.stderr.take().unwrap();
+        let t_out = std::thread::spawn(move || {
+            let mut b = Vec::new();
+            let _ = so.read_to_end(&mut b);
+            b
+        });
+        let t_err = std::thread::spawn(move || {
+            let mut b = Vec::new();
+            let _ = se.read_to_end(&mut b);
+            b
+        });
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(timeout_secs);
+        let mut ok = false;
+        loop {
+            match child.try_wait() {
+                Ok(Some(st)) => {
+                    ok = st.success();
+                    break;
+                }
+                Ok(None) if std::time::Instant::now() < deadline => std::thread::sleep(std::time::Duration::from_millis(20)),
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break;
+                }
+            }
+        }
+        let so = String::from_utf8_lossy(&t_out.join().unwrap_or_default()).into_owned();
+        let se = String::from_utf8_lossy(&t_err.join().unwrap_or_default()).into_owned();
+        let out = if se.is_empty() { so } else { format!("{so}\n{se}") };
+        core::gitsync::Out { ok, out: out.trim().to_string() }
+    }
+}
+
+#[derive(serde::Serialize)]
+struct GitChangeDto {
+    path: String,
+    status: String,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GitStatusDto {
+    git_ok: bool,
+    is_repo: bool,
+    root: String,
+    branch: String,
+    remote: String,
+    changes: Vec<GitChangeDto>,
+    ahead: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
+}
+
+#[derive(serde::Serialize)]
+struct GitOut {
+    ok: bool,
+    out: String,
+}
+
+impl From<core::gitsync::Out> for GitOut {
+    fn from(o: core::gitsync::Out) -> Self {
+        Self { ok: o.ok, out: o.out }
+    }
+}
+
+#[tauri::command]
+async fn git_status(dir: String) -> Result<GitStatusDto, ()> {
+    let s = tauri::async_runtime::spawn_blocking(move || core::gitsync::status(&SysGit, &dir)).await.map_err(|_| ())?;
+    Ok(GitStatusDto {
+        git_ok: s.git_ok,
+        is_repo: s.is_repo,
+        root: s.root,
+        branch: s.branch,
+        remote: s.remote,
+        changes: s.changes.into_iter().map(|c| GitChangeDto { path: c.path, status: c.status }).collect(),
+        ahead: s.ahead,
+        error: s.error,
+    })
+}
+
+#[tauri::command]
+async fn git_init(dir: String) -> Result<GitOut, ()> {
+    tauri::async_runtime::spawn_blocking(move || core::gitsync::init(&SysGit, &dir).into()).await.map_err(|_| ())
+}
+
+#[tauri::command]
+async fn git_remote(root: String, url: String) -> Result<GitOut, ()> {
+    tauri::async_runtime::spawn_blocking(move || core::gitsync::set_remote(&SysGit, &root, &url).into()).await.map_err(|_| ())
+}
+
+#[tauri::command]
+async fn git_pull(root: String) -> Result<GitOut, ()> {
+    tauri::async_runtime::spawn_blocking(move || core::gitsync::pull(&SysGit, &root).into()).await.map_err(|_| ())
+}
+
+#[tauri::command(rename_all = "camelCase")]
+async fn git_sync(root: String, message: String, only_docs: bool) -> Result<GitOut, ()> {
+    tauri::async_runtime::spawn_blocking(move || core::gitsync::sync(&SysGit, &root, &message, only_docs).into()).await.map_err(|_| ())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -758,6 +881,11 @@ pub fn run() {
             data_restore,
             data_move_dir,
             data_relaunch,
+            git_status,
+            git_init,
+            git_remote,
+            git_pull,
+            git_sync,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

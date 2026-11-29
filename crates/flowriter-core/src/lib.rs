@@ -8,6 +8,7 @@ pub mod ai;
 pub mod backup;
 pub mod base64;
 pub mod fs;
+pub mod gitsync;
 pub mod history;
 pub mod imagehost;
 pub mod json;

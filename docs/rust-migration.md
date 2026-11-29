@@ -23,7 +23,7 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 | ai:rewrite／test／balance、imagehost:upload、voice:transcribe（對外 HTTP） | ✅ 組請求與解析回應（含所有錯誤文字）在 core，用假回應完整測試；真正發請求由外殼的 reqwest 負責（未在真機驗證）。無串流，與 Electron 版一致 |
 | cache:* | ⬜ cache 是 Chromium 專屬，Tauri 的 WebView 快取位置不同，需重新設計 |
 | data:*（備份／還原／搬移資料夾／重新啟動） | ✅ core `backup.rs`（.flowbak 格式與 Electron 相同、防路徑穿越、搬家不覆蓋、開機指標檔）＋ shell 指令；還原後會重載 sidecar 金鑰 |
-| git:*（呼叫系統 git） | ⬜ |
+| git:*（呼叫系統 git） | ✅ core `gitsync.rs`（流程、中文訊息、遠端位址驗證、分批 add，用假 git 測試）＋ shell 以 std::process 執行（有逾時、不提示帳密、Windows 不跳黑窗） |
 | music:*、ambient:*、inbox:* | ⬜ |
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
 | export:pdf / print / image（Electron 離屏視窗） | ⬜ 最難：Tauri 沒有等價物，需改走 WebView 列印或獨立方案 |
