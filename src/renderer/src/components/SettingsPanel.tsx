@@ -8,6 +8,7 @@ import { THEMES, CUSTOM_THEME_ID, DEFAULT_CUSTOM, themeById, type CustomTheme } 
 import { ExpandCard } from './ExpandCard'
 import { Icon } from './Icon'
 import { AiSetup } from './AiSetup'
+import { FontMapEditor } from './FontPicker'
 import { VersionManager, DaysField, clampKeep, HIST_MIN, HIST_MAX } from './VersionAdmin'
 import { resolveAi } from '@/lib/ai'
 import { Segmented } from './Segmented'
@@ -196,6 +197,10 @@ export function SettingsPanel({
                   ]}
                 />
               </Row>
+              <details className="ver-details">
+                <summary>{tr('逐元素字型（標題、正文、清單、編號、表格…）')}</summary>
+                <FontMapEditor value={settings.fontMap ?? {}} onChange={(v) => update({ fontMap: v })} />
+              </details>
               <Row label={tr('字號')} value={`${settings.fontSize}px`}>
                 <input type="range" min={14} max={24} step={1} value={settings.fontSize}
                   onChange={(e) => update({ fontSize: +e.target.value })} />

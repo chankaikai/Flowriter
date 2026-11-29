@@ -1,5 +1,7 @@
 import { safeSpacing } from './spacing'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FontMap } from './fonts'
+import { familyCss } from './fonts'
 import { THEMES, applyThemeVars, isDarkTheme, CUSTOM_THEME_ID, DEFAULT_CUSTOM, setCustomTheme, type CustomTheme } from './themes'
 import { setLang } from './i18n'
 
@@ -10,6 +12,8 @@ export type SidebarTab = 'files' | 'outline' | 'search' | 'graph'
 export interface Settings {
   theme: ThemeName
   fontFamily: 'sans' | 'serif' | 'mono'
+  /** 逐元素字型（渲染模式） */
+  fontMap: FontMap
   fontSize: number
   lineHeight: number
   /** 段落間距（em）、清單行高（倍數）；lineHeight 是段落內（正文）行高 */
@@ -77,6 +81,7 @@ const KEY = 'inkwell.settings.v1'
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   fontFamily: 'sans',
+  fontMap: {},
   fontSize: 17,
   lineHeight: 1.85,
   paraGap: 0.85,
@@ -235,9 +240,15 @@ export function useApplySettings(s: Settings, materialSupported: boolean): Resol
     root.style.setProperty('--pgap', `${sp.paraGap}em`)
     root.style.setProperty('--lh-list', String(sp.listLineHeight))
     root.style.setProperty('--maxw', `${s.maxWidth}px`)
-    root.style.setProperty('--font-body', FONTS[s.fontFamily])
+    const fm = s.fontMap ?? {}
+    root.style.setProperty('--font-body', fm.body ? familyCss(fm.body, FONTS[s.fontFamily]) : FONTS[s.fontFamily])
+    const slotVar: [string, string | undefined][] = [['--font-h', fm.heading], ['--font-list', fm.list], ['--font-num', fm.number], ['--font-table', fm.table], ['--font-quote', fm.quote], ['--font-code', fm.code]]
+    for (const [v, name] of slotVar) {
+      if (name) root.style.setProperty(v, familyCss(name, v === '--font-code' ? FONTS.mono : 'var(--font-body)'))
+      else root.style.removeProperty(v)
+    }
     root.style.setProperty('--tl', String(s.surfaceOpacity))
-  }, [s.fontSize, s.lineHeight, s.paraGap, s.listLineHeight, s.maxWidth, s.fontFamily, s.surfaceOpacity])
+  }, [s.fontSize, s.lineHeight, s.paraGap, s.listLineHeight, s.maxWidth, s.fontFamily, s.fontMap, s.surfaceOpacity])
 
   setLang(s.uiLang) // 同步設定，讓這一輪渲染就用新語言
   useEffect(() => {

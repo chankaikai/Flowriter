@@ -4,6 +4,14 @@
  * 其他非中文語言查不到時退回英文；簡體中文用逐字轉換。
  */
 export const UI: Record<string, string> = {
+  '標題': 'Headings',
+  '編號／項目符號': 'Numbers / bullets',
+  '跟隨預設': 'Follow default',
+  '搜尋字型…': 'Search fonts…',
+  '字型預覽 Aa 永': 'Preview Aa',
+  '沒有符合的字型': 'No matching fonts',
+  '只影響渲染模式；使用你電腦上已安裝的字型。': 'Render mode only; uses fonts installed on your computer.',
+  '逐元素字型（標題、正文、清單、編號、表格…）': 'Per-element fonts (headings, body, lists, numbers, tables...)',
   '插入任務': 'Insert task',
   '移到側欄': 'Move to sidebar',
   '獨立視窗': 'Separate window',

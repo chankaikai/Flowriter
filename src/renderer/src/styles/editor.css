@@ -19,7 +19,7 @@
 .editor-col .milkdown .ProseMirror h4,
 .editor-col .milkdown .ProseMirror h5,
 .editor-col .milkdown .ProseMirror h6 {
-  font-family: var(--font-body); font-weight: 700; line-height: 1.3; letter-spacing: -0.012em;
+  font-family: var(--font-h, var(--font-body)); font-weight: 700; line-height: 1.3; letter-spacing: -0.012em;
   padding: 0; margin: 1.7em 0 0.55em; color: var(--fg);
 }
 .editor-col .milkdown .ProseMirror h1 { font-size: 2.15em; margin-top: 0.4em; letter-spacing: -0.025em; }
@@ -387,3 +387,10 @@ html[data-tone='dark'] .music-block[data-lang='lilypond'] .music-mount svg { fil
 .sp-track input[type=range] { width: 100%; margin: 0; position: relative; z-index: 1; background: transparent; }
 .sp-def { position: absolute; top: 1px; width: 2px; height: 16px; margin-left: -1px; background: var(--accent); border-radius: 1px; opacity: .85; pointer-events: none; z-index: 0; }
 .sp-note { font-size: 11px; color: var(--fg-muted); line-height: 1.5; }
+
+/* 逐元素字型（只在渲染模式；沒設定時沿用正文） */
+.editor-col .milkdown { --font-mono: var(--font-code, 'JetBrains Mono Variable', 'SF Mono', Consolas, 'PingFang TC', 'Microsoft JhengHei', monospace); }
+.editor-col .milkdown li, .editor-col .milkdown .list-item { font-family: var(--font-list, var(--font-body)); }
+.editor-col .milkdown .list-item .label-wrapper, .editor-col .milkdown li::marker { font-family: var(--font-num, var(--font-list, var(--font-body))); }
+.editor-col .milkdown table, .editor-col .milkdown th, .editor-col .milkdown td { font-family: var(--font-table, var(--font-body)); }
+.editor-col .milkdown blockquote { font-family: var(--font-quote, var(--font-body)); }

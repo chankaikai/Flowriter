@@ -517,3 +517,18 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .ver-list .clip-pick:hover { background: var(--hover); }
 .link-intro { padding: 8px 10px; border-radius: 12px; background: var(--accent-soft); font-size: 12px; line-height: 1.6; margin-bottom: 8px; }
 .link-intro p { margin: 4px 0 0; color: var(--fg-muted); }
+
+/* 逐元素字型 */
+.fontmap { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.fm-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--hover); font-size: 13px; cursor: pointer; text-align: left; }
+.fm-row:hover, .fm-row.on { background: var(--active); }
+.fm-cur { color: var(--fg-muted); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fm-pop { padding: 6px; border: 1px solid var(--line); border-radius: 10px; margin-top: 4px; }
+.fm-list { max-height: 200px; overflow: auto; margin-top: 6px; display: flex; flex-direction: column; }
+.fm-opt { text-align: left; padding: 6px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.fm-opt:hover { background: var(--hover); }
+.fm-opt.on { color: var(--accent); font-weight: 600; }
+.fm-opt small { color: var(--fg-faint); margin-left: 8px; font-size: 12px; }
+.ver-details { margin: 8px 0; }
+.ver-details > summary { cursor: pointer; padding: 6px 4px; font-size: 13px; color: var(--fg-muted); }
+.ver-details > summary:hover { color: var(--fg); }
