@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadSettings } from '@/lib/settings'
-import { applyThemeVars, isDarkTheme } from '@/lib/themes'
+import { applyThemeVars, isDarkTheme, setCustomTheme, DEFAULT_CUSTOM } from '@/lib/themes'
 import { tr } from '@/lib/i18n'
 
 /** 全域快捷鍵叫出的收件匣小視窗：Enter 存入 Inbox.md，Esc 關閉。 */
@@ -14,6 +14,7 @@ export default function InboxWindow() {
     const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
     const id = s.theme === 'system' ? (dark ? 'dark' : 'light') : s.theme
     const root = document.documentElement
+    setCustomTheme(s.customTheme ?? DEFAULT_CUSTOM)
     root.dataset.theme = id
     applyThemeVars(root, id)
     root.style.setProperty('color-scheme', isDarkTheme(id) ? 'dark' : 'light')

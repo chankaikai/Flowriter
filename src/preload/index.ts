@@ -119,6 +119,13 @@ const api: InkwellApi = {
   openExternal: (u) => ipcRenderer.send('shell:external', u),
   reveal: (p) => ipcRenderer.send('shell:reveal', p),
   historySave: (p, c, o) => inv('history:save', p, c, o),
+  graphWindow: (f, c) => inv('graph:window', f, c),
+  graphOpen: (p) => ipcRenderer.send('graph:open', p),
+  onGraphOpen: (cb) => {
+    const h = (_e: unknown, p: { path?: string; ghost?: string }) => cb(p)
+    ipcRenderer.on('graph:open', h)
+    return () => ipcRenderer.removeListener('graph:open', h)
+  },
   historyDelete: (p, t) => inv('history:delete', p, t),
   historyClear: (p) => inv('history:clear', p),
   historyDismissed: (p) => inv('history:dismissed', p),

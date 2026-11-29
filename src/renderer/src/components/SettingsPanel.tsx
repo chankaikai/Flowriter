@@ -141,6 +141,13 @@ export function SettingsPanel({
 
               <CustomThemeEditor settings={settings} update={update} />
               <div className="set-sep" />
+              <Row label={tr('連結關係圖顯示位置')}>
+                <select className="sel" value={settings.graphPlace} onChange={(e) => update({ graphPlace: e.target.value as Settings['graphPlace'] })}>
+                  <option value="dialog">{tr('對話框')}</option>
+                  <option value="sidebar">{tr('左側欄分頁')}</option>
+                  <option value="window">{tr('獨立視窗')}</option>
+                </select>
+              </Row>
               <Row label={tr('依時段自動換主題（日間淺色、傍晚護眼、夜間深色）')}>
                 <Toggle on={settings.autoTheme} onChange={(v) => update({ autoTheme: v })} />
               </Row>

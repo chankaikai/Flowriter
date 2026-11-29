@@ -172,6 +172,7 @@ export default function App() {
   const [ambient, setAmbientKind] = useState<AmbientKind>('off')
   const [reading, setReading] = useState(false)
   const lastSnap = useRef<Record<string, number>>({})
+  const showGraphRef = useRef<() => void>(() => undefined)
   /** 版本快照：帶上容量與保留天數；達上限時彈出覆蓋警告（每個「覆蓋週期」只問一次） */
   const [capDlg, setCapDlg] = useState<{ path: string; md: string } | null>(null)
   const overwriteOk = useRef<Set<string>>(new Set())
@@ -1270,10 +1271,7 @@ export default function App() {
     recordVoice: () => recordVoice(),
     toggleSpeak: () => toggleSpeak(),
     uploadLocalImages: () => void uploadLocalImages(),
-    openGraph: () => {
-      if (folder) setGraphOpen(true)
-      else showToast(tr('請先開啟資料夾，才能畫出關係圖'))
-    },
+    openGraph: () => showGraphRef.current(),
     openGit: () => {
       const d = folder ?? (docRef.current.path ? dirname(docRef.current.path) : null)
       if (d) setGitDir(d)
@@ -1564,6 +1562,20 @@ export default function App() {
   }
   const [pomoSignal, setPomoSignal] = useState(0)
   const [graphOpen, setGraphOpen] = useState(false)
+  /** 依設定把關係圖放在對話框、左側欄或獨立視窗；to 指定時一併記住新的偏好 */
+  const showGraph = (to?: 'dialog' | 'sidebar' | 'window') => {
+    if (!folder) return showToast(tr('請先開啟資料夾，才能畫出關係圖'))
+    const place = to ?? settingsRef.current.graphPlace ?? 'dialog'
+    if (to) update({ graphPlace: to })
+    setGraphOpen(place === 'dialog')
+    if (place === 'sidebar') actionsRef.current.showSidebarTab('graph')
+    else if (place === 'window') void window.api.graphWindow(folder, docRef.current.path)
+  }
+  showGraphRef.current = showGraph
+  useEffect(() => window.api.onGraphOpen((p) => {
+    if (p.path) void openPath(p.path)
+    else if (p.ghost) void openWikiLink(p.ghost)
+  }), [openPath, openWikiLink])
   const [gitDir, setGitDir] = useState<string | null>(null)
   const [exportDlg, setExportDlg] = useState<null | 'html' | 'pdf' | 'print'>(null)
   const [popSlot, setPopSlot] = useState<HTMLElement | null>(null)
@@ -1960,6 +1972,7 @@ export default function App() {
         open={settings.sidebarOpen}
         tab={settings.sidebarTab}
         onTab={(t) => update({ sidebarTab: t })}
+        graph={{ current: doc.path, onOpen: (p) => void openPath(p), onOpenGhost: (n) => void openWikiLink(n), onMove: (to) => showGraph(to) }}
         folder={folder}
         onOpenFolder={openFolder}
         activePath={doc.path}
@@ -2384,7 +2397,7 @@ export default function App() {
                 md={mdRef.current}
                 onOpenLink={(n) => void openWikiLink(n)}
                 onOpenHit={(p) => void openPath(p)}
-                onGraph={() => (folder ? setGraphOpen(true) : showToast(tr('請先開啟資料夾，才能畫出關係圖')))}
+                onGraph={() => showGraph()}
                 onInsert={() => void insertWikilinkCmd()}
               />
             )}
@@ -2440,6 +2453,7 @@ export default function App() {
       {graphOpen && folder && (
         <GraphDialog
           folder={folder}
+          onMove={(to) => { setGraphOpen(false); showGraph(to) }}
           current={doc.path}
           onOpen={(p) => void openPath(p)}
           onOpenGhost={(n) => void openWikiLink(n)}

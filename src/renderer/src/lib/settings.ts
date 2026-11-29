@@ -5,7 +5,7 @@ import { setLang } from './i18n'
 
 export type ThemeName = 'system' | (string & {})
 export type ResolvedTheme = string
-export type SidebarTab = 'files' | 'outline' | 'search'
+export type SidebarTab = 'files' | 'outline' | 'search' | 'graph'
 
 export interface Settings {
   theme: ThemeName
@@ -48,6 +48,8 @@ export interface Settings {
   surfaceOpacity: number
   winMaterial: 'acrylic' | 'mica'
   customCss: string
+  /** 連結關係圖顯示位置 */
+  graphPlace: 'dialog' | 'sidebar' | 'window'
   /** 時光機：版本數量上限（10–2000） */
   histKeep: number
   /** 版本／段落回滾／垃圾桶各自的保留天數（0＝不限） */
@@ -102,6 +104,7 @@ export const DEFAULT_SETTINGS: Settings = {
   surfaceOpacity: 0.72,
   winMaterial: 'acrylic',
   customCss: '',
+  graphPlace: 'dialog',
   histKeep: 200,
   histRetainDays: 0,
   paraRetainDays: 0,

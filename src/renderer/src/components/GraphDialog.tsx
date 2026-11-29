@@ -7,7 +7,19 @@ const W = 1000
 const H = 640
 
 /** 連結關係圖：整個資料夾的筆記與 [[連結]]／相對連結；可看全局或以目前文件為中心的局部圖。 */
-export function GraphDialog({ folder, current, onOpen, onOpenGhost, onClose }: { folder: string; current: string | null; onOpen(path: string): void; onOpenGhost(name: string): void; onClose(): void }) {
+export function GraphDialog({
+  folder, current, onOpen, onOpenGhost, onClose, inline, onMove
+}: {
+  folder: string
+  current: string | null
+  onOpen(path: string): void
+  onOpenGhost(name: string): void
+  onClose(): void
+  /** 嵌入（側欄／獨立視窗）：不蓋遮罩、點節點後不關閉 */
+  inline?: boolean
+  /** 換顯示位置 */
+  onMove?(to: 'dialog' | 'sidebar' | 'window'): void
+}) {
   const [g, setG] = useState<(LinkGraph & { files: number }) | null>(null)
   const [mode, setMode] = useState<'local' | 'all'>(current ? 'local' : 'all')
   const [depth, setDepth] = useState(2)
@@ -22,10 +34,11 @@ export function GraphDialog({ folder, current, onOpen, onOpenGhost, onClose }: {
     return () => { live = false }
   }, [folder])
   useEffect(() => {
+    if (inline) return
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [onClose])
+  }, [onClose, inline])
 
   const shown = useMemo<LinkGraph | null>(() => {
     if (!g) return null
@@ -62,8 +75,8 @@ export function GraphDialog({ folder, current, onOpen, onOpenGhost, onClose }: {
   const many = (shown?.nodes.length ?? 0) > 80
 
   return (
-    <div className="xp-overlay" onMouseDown={onClose}>
-      <div className="xp-dlg graph-dlg" onMouseDown={(e) => e.stopPropagation()}>
+    <div className={inline ? 'graph-inline' : 'xp-overlay'} onMouseDown={inline ? undefined : onClose}>
+      <div className={inline ? 'graph-dlg inline' : 'xp-dlg graph-dlg'} onMouseDown={(e) => e.stopPropagation()}>
         <div className="graph-bar">
           <b>{tr('連結關係圖')}</b>
           <div className="chips">
@@ -78,7 +91,13 @@ export function GraphDialog({ folder, current, onOpen, onOpenGhost, onClose }: {
           {mode === 'all' && <label className="xp-check"><input type="checkbox" checked={hideOrphans} onChange={(e) => setHideOrphans(e.target.checked)} />{tr('隱藏沒有連結的筆記')}</label>}
           <span className="grow" />
           <span className="hist-hint">{shown ? trf('{0} 篇筆記、{1} 條連結', String(shown.nodes.length), String(shown.edges.length)) : tr('掃描中…')}</span>
-          <button className="btn ghost" onClick={onClose}>{tr('關閉')}</button>
+          {onMove && !inline && (
+            <>
+              <button className="btn ghost" onClick={() => onMove('sidebar')} title={tr('改放到左側欄的「關係圖」分頁')}>{tr('移到側欄')}</button>
+              <button className="btn ghost" onClick={() => onMove('window')} title={tr('在獨立視窗中顯示')}>{tr('獨立視窗')}</button>
+            </>
+          )}
+          {!inline && <button className="btn ghost" onClick={onClose}>{tr('關閉')}</button>}
         </div>
         <div className="graph-body">
           {!shown && <div className="hist-hint" style={{ padding: 16 }}>{tr('掃描資料夾中…')}</div>}
@@ -114,7 +133,7 @@ export function GraphDialog({ folder, current, onOpen, onOpenGhost, onClose }: {
                   return (
                     <g key={n.id} className={cls} onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(null)}
                       onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => (n.path ? (onOpen(n.path), onClose()) : (onOpenGhost(n.label), onClose()))}>
+                      onClick={() => { if (n.path) onOpen(n.path); else onOpenGhost(n.label); if (!inline) onClose() }}>
                       <circle cx={p.x} cy={p.y} r={r} />
                       {label && <text x={p.x} y={p.y + r + 11}>{n.label}</text>}
                     </g>

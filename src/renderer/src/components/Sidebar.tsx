@@ -428,10 +428,13 @@ export interface SidebarProps {
   onJump(index: number, line: number): void
   onMoveSection(from: number, to: number): void
   searchFocusSignal: number
+  /** 關係圖分頁（側欄顯示） */
+  graph?: { current: string | null; onOpen(path: string): void; onOpenGhost(name: string): void; onMove(to: 'dialog' | 'sidebar' | 'window'): void }
 }
 
 import logo from '../assets/logo.png'
 import { tr } from '@/lib/i18n'
+import { GraphDialog } from './GraphDialog'
 
 export function Sidebar(p: SidebarProps) {
   const [newSignal, setNewSignal] = useState(0)
@@ -467,7 +470,8 @@ export function Sidebar(p: SidebarProps) {
           options={[
             { value: 'files', label: '文件' },
             { value: 'outline', label: '大綱' },
-            { value: 'search', label: '搜尋' }
+            { value: 'search', label: '搜尋' },
+            { value: 'graph', label: '關係圖' }
           ]}
         />
         <div className="side-body">
@@ -491,6 +495,18 @@ export function Sidebar(p: SidebarProps) {
               </div>
             ))}
           {p.tab === 'outline' && <Outline items={p.outline} active={p.activeHeading} onJump={p.onJump} onMove={p.onMoveSection} />}
+          {p.tab === 'graph' &&
+            (p.folder && p.graph ? (
+              <>
+                <div className="pop-actions" style={{ padding: '4px 8px' }}>
+                  <button className="btn ghost" onClick={() => p.graph!.onMove('window')}>{tr('獨立視窗')}</button>
+                  <button className="btn ghost" onClick={() => p.graph!.onMove('dialog')}>{tr('放大顯示')}</button>
+                </div>
+                <GraphDialog inline folder={p.folder} current={p.graph.current} onOpen={p.graph.onOpen} onOpenGhost={p.graph.onOpenGhost} onClose={() => undefined} />
+              </>
+            ) : (
+              <div className="side-empty"><p>{tr('開啟資料夾後才能畫出關係圖')}</p></div>
+            ))}
           {p.tab === 'search' && (
             <FolderSearch root={p.folder} focusSignal={p.searchFocusSignal} onOpen={p.onOpenFile} />
           )}

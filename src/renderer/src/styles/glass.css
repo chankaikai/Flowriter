@@ -598,3 +598,9 @@ body.tab-out .tabsbar::after { content: '放開即可在新視窗中開啟'; pos
 .g-node.cur circle { fill: #e8833a; fill-opacity: 1; }
 .g-node.dim { opacity: 0.25; }
 .g-node text { font-size: 11px; fill: var(--fg); text-anchor: middle; pointer-events: none; }
+.graph-inline { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.graph-dlg.inline { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; background: transparent; }
+.sidebar .graph-bar { gap: 6px; padding: 6px 8px; }
+.sidebar .graph-bar .hist-hint { display: none; }
+.sidebar .graph-foot { font-size: 11px; padding: 6px 8px; }
+body > #root > .graph-inline { height: 100vh; }

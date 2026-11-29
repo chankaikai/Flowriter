@@ -4,6 +4,16 @@
  * 其他非中文語言查不到時退回英文；簡體中文用逐字轉換。
  */
 export const UI: Record<string, string> = {
+  '移到側欄': 'Move to sidebar',
+  '獨立視窗': 'Separate window',
+  '改放到左側欄的「關係圖」分頁': 'Show in the sidebar Graph tab',
+  '在獨立視窗中顯示': 'Show in a separate window',
+  '關係圖': 'Graph',
+  '放大顯示': 'Enlarge',
+  '開啟資料夾後才能畫出關係圖': 'Open a folder to draw the graph',
+  '連結關係圖顯示位置': 'Link graph placement',
+  '對話框': 'Dialog',
+  '左側欄分頁': 'Sidebar tab',
   '插入鏈接': 'Insert hyperlink',
   '鏈接': 'Hyperlink',
   '筆記連結': 'Note link',

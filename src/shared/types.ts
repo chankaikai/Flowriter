@@ -193,6 +193,9 @@ export interface InkwellApi {
   /** 版本快照（時光機） */
   /** 回傳 'full'：已達版本上限、尚未同意覆蓋最舊版本（沒有寫入） */
   historySave(path: string, content: string, opts?: { keep?: number; overwrite?: boolean; retainDays?: number }): Promise<boolean | 'full'>
+  graphWindow(folder: string, current: string | null): Promise<boolean>
+  graphOpen(payload: { path?: string; ghost?: string }): void
+  onGraphOpen(cb: (payload: { path?: string; ghost?: string }) => void): () => void
   historyDelete(path: string, tss: number[]): Promise<number>
   historyClear(path: string): Promise<number>
   historyDismissed(path: string): Promise<string[]>

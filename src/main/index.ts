@@ -1220,6 +1220,38 @@ function registerIpc(): void {
     pendingInitial.delete(e.sender.id)
     return d
   })
+  /* 連結關係圖：獨立視窗。節點點擊後轉給開啟它的主視窗處理。 */
+  const graphOwner = new Map<number, number>()
+  ipcMain.handle('graph:window', (e, folder: string, current: string | null) => {
+    const owner = BrowserWindow.fromWebContents(e.sender)
+    const gw = new BrowserWindow({
+      width: 980,
+      height: 700,
+      minWidth: 480,
+      minHeight: 360,
+      title: 'Flowiter 連結關係圖',
+      autoHideMenuBar: true,
+      show: false,
+      webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: true, contextIsolation: true, spellcheck: false }
+    })
+    if (owner) graphOwner.set(gw.webContents.id, owner.webContents.id)
+    gw.once('ready-to-show', () => gw.show())
+    gw.on('closed', () => graphOwner.delete(gw.webContents.id))
+    const hash = `graph=${encodeURIComponent(JSON.stringify({ folder, current }))}`
+    const devUrl = process.env['ELECTRON_RENDERER_URL']
+    if (!app.isPackaged && devUrl) void gw.loadURL(`${devUrl}#${hash}`)
+    else void gw.loadFile(join(__dirname, '../renderer/index.html'), { hash })
+    return true
+  })
+  ipcMain.on('graph:open', (e, payload: { path?: string; ghost?: string }) => {
+    const oid = graphOwner.get(e.sender.id)
+    const ow = BrowserWindow.getAllWindows().find((w) => w.webContents.id === oid) ?? BrowserWindow.getAllWindows().find((w) => w.webContents.id !== e.sender.id)
+    if (!ow || ow.isDestroyed()) return
+    if (ow.isMinimized()) ow.restore()
+    ow.focus()
+    ow.webContents.send('graph:open', payload)
+  })
+
   ipcMain.on('win:new', () => {
     createWindow()
   })
