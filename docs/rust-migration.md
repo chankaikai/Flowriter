@@ -17,8 +17,8 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 | 群組 | 狀態 |
 | --- | --- |
 | file:open/read/save/saveAs/stat/create/dataUrl、dir:read、path:rename/trash、folder:open/listAll/search、image:save | ✅ core 已實作並有單元測試；Tauri command 已寫（尚未在真機編譯） |
-| history:*（11） | ⬜ 下一步：版本快照（純檔案操作，適合下一個搬） |
-| capsule / drawer / locks / cache / notes / refs | ⬜ |
+| history:*（11 條：save/delete/clear/dismissed/dismiss/milestone/list/read/readAll/index/readKey） | ✅ core 已實作（含與 Node 相同的 SHA-1 資料夾命名，磁碟格式相容舊快照）並有測試；Tauri command 已寫。想與 Electron 版共用快照：設環境變數 `FLOWRITER_DATA_DIR` 為 Electron 的 userData |
+| capsule / drawer / locks / cache / notes / refs | ⬜ 下一步 |
 | data:*（備份／還原／搬移資料夾） | ⬜ |
 | git:*（呼叫系統 git） | ⬜ |
 | music:*、ambient:*、inbox:* | ⬜ |

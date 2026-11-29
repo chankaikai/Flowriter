@@ -42,7 +42,18 @@ export function createTauriApi(): InkwellApi {
     searchFolder: (root, query) => invoke('folder_search', { root, query }),
     saveImage: (docPath, fileName, data) =>
       invoke('image_save', { docPath, fileName, data: Array.from(new Uint8Array(data as ArrayBuffer)) }),
-    readDataUrl: (path) => invoke('file_data_url', { path })
+    readDataUrl: (path) => invoke('file_data_url', { path }),
+    historySave: (path, content, opts) => invoke('history_save', { path, content, opts: opts ?? null }),
+    historyDelete: (path, tss) => invoke('history_delete', { path, tss }),
+    historyClear: (path) => invoke('history_clear', { path }),
+    historyDismissed: (path) => invoke('history_dismissed', { path }),
+    historyDismiss: (path, keys) => invoke('history_dismiss', { path, keys }),
+    historyList: (path) => invoke('history_list', { path }),
+    historyRead: (path, ts) => invoke('history_read', { path, ts }),
+    historyMilestone: (path, content, tag) => invoke('history_milestone', { path, content, tag }),
+    historyReadAll: (path, limit) => invoke('history_read_all', { path, limit }),
+    historyIndex: () => invoke('history_index'),
+    historyReadKey: (key, ts) => invoke('history_read_key', { key, ts })
   }
   const warned = new Set<string>()
   return new Proxy(implemented as InkwellApi, {

@@ -2,7 +2,8 @@
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
 use flowriter_core as core;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Serialize)]
@@ -134,10 +135,102 @@ fn file_data_url(path: String) -> Option<String> {
     core::data_url(&path)
 }
 
+// ---------- 版本快照（history:*） ----------
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct HistOptsDto {
+    keep: Option<i64>,
+    overwrite: Option<bool>,
+    retain_days: Option<i64>,
+}
+#[derive(Serialize)]
+struct HistoryItem {
+    ts: u64,
+    size: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tag: Option<String>,
+}
+#[derive(Serialize)]
+struct HistoryText {
+    ts: u64,
+    md: String,
+}
+#[derive(Serialize)]
+struct HistoryIndexItem {
+    key: String,
+    name: String,
+    ts: u64,
+    size: u64,
+}
+
+type Hist<'a> = tauri::State<'a, core::History>;
+
+/// true / false / "full"（與 Electron 版相同）
+#[tauri::command]
+fn history_save(h: Hist, path: String, content: String, opts: Option<HistOptsDto>) -> serde_json::Value {
+    let o = opts.unwrap_or_default();
+    let o = core::HistOpts { keep: o.keep, overwrite: o.overwrite.unwrap_or(false), retain_days: o.retain_days };
+    match h.save(&path, &content, &o) {
+        core::SaveResult::Saved => true.into(),
+        core::SaveResult::Full => "full".into(),
+        _ => false.into(),
+    }
+}
+#[tauri::command]
+fn history_delete(h: Hist, path: String, tss: Vec<f64>) -> usize {
+    h.delete(&path, &tss)
+}
+#[tauri::command]
+fn history_clear(h: Hist, path: String) -> usize {
+    h.clear(&path)
+}
+#[tauri::command]
+fn history_dismissed(h: Hist, path: String) -> Vec<String> {
+    h.dismissed(&path)
+}
+#[tauri::command]
+fn history_dismiss(h: Hist, path: String, keys: Vec<String>) -> bool {
+    h.dismiss(&path, &keys)
+}
+#[tauri::command]
+fn history_milestone(h: Hist, path: String, content: String, tag: String) -> bool {
+    h.milestone(&path, &content, &tag)
+}
+#[tauri::command]
+fn history_list(h: Hist, path: String) -> Vec<HistoryItem> {
+    h.list(&path).into_iter().map(|i| HistoryItem { ts: i.ts, size: i.size, tag: i.tag }).collect()
+}
+#[tauri::command]
+fn history_read(h: Hist, path: String, ts: f64) -> Option<String> {
+    h.read(&path, ts)
+}
+#[tauri::command(rename_all = "camelCase")]
+fn history_read_all(h: Hist, path: String, limit: usize) -> Vec<HistoryText> {
+    h.read_all(&path, limit).into_iter().map(|(ts, md)| HistoryText { ts, md }).collect()
+}
+#[tauri::command]
+fn history_index(h: Hist) -> Vec<HistoryIndexItem> {
+    h.index().into_iter().map(|i| HistoryIndexItem { key: i.key, name: i.name, ts: i.ts, size: i.size }).collect()
+}
+#[tauri::command]
+fn history_read_key(h: Hist, key: String, ts: f64) -> Option<String> {
+    h.read_key(&key, ts)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            // 資料根目錄：預設是 Tauri 的 app data 資料夾。要與 Electron 版共用快照，
+            // 可設環境變數 FLOWRITER_DATA_DIR 指到 Electron 的 userData（%APPDATA%\\Flowiter）。
+            let root = std::env::var_os("FLOWRITER_DATA_DIR")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| app.path().app_data_dir().expect("app data dir"));
+            app.manage(core::History::new(root));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             file_open,
             file_read,
@@ -153,6 +246,17 @@ pub fn run() {
             folder_search,
             image_save,
             file_data_url,
+            history_save,
+            history_delete,
+            history_clear,
+            history_dismissed,
+            history_dismiss,
+            history_milestone,
+            history_list,
+            history_read,
+            history_read_all,
+            history_index,
+            history_read_key,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

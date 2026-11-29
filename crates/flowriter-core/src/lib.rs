@@ -6,5 +6,9 @@
 
 pub mod base64;
 pub mod fs;
+pub mod history;
+pub mod json;
+pub mod sha1;
 
 pub use fs::*;
+pub use history::{HistOpts, History, HistoryIndexItem, HistoryItem, SaveResult};
