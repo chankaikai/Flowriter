@@ -40,7 +40,28 @@ export interface Prepared {
 
 const clean = (t: string) => t.replace(/\s+/g, ' ').trim()
 
-export function prepare(blocks: BlockText[]): Prepared {
+export interface PrepLimits { maxParas: number; maxChars: number; perPara: number }
+export const NO_LIMITS: PrepLimits = { maxParas: Infinity, maxChars: Infinity, perPara: 6000 }
+
+/** 把整理好的段落依字數切成多批（每批不超過 maxChars，至少一段） */
+export function chunkPrepared(p: Prepared, maxChars: number): Prepared[] {
+  const out: Prepared[] = []
+  let cur: Prepared['items'] = []
+  let n = 0
+  for (const it of p.items) {
+    if (cur.length && n + it.text.length > maxChars) {
+      out.push({ items: cur, dropped: 0, truncated: 0 })
+      cur = []
+      n = 0
+    }
+    cur.push(it)
+    n += it.text.length
+  }
+  if (cur.length) out.push({ items: cur, dropped: 0, truncated: 0 })
+  return out
+}
+
+export function prepare(blocks: BlockText[], lim: PrepLimits = { maxParas: MAX_PARAS, maxChars: MAX_CHARS, perPara: PER_PARA }): Prepared {
   const items: { id: number; text: string }[] = []
   let chars = 0
   let dropped = 0
@@ -49,12 +70,12 @@ export function prepare(blocks: BlockText[]): Prepared {
     if (b.skip) continue
     let t = clean(b.text)
     if (t.length < MIN_PARA_LEN) continue
-    if (items.length >= MAX_PARAS || chars + Math.min(t.length, PER_PARA) > MAX_CHARS) {
+    if (items.length >= lim.maxParas || chars + Math.min(t.length, lim.perPara) > lim.maxChars) {
       dropped++
       continue
     }
-    if (t.length > PER_PARA) {
-      t = t.slice(0, PER_PARA) + '…'
+    if (t.length > lim.perPara) {
+      t = t.slice(0, lim.perPara) + '…'
       truncated++
     }
     chars += t.length

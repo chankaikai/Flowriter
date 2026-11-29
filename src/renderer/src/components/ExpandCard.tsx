@@ -35,6 +35,7 @@ export function ExpandCard({
   wide,
   active = true,
   action = '調整',
+  focusKey,
   children
 }: {
   icon: IconName
@@ -45,6 +46,8 @@ export function ExpandCard({
   active?: boolean
   /** 卡片右下角的按鈕文字（預設「調整」；純檢視的卡片用「查看」） */
   action?: string
+  /** 收到 flowriter:settings-focus 事件且 detail 等於此值時自動展開 */
+  focusKey?: string
   children: ReactNode
 }) {
   const cardRef = useRef<HTMLDivElement>(null)
@@ -71,6 +74,17 @@ export function ExpandCard({
   const close = () => {
     if (phase === 'open') setPhase('closing')
   }
+  const openRef = useRef(open)
+  openRef.current = open
+  useEffect(() => {
+    if (!focusKey) return
+    const on = (e: Event) => {
+      if ((e as CustomEvent).detail !== focusKey) return
+      window.setTimeout(() => openRef.current(), 380)
+    }
+    window.addEventListener('flowriter:settings-focus', on)
+    return () => window.removeEventListener('flowriter:settings-focus', on)
+  }, [focusKey])
 
   useLayoutEffect(() => {
     const el = detailRef.current

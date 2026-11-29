@@ -74,6 +74,15 @@ function QuotaBlock({ prefs }: { prefs: AiPrefs }) {
   )
 }
 
+const LEN_PRESETS: [number, string][] = [
+  [2048, '簡短'],
+  [4096, '標準'],
+  [8192, '較長'],
+  [16384, '很長'],
+  [32768, '超長'],
+  [65536, '最大']
+]
+
 /** 服務商 + 模型選擇。compact 用在 AI 面板；完整版（含金鑰、網址）用在偏好設定。 */
 export function AiSetup({ s, update, compact }: { s: AiPrefs; update: Update; compact?: boolean }) {
   const p = providerOf(s.aiProvider)
@@ -114,10 +123,33 @@ export function AiSetup({ s, update, compact }: { s: AiPrefs; update: Update; co
         <>
           <label>
             <span>{tr('回覆長度上限（max tokens）')}</span>
+            <select
+              className="ai-input"
+              value={LEN_PRESETS.some((x) => x[0] === s.aiMaxTokens) ? String(s.aiMaxTokens) : 'custom'}
+              onChange={(e) => e.target.value !== 'custom' && update({ aiMaxTokens: Number(e.target.value) })}
+            >
+              {LEN_PRESETS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {tr(l)}（{v}）
+                </option>
+              ))}
+              <option value="custom">{tr('自訂數值')}</option>
+            </select>
+          </label>
+          <label>
+            <span>{tr('自訂數值')}</span>
             <input
-              className="ai-input" type="number" min={256} max={32768} step={256}
+              className="ai-input" type="number" min={256} max={131072} step={256}
               value={s.aiMaxTokens ?? 4096}
-              onChange={(e) => update({ aiMaxTokens: Math.max(256, Math.min(32768, Math.floor(+e.target.value || 4096))) })}
+              onChange={(e) => update({ aiMaxTokens: Math.max(256, Math.min(131072, Math.floor(+e.target.value || 4096))) })}
+            />
+          </label>
+          <label>
+            <span>{tr('語音轉文字模型（OpenAI 相容 /audio/transcriptions）')}</span>
+            <input
+              className="ai-input" spellCheck={false} placeholder="whisper-1"
+              value={(s as { sttModel?: string }).sttModel ?? ''}
+              onChange={(e) => update({ sttModel: e.target.value.trim() } as Partial<AiPrefs>)}
             />
           </label>
           <p className="hist-hint">{tr('推理型模型（會先「思考」再回答）常把額度花在思考上；若改寫結果是空的，請調大這個值，或換成非推理模型。')}</p>

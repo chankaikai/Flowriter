@@ -1,5 +1,5 @@
 /** 排版檢驗的 AI 檢查：錯字、語法、用詞不一致、前後矛盾。回傳 JSON，編號對應編輯器的文字區塊。 */
-import { prepare, type BlockText, type Prepared } from './reverseOutline'
+import { prepare, chunkPrepared, NO_LIMITS, type BlockText, type Prepared } from './reverseOutline'
 
 export interface AiIssue {
   block: number
@@ -10,7 +10,7 @@ export interface AiIssue {
   fix: string
 }
 
-export { prepare }
+export { prepare, chunkPrepared, NO_LIMITS }
 export type { BlockText, Prepared }
 
 export const KINDS = ['錯字', '語法', '用詞', '標點', '邏輯', '矛盾'] as const

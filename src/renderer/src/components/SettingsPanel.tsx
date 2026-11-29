@@ -261,7 +261,8 @@ export function SettingsPanel({
             <ExpandCard wide
               active={open}
               icon="sparkle"
-              title={tr('AI 改寫')}
+              focusKey="ai"
+              title={tr('AI 模型設定')}
               summary={(() => {
                 const r = resolveAi(settings)
                 return r.missing ? trf('{0} · 尚未完成設定', r.provider.label) : `${r.provider.label} · ${r.model}`

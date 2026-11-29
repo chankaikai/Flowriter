@@ -9,7 +9,7 @@ import { recordUsage } from '@/lib/aiUsage'
 import { dayKey } from '@/lib/writing'
 import { tr, trf } from '@/lib/i18n'
 import { AiSetup } from './AiSetup'
-import { buildCheckPrompt, parseCheckReply, prepare, type AiIssue, type BlockText } from '@/lib/aiCheck'
+import { buildCheckPrompt, parseCheckReply, prepare, chunkPrepared, NO_LIMITS, type AiIssue, type BlockText } from '@/lib/aiCheck'
 import { signature } from '@/lib/reverseOutline'
 
 type Tab = 'health' | 'typo' | 'style' | 'ai'
@@ -298,6 +298,7 @@ const aiCache = new Map<string, { sig: string; issues: AiIssue[]; info: string }
 /** AI 檢查：把全文文字段落送到使用者自己設定的 AI 服務，找錯字、語法、用詞不一致與前後矛盾。結果只供參考，不會改動文件。 */
 function AiCheckTab({ prefs, update, getBlocks, onJumpBlock }: { prefs: AiPrefs; update(p: Partial<AiPrefs>): void; getBlocks(): BlockText[]; onJumpBlock(i: number, len: number): void }) {
   const [busy, setBusy] = useState(false)
+  const [prog, setProg] = useState('')
   const [err, setErr] = useState<string | null>(null)
   const [data, setData] = useState(() => aiCache.get('cur') ?? null)
   const cfg = resolveAi(prefs)
@@ -305,19 +306,38 @@ function AiCheckTab({ prefs, update, getBlocks, onJumpBlock }: { prefs: AiPrefs;
   const run = async () => {
     if (busy || cfg.missing) return
     const blocks = getBlocks()
-    const p = prepare(blocks)
+    const p = prepare(blocks, NO_LIMITS)
     if (p.items.length < 1) return setErr(tr('沒有可檢查的文字段落'))
-    const req = buildCheckPrompt(p)
+    // 不再略過任何段落：全文依字數分批，逐批送出後合併結果
+    const batches = chunkPrepared(p, 20_000)
     setBusy(true)
     setErr(null)
-    const r = await window.api.aiRewrite({ kind: cfg.kind, baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model, maxTokens: Math.max(cfg.maxTokens, 4096), instruction: req.instruction, text: req.text })
+    const issues: AiIssue[] = []
+    let failed = 0
+    for (let bi = 0; bi < batches.length; bi++) {
+      setProg(batches.length > 1 ? `${bi + 1}/${batches.length}` : '')
+      const req = buildCheckPrompt(batches[bi])
+      const r = await window.api.aiRewrite({ kind: cfg.kind, baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model, maxTokens: Math.max(cfg.maxTokens, 4096), instruction: req.instruction, text: req.text })
+      if ('error' in r) {
+        if (batches.length === 1) {
+          setBusy(false)
+          setProg('')
+          return setErr(r.error)
+        }
+        failed++
+        continue
+      }
+      if (r.usage && (r.usage.in || r.usage.out)) recordUsage(cfg.provider.id, r.usage, dayKey())
+      const got = parseCheckReply(r.text, new Set(batches[bi].items.map((i) => i.id)))
+      if (!got) failed++
+      else issues.push(...got)
+    }
     setBusy(false)
-    if ('error' in r) return setErr(r.error)
-    if (r.usage && (r.usage.in || r.usage.out)) recordUsage(cfg.provider.id, r.usage, dayKey())
-    const issues = parseCheckReply(r.text, new Set(p.items.map((i) => i.id)))
-    if (!issues) return setErr(tr('模型沒有回傳可用的 JSON。可以再按一次，或換一個比較強的模型。'))
+    setProg('')
+    if (failed === batches.length) return setErr(tr('模型沒有回傳可用的 JSON。可以再按一次，或換一個比較強的模型。'))
     const notes: string[] = []
-    if (p.dropped) notes.push(trf('文章太長，有 {0} 段沒有送出', p.dropped))
+    if (failed) notes.push(trf('有 {0} 批檢查失敗，請重新檢查', failed))
+    if (batches.length > 1) notes.push(trf('全文共分 {0} 批檢查', batches.length))
     if (p.truncated) notes.push(trf('{0} 段只送了開頭', p.truncated))
     const d = { sig: signature(blocks), issues, info: notes.join('；') }
     aiCache.set('cur', d)
@@ -331,7 +351,7 @@ function AiCheckTab({ prefs, update, getBlocks, onJumpBlock }: { prefs: AiPrefs;
       <div className="pop-actions">
         <button className="btn" disabled={busy || !!cfg.missing} onClick={() => void run()}>{data ? tr('重新檢查') : tr('開始 AI 檢查')}</button>
       </div>
-      {busy && <div className="ai-busy"><i /><span>{trf('{0} 正在檢查全文…', cfg.provider.label)}</span></div>}
+      {busy && <div className="ai-busy"><i /><span>{trf('{0} 正在檢查全文…', cfg.provider.label)}{prog && ` (${prog})`}</span></div>}
       {err && <div className="ai-err">{err}</div>}
       {data && (
         <>

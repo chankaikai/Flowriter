@@ -18,3 +18,16 @@ describe('ai check', () => {
     expect(buildCheckPrompt({ items: [{ id: 3, text: 'abc' }], dropped: 0, truncated: 0 }).text).toBe('【3】abc')
   })
 })
+
+import { prepare as prep2, chunkPrepared as chunk2, NO_LIMITS as NL2 } from '../../src/renderer/src/lib/aiCheck'
+describe('AI check covers the whole document', () => {
+  it('keeps every paragraph and splits into batches', () => {
+    const blocks = Array.from({ length: 500 }, (_, i) => ({ index: i, text: '這是第' + i + '段用來測試的較長文字內容。'.repeat(5) }))
+    const p = prep2(blocks as never, NL2)
+    expect(p.items.length).toBe(500)
+    expect(p.dropped).toBe(0)
+    const batches = chunk2(p, 2000)
+    expect(batches.length).toBeGreaterThan(1)
+    expect(batches.reduce((n, b) => n + b.items.length, 0)).toBe(500)
+  })
+})

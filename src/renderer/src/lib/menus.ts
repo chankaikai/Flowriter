@@ -62,6 +62,7 @@ export const MENUS: MenuDef[] = [
       c('nav.folderSearch'),
       SEP,
       c('panel.ai'),
+      c('tool.aiModel'),
       c('doc.speak'),
       { sub: '表格', items: [c('table.sortAsc'), c('table.sortDesc')] }
     ]
@@ -414,6 +415,7 @@ export const RIBBON: RibbonTab[] = [
         label: '寫作',
         items: [
           r('panel.ai', 'AI 改寫', { icon: 'sparkle', lg: true }),
+          r('tool.aiModel', 'AI 模型設定', { icon: 'gear', lg: true }),
           r('panel.diag', '排版檢驗', { icon: 'diag', lg: true }),
           r('panel.reverse', '逆向大綱', { icon: 'sparkle', lg: true }),
           r('panel.kb', '知識庫', { icon: 'book', lg: true }),

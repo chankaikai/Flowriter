@@ -141,6 +141,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'app.about', title: '關於 Flowiter／說明與回饋', group: '檢視', run: () => a.openPanel('about') },
     { id: 'app.checkUpdate', title: '檢查更新', group: '檢視', run: a.checkUpdate },
     { id: 'view.lineHeight', title: '行高設定（段落內／段落間／清單）', group: '檢視', run: a.openSettings },
+    { id: 'tool.aiModel', title: 'AI 模型設定', group: '面板', run: () => { a.openSettings(); window.setTimeout(() => window.dispatchEvent(new CustomEvent('flowriter:settings-focus', { detail: 'ai' })), 60) } },
     { id: 'app.settings', title: '偏好設定', group: '檢視', keys: ['Mod+Comma'], run: a.openSettings },
 
     // 編輯

@@ -99,8 +99,8 @@ export function resolveAi(s: AiPrefs): ResolvedAi {
   const model = (s.aiModels[provider.id] || provider.models[0] || '').trim()
   let missing: string | null = null
   if (!baseUrl) missing = '請填入服務網址（Base URL）'
-  else if (provider.needsKey && !apiKey) missing = `請先到「偏好設定 → AI 改寫」填入 ${provider.label} 的 API 金鑰`
+  else if (provider.needsKey && !apiKey) missing = `請先到「偏好設定 → AI 模型設定」填入 ${provider.label} 的 API 金鑰`
   else if (!model) missing = '請填入模型名稱'
-  const maxTokens = Math.max(256, Math.min(32768, Math.floor(s.aiMaxTokens || 4096)))
+  const maxTokens = Math.max(256, Math.min(131072, Math.floor(s.aiMaxTokens || 4096)))
   return { provider, kind: provider.kind, baseUrl, apiKey, model, maxTokens, missing }
 }
