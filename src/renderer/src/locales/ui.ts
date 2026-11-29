@@ -4,6 +4,18 @@
  * 其他非中文語言查不到時退回英文；簡體中文用逐字轉換。
  */
 export const UI: Record<string, string> = {
+  '插入鏈接': 'Insert hyperlink',
+  '鏈接': 'Hyperlink',
+  '筆記連結': 'Note link',
+  '插入筆記連結 [[ ]]': 'Insert note link [[ ]]',
+  '只能在所見即所得模式插入': 'Only available in WYSIWYG mode',
+  '連結到哪一篇筆記？（輸入筆記名稱，不需要副檔名）': 'Which note to link to? (note name, no extension)',
+  '筆記名稱': 'Note name',
+  '已插入筆記連結；點擊它即可開啟，不存在會自動建立': 'Note link inserted; click it to open (created if missing)',
+  '這是什麼？': 'What is this?',
+  '在文中寫 [[筆記名稱]]，就能連到同一個資料夾裡的另一篇筆記；點擊即可開啟，不存在會自動建立。': 'Write [[note name]] to link to another note in the same folder; click to open it (created if missing).',
+  '反過來，別的筆記只要連到本文，就會出現在下方的「反向連結」。它和插入頁籤的「鏈接」（網址超連結）不同：筆記連結只在你的筆記之間跳轉。': 'Conversely, notes that link here appear under Backlinks below. Unlike the Insert tab Hyperlink (a web URL), note links only jump between your notes.',
+  '小提示：在編輯區選取文字，按「插入筆記連結」，就會把選取的文字變成連結。': 'Tip: select text in the editor and press Insert note link to turn it into a link.',
   '全部清空': 'Clear all',
   '再確認一次：清空後無法復原。': 'Confirm again: this cannot be undone.',
   '再確認一次：這些版本會永久刪除。': 'Confirm again: these versions will be permanently deleted.',

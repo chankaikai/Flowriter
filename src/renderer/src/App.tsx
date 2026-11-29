@@ -801,6 +801,16 @@ export default function App() {
     []
   )
 
+  /** 插入 [[筆記連結]]：有選取文字就拿它當名稱，否則詢問；開啟資料夾時可從資料夾的檔名挑 */
+  const insertWikilinkCmd = async () => {
+    if (modeRef.current !== 'wysiwyg' || !editorRef.current) return showToast(tr('只能在所見即所得模式插入'))
+    const sel = editorRef.current.selectionText().trim().replace(/\s+/g, ' ')
+    const name = sel || (await askText(tr('連結到哪一篇筆記？（輸入筆記名稱，不需要副檔名）'), { placeholder: tr('筆記名稱') }))
+    if (!name?.trim()) return
+    editorRef.current.insert(`[[${name.trim().replace(/[[\]]/g, '')}]]`)
+    showToast(tr('已插入筆記連結；點擊它即可開啟，不存在會自動建立'))
+  }
+
   const openFolder = useCallback(async () => {
     const p = await window.api.openFolder()
     if (!p) return
@@ -1241,6 +1251,7 @@ export default function App() {
       setFindSignal((n) => n + 1)
     },
     openSettings: () => setSettingsOpen(true),
+    insertWikilink: () => void insertWikilinkCmd(),
     checkUpdate: () => {
       setUpdHidden(false)
       setPanel('about')
@@ -2374,6 +2385,7 @@ export default function App() {
                 onOpenLink={(n) => void openWikiLink(n)}
                 onOpenHit={(p) => void openPath(p)}
                 onGraph={() => (folder ? setGraphOpen(true) : showToast(tr('請先開啟資料夾，才能畫出關係圖')))}
+                onInsert={() => void insertWikilinkCmd()}
               />
             )}
           </Popover>

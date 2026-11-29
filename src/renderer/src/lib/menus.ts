@@ -75,6 +75,7 @@ export const MENUS: MenuDef[] = [
       c('fmt.codeblock'),
       c('fmt.math'),
       c('fmt.link'),
+      c('fmt.wikilink'),
       c('fmt.hr'),
       SEP,
       c('fmt.toc'),
@@ -313,7 +314,8 @@ export const RIBBON: RibbonTab[] = [
       {
         label: '連結與標記',
         items: [
-          r('fmt.link', '連結', { icon: 'link', lg: true }),
+          r('fmt.link', '鏈接', { icon: 'link', lg: true }),
+          r('fmt.wikilink', '筆記連結', { glyph: '[[', lg: true }),
           r('fmt.footnote', '腳註', { glyph: '①', lg: true }),
           r('fmt.toc', '目錄', { icon: 'list', lg: true }),
           r('fmt.hr', '分隔線', { glyph: '―', lg: true })

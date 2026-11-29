@@ -515,3 +515,5 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .ver-list { max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
 .ver-list .clip-pick { padding: 3px 6px; border-radius: 8px; font-size: 12px; }
 .ver-list .clip-pick:hover { background: var(--hover); }
+.link-intro { padding: 8px 10px; border-radius: 12px; background: var(--accent-soft); font-size: 12px; line-height: 1.6; margin-bottom: 8px; }
+.link-intro p { margin: 4px 0 0; color: var(--fg-muted); }

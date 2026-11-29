@@ -27,6 +27,7 @@ export interface Actions {
   openPalette(mode: 'files' | 'commands' | 'recent'): void
   openFind(replace: boolean): void
   openSettings(): void
+  insertWikilink(): void
   checkUpdate(): void
   format(name: FormatName): void
   zoom(delta: number): void
@@ -161,7 +162,8 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'fmt.em', title: '斜體', group: F, keys: ['Mod+I'], editorOnly: true, run: fmt('em') },
     { id: 'fmt.strike', title: '刪除線', group: F, keys: ['Alt+Shift+5'], editorOnly: true, run: fmt('strike') },
     { id: 'fmt.code', title: '行內代碼', group: F, keys: ['Mod+Shift+Backquote'], editorOnly: true, run: fmt('code') },
-    { id: 'fmt.link', title: '插入連結', group: F, keys: ['Mod+K'], editorOnly: true, run: fmt('link') },
+    { id: 'fmt.wikilink', title: '插入筆記連結 [[ ]]', group: F, editorOnly: true, run: a.insertWikilink },
+    { id: 'fmt.link', title: '插入鏈接', group: F, keys: ['Mod+K'], editorOnly: true, run: fmt('link') },
     { id: 'fmt.h1', title: '標題 1', group: F, keys: ['Mod+1'], editorOnly: true, run: fmt('h1') },
     { id: 'fmt.h2', title: '標題 2', group: F, keys: ['Mod+2'], editorOnly: true, run: fmt('h2') },
     { id: 'fmt.h3', title: '標題 3', group: F, keys: ['Mod+3'], editorOnly: true, run: fmt('h3') },

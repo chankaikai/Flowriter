@@ -310,7 +310,7 @@ export function AiPanel({
 /* ------------------------------ 連結與反向連結 ------------------------------ */
 
 export function LinksPanel({
-  folder, docPath, md, onOpenLink, onOpenHit, onGraph
+  folder, docPath, md, onOpenLink, onOpenHit, onGraph, onInsert
 }: {
   folder: string | null
   docPath: string | null
@@ -318,6 +318,7 @@ export function LinksPanel({
   onOpenLink(name: string): void
   onOpenHit(path: string): void
   onGraph(): void
+  onInsert(): void
 }) {
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [hop, setHop] = useState<{ shared: RelatedNote[]; out: RelatedNote[] } | null>(null)
@@ -370,8 +371,15 @@ export function LinksPanel({
 
   return (
     <>
+      <div className="link-intro">
+        <b>{tr('這是什麼？')}</b>
+        <p>{tr('在文中寫 [[筆記名稱]]，就能連到同一個資料夾裡的另一篇筆記；點擊即可開啟，不存在會自動建立。')}</p>
+        <p>{tr('反過來，別的筆記只要連到本文，就會出現在下方的「反向連結」。它和插入頁籤的「鏈接」（網址超連結）不同：筆記連結只在你的筆記之間跳轉。')}</p>
+        <p>{tr('小提示：在編輯區選取文字，按「插入筆記連結」，就會把選取的文字變成連結。')}</p>
+      </div>
       <div className="pop-actions">
-        <button className="btn" onClick={onGraph}>{tr('開啟關係圖')}</button>
+        <button className="btn" onClick={onInsert}>{tr('插入筆記連結 [[ ]]')}</button>
+        <button className="btn ghost" onClick={onGraph}>{tr('開啟關係圖')}</button>
       </div>
       <div className="hist-hint">{tr('本文連出（點擊開啟，不存在則建立）')}</div>
       <div className="link-list">
