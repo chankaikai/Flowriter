@@ -4,6 +4,20 @@
  * 其他非中文語言查不到時退回英文；簡體中文用逐字轉換。
  */
 export const UI: Record<string, string> = {
+  '拖曳調整寬度': 'Drag to resize',
+  '從分頁移除': 'Remove tab',
+  '停靠到左側': 'Dock left',
+  '浮動視窗（可拖曳、縮放）': 'Floating window (drag, resize)',
+  '停靠到右側': 'Dock right',
+  '拖曳縮放': 'Drag to resize',
+  '目前面板的位置': 'Current panel position',
+  '目前面板：停靠到左側': 'Current panel: dock left',
+  '目前面板：浮動視窗': 'Current panel: floating',
+  '目前面板：停靠到右側': 'Current panel: dock right',
+  '重置工作區佈局': 'Reset workspace layout',
+  '先開啟一個面板': 'Open a panel first',
+  '已重置工作區佈局': 'Workspace layout reset',
+  '工作區面板位置': 'Workspace panel placement',
   '進階：自訂 CSS／匯入 Typora、Obsidian 主題': 'Advanced: custom CSS / import Typora, Obsidian themes',
   '已設定 {0} 行': '{0} lines set',
   'AI 與語言': 'AI and language',

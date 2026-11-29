@@ -170,6 +170,28 @@ export const MENUS: MenuDef[] = [
     ]
   },
   {
+    id: 'window',
+    label: '視窗',
+    items: [
+      c('panel.history'),
+      c('panel.diag'),
+      c('panel.kb'),
+      c('panel.links'),
+      c('panel.tasks'),
+      c('panel.notes'),
+      c('panel.refs'),
+      c('panel.radar'),
+      c('panel.clips'),
+      SEP,
+      c('panel.focus'),
+      c('panel.ambient'),
+      c('panel.dashboard'),
+      SEP,
+      { sub: '目前面板的位置', items: [c('workspace.left'), c('workspace.float'), c('workspace.right')] },
+      c('workspace.reset')
+    ]
+  },
+  {
     id: 'help',
     label: '說明',
     items: [c('nav.commands'), c('app.settings', '快捷鍵與偏好設定…'), SEP, c('app.checkUpdate', '檢查更新…'), c('app.about', '關於 Flowiter／說明與回饋…')]

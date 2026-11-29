@@ -227,8 +227,25 @@
 .pop.in { opacity: 1; transform: none; }
 .pop.wide { width: 460px; }
 /* 右側面板開啟時，編輯區讓出空間而不是被蓋住 */
-.stage.has-pop .editor-scroll { right: min(380px, 60%); }
-.stage.has-pop.pop-wide .editor-scroll { right: min(460px, 60%); }
+.stage.has-pop.dock-right .editor-scroll { right: var(--dock-w, min(380px, 60%)); }
+.stage.has-pop.dock-left .editor-scroll { left: var(--dock-w, min(380px, 60%)); }
+/* 工作區：左側停靠、浮動視窗、拖曳把手、釘住的分頁 */
+.pop.dock-left { right: auto; left: 0; border-left: 0; border-right: 1px solid var(--glass-edge); transform: translateX(-24px); box-shadow: 10px 0 30px rgba(0, 0, 0, 0.06); }
+.pop.dock-left.in { transform: none; }
+.pop.dock-float { position: fixed; z-index: 120; right: auto; bottom: auto; max-width: none; border: 1px solid var(--glass-edge); border-radius: 14px; box-shadow: var(--glass-shadow); transform: scale(0.97); overflow: hidden; }
+.pop.dock-float.in { transform: none; }
+.pop-edge { position: absolute; top: 0; bottom: 0; width: 7px; z-index: 3; cursor: col-resize; }
+.pop-edge.right { left: -3px; }
+.pop-edge.left { right: -3px; }
+.pop-edge:hover { background: var(--accent-soft); }
+.pop-size { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; z-index: 3; background: linear-gradient(135deg, transparent 55%, var(--line-strong) 55% 62%, transparent 62% 72%, var(--line-strong) 72% 79%, transparent 79%); }
+.pop-tabs { display: flex; gap: 2px; padding: 8px 10px 0; overflow-x: auto; scrollbar-width: none; flex: none; }
+.pop-tab { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 8px 8px 0 0; font-size: 12px; color: var(--fg-muted); cursor: pointer; white-space: nowrap; }
+.pop-tab:hover { background: var(--hover); color: var(--fg); }
+.pop-tab.on { background: var(--active); color: var(--fg); font-weight: 600; }
+.pop-tab-x { width: 16px; height: 16px; border-radius: 5px; line-height: 14px; font-size: 13px; color: var(--fg-faint); }
+.pop-tab-x:hover { background: var(--hover); color: var(--fg); }
+.pop-head .icon-btn.on { color: var(--accent); }
 .pop-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; color: var(--fg-muted); }
 .pop-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--fg); }
 .pop-head .grow { flex: 1; }

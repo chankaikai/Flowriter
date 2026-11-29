@@ -8,6 +8,7 @@ import { THEMES, CUSTOM_THEME_ID, DEFAULT_CUSTOM, themeById, type CustomTheme } 
 import { ExpandCard } from './ExpandCard'
 import { Icon } from './Icon'
 import { AiSetup } from './AiSetup'
+import { resetWorkspace } from '@/lib/workspace'
 import { FontMapEditor } from './FontPicker'
 import { VersionManager, DaysField, clampKeep, HIST_MIN, HIST_MAX } from './VersionAdmin'
 import { resolveAi } from '@/lib/ai'
@@ -140,6 +141,9 @@ export function SettingsPanel({
                 </div>
               ))}
 
+              <Row label={tr('工作區面板位置')}>
+                <button className="btn ghost" onClick={() => { resetWorkspace(); window.dispatchEvent(new Event('flowriter:workspace-reset')) }}>{tr('重置工作區佈局')}</button>
+              </Row>
               <CustomThemeEditor settings={settings} update={update} />
               <details className="ver-details">
                 <summary>{tr('進階：自訂 CSS／匯入 Typora、Obsidian 主題')}{settings.customCss.trim() ? ` · ${trf('已設定 {0} 行', settings.customCss.trim().split('\n').length)}` : ''}</summary>

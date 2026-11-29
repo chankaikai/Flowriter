@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { getWorkspace, panelMeta, setWorkspace, useWorkspace, type DockMode } from '@/lib/workspace'
 import { extractLinks, sharedTargets, twoHopOut, type RelatedNote } from '@/lib/graph'
 import { Icon, type IconName } from './Icon'
 import { AMBIENT_LIST, ambientFiles, refreshAmbientFiles, setAmbient, setAmbientVolume, type AmbientKind } from '@/lib/ambient'
@@ -11,18 +12,29 @@ import { collectTasks } from '@/lib/tasks'
 import { resolveAi, type AiPrefs } from '@/lib/ai'
 import { tr, trf } from '@/lib/i18n'
 
-/** 停靠欄上方的浮動玻璃面板，一次只開一個。 */
+/**
+ * 工作區面板：可停靠在右側／左側欄、或拖成自由浮動視窗；寬度、位置、大小都會記住。
+ * 欄頂有「釘住的分頁」可以快速切換面板。一次顯示一個面板（切換不會遺失狀態）。
+ */
 export function Popover({
-  open, icon, title, onClose, children, wide
-}: { open: boolean; icon: IconName; title: string; onClose(): void; children: ReactNode; wide?: boolean }) {
+  open, icon, title, onClose, children, wide, name, onSwitch
+}: { open: boolean; icon: IconName; title: string; onClose(): void; children: ReactNode; wide?: boolean; name?: string; onSwitch?(name: string): void }) {
   const [mounted, setMounted] = useState(open)
+  const ws = useWorkspace()
+  const id = name ?? title
+  const mode: DockMode = ws.mode[id] ?? 'right'
   useEffect(() => {
-    if (open) setMounted(true)
-    else {
-      const id = window.setTimeout(() => setMounted(false), 260)
-      return () => window.clearTimeout(id)
+    panelMeta.set(id, { title, icon })
+  }, [id, title, icon])
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      if (name && !getWorkspace().tabs.includes(name)) setWorkspace((w) => ({ ...w, tabs: [...w.tabs, name] }))
+    } else {
+      const t = window.setTimeout(() => setMounted(false), 260)
+      return () => window.clearTimeout(t)
     }
-  }, [open])
+  }, [open, name])
   useEffect(() => {
     if (!open) return
     const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -30,17 +42,72 @@ export function Popover({
     return () => window.removeEventListener('keydown', h)
   }, [open, onClose])
   if (!mounted) return null
+
+  const rect = ws.float[id] ?? { x: Math.max(40, window.innerWidth - 520), y: 90, w: 440, h: Math.min(620, window.innerHeight - 140) }
+  const dragStart = (e: import('react').PointerEvent, kind: 'move' | 'size' | 'edge') => {
+    if (e.button !== 0) return
+    if (kind === 'move' && (e.target as HTMLElement).closest('button')) return
+    e.preventDefault()
+    const sx = e.clientX
+    const sy = e.clientY
+    const r0 = { ...rect }
+    const w0 = mode === 'left' ? ws.width.left : ws.width.right
+    const app = document.querySelector('.app') as HTMLElement | null
+    app?.classList.add('resizing')
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - sx
+      const dy = ev.clientY - sy
+      if (kind === 'move') setWorkspace((w) => ({ ...w, float: { ...w.float, [id]: { ...r0, x: Math.min(window.innerWidth - 80, Math.max(-r0.w + 120, r0.x + dx)), y: Math.max(0, Math.min(window.innerHeight - 40, r0.y + dy)) } } }))
+      else if (kind === 'size') setWorkspace((w) => ({ ...w, float: { ...w.float, [id]: { ...r0, w: r0.w + dx, h: r0.h + dy } } }))
+      else setWorkspace((w) => ({ ...w, width: { ...w.width, [mode === 'left' ? 'left' : 'right']: w0 + (mode === 'left' ? dx : -dx) } }))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      app?.classList.remove('resizing')
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+  const dock = (m: DockMode) => setWorkspace((w) => ({ ...w, mode: { ...w.mode, [id]: m }, float: m === 'float' && !w.float[id] ? { ...w.float, [id]: rect } : w.float }))
+  const closeTab = (t: string) => setWorkspace((w) => ({ ...w, tabs: w.tabs.filter((x) => x !== t) }))
+  const w = mode === 'left' ? ws.width.left : ws.width.right
+  const style: import('react').CSSProperties =
+    mode === 'float' ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h } : { width: wide ? Math.max(w, 460) : w }
   return (
-    <div className={`pop${open ? ' in' : ''}${wide ? ' wide' : ''}`} onMouseDown={(e) => e.stopPropagation()}>
-      <div className="pop-head">
+    <div
+      className={`pop dock-${mode}${open ? ' in' : ''}${wide ? ' wide' : ''}`}
+      style={style}
+      data-dock={mode}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      {mode !== 'float' && <div className={`pop-edge ${mode}`} onPointerDown={(e) => dragStart(e, 'edge')} title={tr('拖曳調整寬度')} />}
+      {name && ws.tabs.length > 1 && (
+        <div className="pop-tabs" role="tablist">
+          {ws.tabs.map((t) => {
+            const m = panelMeta.get(t)
+            return (
+              <div key={t} role="tab" aria-selected={t === name} className={`pop-tab${t === name ? ' on' : ''}`} onClick={() => t !== name && onSwitch?.(t)}>
+                {m ? tr(m.title) : t}
+                <button className="pop-tab-x" title={tr('從分頁移除')} onClick={(e) => { e.stopPropagation(); closeTab(t); if (t === name) onClose() }}>×</button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <div className="pop-head" onPointerDown={(e) => mode === 'float' && dragStart(e, 'move')} style={mode === 'float' ? { cursor: 'grab' } : undefined}>
         <Icon name={icon} size={16} />
         <h3>{title}</h3>
         <span className="grow" />
+        <button className={`icon-btn sm${mode === 'left' ? ' on' : ''}`} onClick={() => dock('left')} title={tr('停靠到左側')}>◧</button>
+        <button className={`icon-btn sm${mode === 'float' ? ' on' : ''}`} onClick={() => dock('float')} title={tr('浮動視窗（可拖曳、縮放）')}>❐</button>
+        <button className={`icon-btn sm${mode === 'right' ? ' on' : ''}`} onClick={() => dock('right')} title={tr('停靠到右側')}>◨</button>
         <button className="icon-btn sm" onClick={onClose} title={tr('關閉')}>
           <Icon name="close" size={14} />
         </button>
       </div>
       <div className="pop-body">{children}</div>
+      {mode === 'float' && <div className="pop-size" onPointerDown={(e) => dragStart(e, 'size')} title={tr('拖曳縮放')} />}
     </div>
   )
 }

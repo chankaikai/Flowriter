@@ -28,6 +28,8 @@ export interface Actions {
   openFind(replace: boolean): void
   openSettings(): void
   insertWikilink(): void
+  dockPanel(m: 'left' | 'float' | 'right'): void
+  resetWorkspace(): void
   checkUpdate(): void
   format(name: FormatName): void
   zoom(delta: number): void
@@ -114,6 +116,10 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'view.reading', title: '閱讀模式', group: '檢視', keys: ['Mod+Alt+R'], run: a.toggleReading },
     { id: 'view.sticky', title: '迷你置頂便籤模式', group: '檢視', keys: ['Mod+Alt+M'], run: a.toggleSticky },
     { id: 'doc.resumeHint', title: '添加接續提示（記住目前位置，下次打開時回到這裡）', group: '文件', run: a.setResumeHint },
+    { id: 'workspace.left', title: '目前面板：停靠到左側', group: '面板', run: () => a.dockPanel('left') },
+    { id: 'workspace.float', title: '目前面板：浮動視窗', group: '面板', run: () => a.dockPanel('float') },
+    { id: 'workspace.right', title: '目前面板：停靠到右側', group: '面板', run: () => a.dockPanel('right') },
+    { id: 'workspace.reset', title: '重置工作區佈局', group: '面板', run: a.resetWorkspace },
     { id: 'panel.history', title: '版本時光機', group: '面板', keys: ['Mod+Alt+H'], run: () => a.openPanel('history') },
     { id: 'panel.ai', title: 'AI 改寫選取文字', group: '面板', keys: ['Mod+Alt+I'], run: () => a.openPanel('ai') },
     { id: 'panel.focus', title: '番茄鐘', group: '面板', keys: ['Mod+Alt+P'], run: () => a.openPanel('focus') },

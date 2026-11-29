@@ -71,6 +71,7 @@ import { buildHtmlDocument, renderHtmlBody } from '@/export/exportHtml'
 import { musicHiddenMode } from '@/editor/musicUi'
 import { readAppLook, frameOverrideCss } from '@/export/appTheme'
 import { optionsCss, loadExportOpts } from '@/export/exportOptions'
+import { useWorkspace, resetWorkspace, setWorkspace } from '@/lib/workspace'
 import { paginateBody, cardBodySize } from '@/export/cardPaginate'
 import { buildDocx } from '@/export/exportDocx'
 import { tr, trf, trAuto } from '@/lib/i18n'
@@ -127,6 +128,7 @@ const MAX_LIVE = 5
 
 export default function App() {
   const [settings, update] = useSettings()
+  const workspace = useWorkspace()
   const updateSettingsRef = useRef(update)
   updateSettingsRef.current = update
   const [matKind, setMatKind] = useState<MaterialSupport>('none')
@@ -168,6 +170,10 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [recent, setRecent] = useState<string[]>(loadRecent)
   const [panel, setPanel] = useState<PanelName | null>(null)
+  const panelRef = useRef<PanelName | null>(null)
+  panelRef.current = panel
+  const dockMode = (panel && workspace.mode[panel]) || 'right'
+  const dockWidth = Math.max(dockMode === 'left' ? workspace.width.left : workspace.width.right, panel === 'history' || panel === 'diag' ? 460 : 0)
   const [aiSel, setAiSel] = useState('')
   const [radarQ, setRadarQ] = useState('')
   const [aiBefore, setAiBefore] = useState('')
@@ -1263,6 +1269,15 @@ export default function App() {
     },
     openSettings: () => setSettingsOpen(true),
     insertWikilink: () => void insertWikilinkCmd(),
+    dockPanel: (m) => {
+      const cur = panelRef.current
+      if (!cur) return showToast(tr('先開啟一個面板'))
+      setWorkspace((w) => ({ ...w, mode: { ...w.mode, [cur]: m } }))
+    },
+    resetWorkspace: () => {
+      resetWorkspace()
+      showToast(tr('已重置工作區佈局'))
+    },
     checkUpdate: () => {
       setUpdHidden(false)
       setPanel('about')
@@ -2104,7 +2119,10 @@ export default function App() {
           </div>
         </header>
 
-        <div className={`stage${panel ? ' has-pop' : ''}${panel === 'history' || panel === 'diag' ? ' pop-wide' : ''}`}>
+        <div
+          className={`stage${panel && dockMode !== 'float' ? ` has-pop dock-${dockMode}` : ''}`}
+          style={panel && dockMode !== 'float' ? ({ '--dock-w': `min(${dockWidth}px, 60%)` } as import('react').CSSProperties) : undefined}
+        >
           {mode === 'wysiwyg' && <Ruler scrollRef={scrollRef} rev={`${session.key}-${outline.length}-${stats.chars >> 9}`} />}
           <div className="editor-scroll" ref={scrollRef}>
             {mode === 'wysiwyg' ? (
@@ -2258,7 +2276,7 @@ export default function App() {
               </button>
             </div>
           )}
-          <Popover open={panel === 'history'} icon="history" title={tr('版本時光機')} onClose={() => setPanel(null)} wide>
+          <Popover open={panel === 'history'} name="history" onSwitch={(n) => setPanel(n as PanelName)} icon="history" title={tr('版本時光機')} onClose={() => setPanel(null)} wide>
             {panel === 'history' && (
               <TimeMachine
                 path={doc.path}
@@ -2279,7 +2297,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'diag'} icon="diag" title={tr('排版檢驗、文風與 AI 檢查')} onClose={() => setPanel(null)} wide>
+          <Popover open={panel === 'diag'} name="diag" onSwitch={(n) => setPanel(n as PanelName)} icon="diag" title={tr('排版檢驗、文風與 AI 檢查')} onClose={() => setPanel(null)} wide>
             {panel === 'diag' && (
               <DiagnosticsPanel
                 md={mdRef.current}
@@ -2296,10 +2314,10 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'clips'} icon="clip" title={tr('剪貼簿收集')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'clips'} name="clips" onSwitch={(n) => setPanel(n as PanelName)} icon="clip" title={tr('剪貼簿收集')} onClose={() => setPanel(null)}>
             <ClipPanel stack={clipStack} prefs={settings} onInsert={(t) => editorRef.current?.insert(t)} />
           </Popover>
-          <Popover open={panel === 'vault'} icon="lock" title={tr('時間膠囊與加密抽屜')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'vault'} name="vault" onSwitch={(n) => setPanel(n as PanelName)} icon="lock" title={tr('時間膠囊與加密抽屜')} onClose={() => setPanel(null)}>
             {panel === 'vault' && (
               <VaultPanel
                 selection={aiSel}
@@ -2310,15 +2328,15 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'radar'} icon="search" title={tr('本地知識雷達')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'radar'} name="radar" onSwitch={(n) => setPanel(n as PanelName)} icon="search" title={tr('本地知識雷達')} onClose={() => setPanel(null)}>
             {panel === 'radar' && (
               <RadarPanel folder={folder} docPath={doc.path} query={radarQ} onOpen={(p) => void openPath(p)} />
             )}
           </Popover>
-          <Popover open={panel === 'fn'} icon="book" title={tr('腳註')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'fn'} name="fn" onSwitch={(n) => setPanel(n as PanelName)} icon="book" title={tr('腳註')} onClose={() => setPanel(null)}>
             {panel === 'fn' && <FootnotePanel editor={editorReady} settings={settings} update={update} onClose={() => setPanel(null)} />}
           </Popover>
-          <Popover open={panel === 'kb'} icon="book" title={tr('知識庫')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'kb'} name="kb" onSwitch={(n) => setPanel(n as PanelName)} icon="book" title={tr('知識庫')} onClose={() => setPanel(null)}>
             {panel === 'kb' && (
               <KnowledgePanel
                 folder={folder}
@@ -2332,7 +2350,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'reverse'} icon="sparkle" title={tr('逆向大綱與重複段落')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'reverse'} name="reverse" onSwitch={(n) => setPanel(n as PanelName)} icon="sparkle" title={tr('逆向大綱與重複段落')} onClose={() => setPanel(null)}>
             {panel === 'reverse' && (
               <ReversePanel
                 docKey={doc.path ?? `untitled-${activeIdRef.current}`}
@@ -2344,7 +2362,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'refs'} icon="book" title={tr('參考資料抽屜')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'refs'} name="refs" onSwitch={(n) => setPanel(n as PanelName)} icon="book" title={tr('參考資料抽屜')} onClose={() => setPanel(null)}>
             {panel === 'refs' && (
               <RefsPanel
                 saved={!!doc.path}
@@ -2359,10 +2377,10 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'about'} icon="sparkle" title={tr('關於 Flowiter')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'about'} name="about" onSwitch={(n) => setPanel(n as PanelName)} icon="sparkle" title={tr('關於 Flowiter')} onClose={() => setPanel(null)}>
             {panel === 'about' && <AboutPanel version={appVersion} status={upd} />}
           </Popover>
-          <Popover open={panel === 'resumes'} icon="pin" title={tr('接續列表')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'resumes'} name="resumes" onSwitch={(n) => setPanel(n as PanelName)} icon="pin" title={tr('接續列表')} onClose={() => setPanel(null)}>
             {panel === 'resumes' && (
               <ResumePanel
                 key={resumeTick}
@@ -2374,7 +2392,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'notes'} icon="pen" title={tr('頁邊便條')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'notes'} name="notes" onSwitch={(n) => setPanel(n as PanelName)} icon="pen" title={tr('頁邊便條')} onClose={() => setPanel(null)}>
             {panel === 'notes' && (
               <NotesPanel
                 saved={!!doc.path}
@@ -2388,7 +2406,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'tasks'} icon="tasks" title={tr('任務收集')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'tasks'} name="tasks" onSwitch={(n) => setPanel(n as PanelName)} icon="tasks" title={tr('任務收集')} onClose={() => setPanel(null)}>
             {panel === 'tasks' && (
               <TasksPanel
                 md={mdRef.current}
@@ -2399,7 +2417,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'links'} icon="link" title={tr('連結與反向連結')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'links'} name="links" onSwitch={(n) => setPanel(n as PanelName)} icon="link" title={tr('連結與反向連結')} onClose={() => setPanel(null)}>
             {panel === 'links' && (
               <LinksPanel
                 folder={folder}
@@ -2412,7 +2430,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'ai'} icon="sparkle" title={tr('AI 改寫')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'ai'} name="ai" onSwitch={(n) => setPanel(n as PanelName)} icon="sparkle" title={tr('AI 改寫')} onClose={() => setPanel(null)}>
             {panel === 'ai' && (
               <AiPanel
                 selection={aiSel}
@@ -2431,7 +2449,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'dashboard'} icon="chart" title={tr('寫作儀表板')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'dashboard'} name="dashboard" onSwitch={(n) => setPanel(n as PanelName)} icon="chart" title={tr('寫作儀表板')} onClose={() => setPanel(null)}>
             {panel === 'dashboard' && (
               <Dashboard
                 path={doc.path}
@@ -2451,7 +2469,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'ambient'} icon="timer" title={tr('氛圍音')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'ambient'} name="ambient" onSwitch={(n) => setPanel(n as PanelName)} icon="timer" title={tr('氛圍音')} onClose={() => setPanel(null)}>
             <SoundPanel ambient={ambient} setAmbientKind={setAmbientKind} />
           </Popover>
           <div ref={setPopSlot} style={{ display: 'contents' }} />
