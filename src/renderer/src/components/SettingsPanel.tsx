@@ -141,6 +141,10 @@ export function SettingsPanel({
               ))}
 
               <CustomThemeEditor settings={settings} update={update} />
+              <details className="ver-details">
+                <summary>{tr('進階：自訂 CSS／匯入 Typora、Obsidian 主題')}{settings.customCss.trim() ? ` · ${trf('已設定 {0} 行', settings.customCss.trim().split('\n').length)}` : ''}</summary>
+                <CssSettings settings={settings} update={update} />
+              </details>
               <div className="set-sep" />
               <Row label={tr('連結關係圖顯示位置')}>
                 <select className="sel" value={settings.graphPlace} onChange={(e) => update({ graphPlace: e.target.value as Settings['graphPlace'] })}>
@@ -272,7 +276,6 @@ export function SettingsPanel({
               <ImageHostPanel />
             </ExpandCard>
 
-            <div className="xgroup">{tr('時光機')}</div>
             <ExpandCard wide
               active={open}
               icon="history"
@@ -295,7 +298,7 @@ export function SettingsPanel({
               </div>
             </ExpandCard>
 
-            <div className="xgroup">{tr('AI 與自訂')}</div>
+            <div className="xgroup">{tr('AI 與語言')}</div>
             <ExpandCard wide
               active={open}
               icon="sparkle"
@@ -309,16 +312,7 @@ export function SettingsPanel({
               <AiSetup s={settings} update={update} />
             </ExpandCard>
 
-            <ExpandCard wide
-              active={open}
-              icon="code"
-              title={tr('自訂 CSS')}
-              summary={settings.customCss.trim() ? `已設定 ${settings.customCss.trim().split('\n').length} 行` : '尚未設定'}
-            >
-              <CssSettings settings={settings} update={update} />
-            </ExpandCard>
 
-            <div className="xgroup">{tr('語言')}</div>
             <ExpandCard wide active={open} icon="type" title={tr('語言')} summary={LANGS.find((l) => l.id === settings.uiLang)?.label ?? ''}>
               <div className="set-help">{tr('除了寫作區的文字（你的文件內容）以外，選單、功能區、面板與提示訊息都會切換成所選語言。')}</div>
               <div className="lang-grid">
@@ -340,12 +334,11 @@ export function SettingsPanel({
               </div>
             </ExpandCard>
 
-            <div className="xgroup">{tr('資料與維護')}</div>
+            <div className="xgroup">{tr('資料、更新與其他')}</div>
             <ExpandCard wide active={open} icon="folder" title={tr('資料與維護')} summary={tr('備份／匯入、清除快取')}>
               <DataPanel />
             </ExpandCard>
 
-            <div className="xgroup">{tr('更新、快捷鍵與關於')}</div>
             <ExpandCard wide
               active={open}
               icon="sparkle"
