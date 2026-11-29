@@ -831,9 +831,9 @@ export function sortTable(view: EditorView, dir: 'asc' | 'desc'): boolean {
 export function gotoText(view: EditorView, text: string, from = 0): boolean {
   const needle = text.trim()
   if (!needle) return false
-  let hit: { from: number; to: number } | null = null
+  const key = needle.length > 80 ? needle.slice(0, 80) : needle
+  const hits: { from: number; to: number }[] = []
   view.state.doc.descendants((node: any, pos: number) => {
-    if (hit) return false
     if (!node.isTextblock) return true
     let str = ''
     const map: number[] = []
@@ -846,15 +846,18 @@ export function gotoText(view: EditorView, text: string, from = 0): boolean {
         str += '\ufffc'
       }
     })
-    const at = str.indexOf(needle.length > 80 ? needle.slice(0, 80) : needle)
-    if (at >= 0 && pos + 1 + at >= from) {
-      const len = Math.min(needle.length, 80)
-      hit = { from: map[at], to: (map[at + len - 1] ?? map[at]) + 1 }
+    let at = str.indexOf(key)
+    while (at >= 0) {
+      if (pos + 1 + at >= from) hits.push({ from: map[at], to: (map[at + key.length - 1] ?? map[at]) + 1 })
+      at = str.indexOf(key, at + 1)
     }
     return false
   })
-  if (!hit) return false
-  const h = hit as { from: number; to: number }
+  if (!hits.length) return false
+  // 重複點同一項時，若目前選取正好是某一處，就換到下一處（循環），避免「點了沒反應」
+  const cur = view.state.selection
+  const k = hits.findIndex((x) => x.from === cur.from && x.to === cur.to)
+  const h = hits[k >= 0 ? (k + 1) % hits.length : 0]
   const TS = (view.state.selection.constructor as any)
   const sel = (TS as any).create ? TS.create(view.state.doc, h.from, h.to) : TS.near(view.state.doc.resolve(h.from))
   view.dispatch(view.state.tr.setSelection(sel).scrollIntoView())
@@ -881,7 +884,8 @@ export function setTaskChecked(view: EditorView, index: number, checked: boolean
 
 /* ------------------------- 跳轉後的短暫高亮 ------------------------- */
 
-const flashKey = new PluginKey<{ from: number; to: number } | null>('inkwell-flash')
+const flashKey = new PluginKey<{ from: number; to: number; n?: number } | null>('inkwell-flash')
+let flashSeq = 0
 export const flashPlugin = $prose(
   () =>
     new Plugin({
@@ -891,14 +895,14 @@ export const flashPlugin = $prose(
         apply(tr, old) {
           const m = tr.getMeta(flashKey)
           if (m !== undefined) return m
-          return old && tr.docChanged ? { from: tr.mapping.map(old.from), to: tr.mapping.map(old.to) } : old
+          return old && tr.docChanged ? { from: tr.mapping.map(old.from), to: tr.mapping.map(old.to), n: old.n } : old
         }
       },
       props: {
         decorations(st) {
           const f = flashKey.getState(st)
           if (!f || f.to <= f.from || f.to > st.doc.content.size) return null
-          return DecorationSet.create(st.doc, [Decoration.inline(f.from, f.to, { class: 'flash-hit' })])
+          return DecorationSet.create(st.doc, [Decoration.inline(f.from, f.to, { class: (f.n ?? 0) % 2 ? 'flash-hit flash-b' : 'flash-hit', 'data-fl': String(f.n ?? 0) })])
         }
       }
     })
@@ -911,7 +915,7 @@ export function flashRange(view: EditorView, from: number, to: number): void {
   from = Math.max(0, Math.min(from, size))
   to = Math.max(from, Math.min(to, size))
   if (to === from) to = Math.min(size, from + 1)
-  view.dispatch(view.state.tr.setMeta(flashKey, { from, to }))
+  view.dispatch(view.state.tr.setMeta(flashKey, { from, to, n: ++flashSeq }))
   window.clearTimeout(flashTimer)
   flashTimer = window.setTimeout(() => {
     try {

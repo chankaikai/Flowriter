@@ -187,6 +187,8 @@ export default function App() {
 
   const editorRef = useRef<EditorHandle>(null)
   const sourceRef = useRef<SourceHandle>(null)
+  /** 依目前模式跳到文字位置並高亮；可重複點擊（相同文字出現多處時循環） */
+  const jumpText = (t: string): boolean => (modeRef.current === 'wysiwyg' ? !!editorRef.current?.gotoText(t) : !!sourceRef.current?.gotoText(t))
   const scrollRef = useRef<HTMLDivElement>(null)
   const appRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<Tab[]>([{ id: 1, path: null, name: '未命名', md: INITIAL_DOC, saved: INITIAL_DOC, scroll: 0, mtime: 0 }])
@@ -1099,7 +1101,7 @@ export default function App() {
     setSpeaking(true)
     speakRef.current = speak(sentences, {
       rate: 1,
-      onSentence: (t) => editorRef.current?.gotoText(t),
+      onSentence: (t) => jumpText(t),
       onEnd: (why) => {
         speakRef.current = null
         setSpeaking(false)
@@ -2185,7 +2187,7 @@ export default function App() {
                 path={doc.path}
                 current={() => mdRef.current}
                 onMilestone={milestoneCmd}
-                onJump={(t) => { if (!editorRef.current?.gotoText(t)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
+                onJump={(t) => { if (!jumpText(t)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
                 onInsert={(t) => {
                   editorRef.current?.insert(t)
                   showToast(tr('已插回游標處'))
@@ -2203,7 +2205,7 @@ export default function App() {
               <DiagnosticsPanel
                 md={mdRef.current}
                 docDir={doc.path ? dirname(doc.path) : null}
-                onJump={(t) => { if (!editorRef.current?.gotoText(t)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
+                onJump={(t) => { if (!jumpText(t)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
                 onReplace={(m) => {
                   replaceContent(m)
                   showToast(tr('已修正，原本的內容留在時光機裡'))
@@ -2211,7 +2213,7 @@ export default function App() {
                 prefs={settings}
                 update={update}
                 getBlocks={() => editorRef.current?.blockTexts() ?? []}
-                onJumpBlock={(i, len) => { if (!editorRef.current?.gotoBlock(i, 0, len)) showToast(tr('找不到對應段落，文件可能已經改動，請重新分析')) }}
+                onJumpBlock={(i, len, text) => { if (!(text && jumpText(text)) && !editorRef.current?.gotoBlock(i, 0, len)) showToast(tr('找不到對應段落，文件可能已經改動，請重新分析')) }}
               />
             )}
           </Popover>
@@ -2303,7 +2305,7 @@ export default function App() {
                 onAdd={(q, t) => commitNotes(addNote(notesFile, notesKey, q, t))}
                 onToggle={(id, done) => commitNotes(updateNote(notesFile, notesKey, id, { done }))}
                 onRemove={(id) => commitNotes(removeNote(notesFile, notesKey, id))}
-                onJump={(q) => { if (!editorRef.current?.gotoText(q)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
+                onJump={(q) => { if (!jumpText(q)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}
               />
             )}
           </Popover>
@@ -2360,7 +2362,7 @@ export default function App() {
                 onGoal={(n) => update({ dailyGoal: n })}
                 onTarget={(n) => { replaceContent(withTarget(mdRef.current, n)); showToast(n ? '已寫入目標字數' : '已移除目標字數') }}
                 onToggleTask={(i, c) => { if (!editorRef.current?.setTask(i, c)) showToast(tr('請在所見即所得模式勾選任務')) }}
-                onJumpText={(t) => { if (!editorRef.current?.gotoText(t)) showToast(tr('找不到對應位置（可能在源碼模式，或內含格式符號）')) }}
+                onJumpText={(t) => { if (!jumpText(t)) showToast(tr('找不到對應位置（可能在源碼模式，或內含格式符號）')) }}
                 onJumpPos={(pos) => { if (!editorRef.current?.setCaret(pos)) showToast(tr('只能在所見即所得模式跳轉')) }}
                 onRestore={(c) => { replaceContent(c); showToast(tr('已還原，原本的內容也留在時光機裡')) }}
                 onExportImage={() => void exportAs('png')}

@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import { EditorState } from '@codemirror/state'
+import { EditorState, StateEffect, StateField } from '@codemirror/state'
 import {
+  Decoration,
   EditorView,
   crosshairCursor,
   drawSelection,
@@ -26,6 +27,34 @@ export interface SourceHandle {
   scrollToLine(line: number): void
   caretInfo(): CaretInfo | null
   restoreCaretInfo(info: CaretInfo): void
+  /** 找到文字並選取、捲動、高亮；重複呼叫會循環到下一處 */
+  gotoText(text: string): boolean
+  /** 跳到某一行（0 起算）並高亮該行 */
+  gotoLine(line: number): boolean
+}
+
+const flashEffect = StateEffect.define<{ from: number; to: number; n: number } | null>()
+const flashField = StateField.define<{ from: number; to: number; n: number } | null>({
+  create: () => null,
+  update(v, tr) {
+    for (const e of tr.effects) if (e.is(flashEffect)) return e.value
+    return v && tr.docChanged ? { ...v, from: tr.changes.mapPos(v.from), to: tr.changes.mapPos(v.to) } : v
+  },
+  provide: (f) =>
+    EditorView.decorations.from(f, (v) =>
+      v && v.to > v.from ? Decoration.set([Decoration.mark({ class: v.n % 2 ? 'flash-hit flash-b' : 'flash-hit' }).range(v.from, v.to)]) : Decoration.none
+    )
+})
+let flashN = 0
+const flashAt = (v: EditorView, from: number, to: number) => {
+  v.dispatch({ effects: flashEffect.of({ from, to, n: ++flashN }) })
+  window.setTimeout(() => {
+    try {
+      v.dispatch({ effects: flashEffect.of(null) })
+    } catch {
+      /* 編輯器已關閉 */
+    }
+  }, 2500)
 }
 
 interface Props {
@@ -73,6 +102,7 @@ export const SourceEditor = forwardRef<SourceHandle, Props>(function SourceEdito
           highlightActiveLineGutter(),
           drawSelection(),
           highlightActiveLine(),
+          flashField,
           EditorState.allowMultipleSelections.of(true), // 多光標：Alt+點擊、Ctrl/⌘+D
           rectangularSelection(),
           crosshairCursor(),
@@ -108,6 +138,31 @@ export const SourceEditor = forwardRef<SourceHandle, Props>(function SourceEdito
     openSearch: () => {
       const v = viewRef.current
       if (v) openSearchPanel(v)
+    },
+    gotoText(text) {
+      const v = viewRef.current
+      const needle = text.trim().slice(0, 80)
+      if (!v || !needle) return false
+      const doc = v.state.doc.toString()
+      const hits: number[] = []
+      for (let at = doc.indexOf(needle); at >= 0; at = doc.indexOf(needle, at + 1)) hits.push(at)
+      if (!hits.length) return false
+      const sel = v.state.selection.main
+      const k = hits.findIndex((x) => x === sel.from && x + needle.length === sel.to)
+      const at = hits[k >= 0 ? (k + 1) % hits.length : 0]
+      v.dispatch({ selection: { anchor: at, head: at + needle.length }, scrollIntoView: true })
+      flashAt(v, at, at + needle.length)
+      v.focus()
+      return true
+    },
+    gotoLine(line) {
+      const v = viewRef.current
+      if (!v || line < 0 || line >= v.state.doc.lines) return false
+      const l = v.state.doc.line(line + 1)
+      v.dispatch({ selection: { anchor: l.from }, scrollIntoView: true })
+      flashAt(v, l.from, Math.max(l.to, l.from + 1))
+      v.focus()
+      return true
     },
     caretInfo() {
       const v = viewRef.current

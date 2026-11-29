@@ -296,7 +296,7 @@ export function RadarPanel({
 const aiCache = new Map<string, { sig: string; issues: AiIssue[]; info: string }>()
 
 /** AI 檢查：把全文文字段落送到使用者自己設定的 AI 服務，找錯字、語法、用詞不一致與前後矛盾。結果只供參考，不會改動文件。 */
-function AiCheckTab({ prefs, update, getBlocks, onJumpBlock }: { prefs: AiPrefs; update(p: Partial<AiPrefs>): void; getBlocks(): BlockText[]; onJumpBlock(i: number, len: number): void }) {
+function AiCheckTab({ prefs, update, getBlocks, onJumpBlock }: { prefs: AiPrefs; update(p: Partial<AiPrefs>): void; getBlocks(): BlockText[]; onJumpBlock(i: number, len: number, text?: string): void }) {
   const [busy, setBusy] = useState(false)
   const [prog, setProg] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -362,7 +362,7 @@ function AiCheckTab({ prefs, update, getBlocks, onJumpBlock }: { prefs: AiPrefs;
           ) : (
             <div className="tm-list">
               {data.issues.map((i, k) => (
-                <button key={k} className="diag-row lv-info" disabled={stale} onClick={() => onJumpBlock(i.block, Math.min(i.text.length || 40, 200))}>
+                <button key={k} className="diag-row lv-info" disabled={stale} onClick={() => onJumpBlock(i.block, Math.min(i.text.length || 40, 200), i.text)}>
                   <b>{i.kind}</b>
                   <span>{i.text ? `「${i.text}」 · ` : ''}{i.fix}</span>
                 </button>
