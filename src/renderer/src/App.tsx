@@ -200,7 +200,7 @@ export default function App() {
   const secondary = useRef(false)
   const sidebarBeforeSticky = useRef(true)
   const [promptReq, setPromptReq] = useState<PromptRequest | null>(null)
-  const [resume, setResume] = useState<{ hint: string | null; rect: { left: number; top: number; bottom: number } } | null>(null)
+  const [resume, setResume] = useState<{ hint: string | null; pos: number; rect: { left: number; top: number; bottom: number } } | null>(null)
   const resumeTab = useRef<number | null>(null)
   const prevWords = useRef<{ key: number; n: number } | null>(null)
   const sidebarBeforeReading = useRef(true)
@@ -1516,8 +1516,8 @@ export default function App() {
       if (pos > 0 && editorRef.current.setCaret(pos)) {
         window.setTimeout(() => {
           const rect = editorRef.current?.caretRect()
-          if (rect) setResume({ hint: latest?.hint || null, rect })
-        }, 800)
+          if (rect) setResume({ hint: latest?.hint || null, pos, rect })
+        }, 1000)
       }
     }
   }, [])
@@ -2230,7 +2230,7 @@ export default function App() {
               onClose={() => setCmp(null)}
             />
           )}
-          <ResumeBubble hint={resume?.hint ?? null} rect={resume?.rect ?? null} onDone={() => setResume(null)} />
+          <ResumeBubble hint={resume?.hint ?? null} rect={resume?.rect ?? null} onDone={() => setResume(null)} track={() => editorRef.current?.caretRect() ?? null} onJump={() => { if (resume) editorRef.current?.setCaret(resume.pos) }} />
           {sticky && (
             <div className="sticky-bar">
               <button className="sticky-exit" onClick={toggleSticky} title={tr('退出迷你模式，還原視窗（不會關閉程式）')}>

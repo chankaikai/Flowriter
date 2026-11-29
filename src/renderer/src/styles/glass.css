@@ -604,3 +604,5 @@ body.tab-out .tabsbar::after { content: '放開即可在新視窗中開啟'; pos
 .sidebar .graph-bar .hist-hint { display: none; }
 .sidebar .graph-foot { font-size: 11px; padding: 6px 8px; }
 body > #root > .graph-inline { height: 100vh; }
+.resume-bubble:has(.resume-go) { pointer-events: auto; }
+.resume-go { margin-top: 4px; align-self: flex-start; border: 0; border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; background: var(--accent); color: #fff; }
