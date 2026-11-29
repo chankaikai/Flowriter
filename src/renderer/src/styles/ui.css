@@ -265,7 +265,9 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4);
   max-height: calc(100vh - 80px); overflow-y: auto;
 }
-.mn-panel.sub { top: -6px; left: calc(100% - 2px); margin-top: 0; }
+.mn-panel.sub { position: fixed; margin-top: 0; z-index: 400; min-width: 200px; overflow-y: auto; scrollbar-width: thin; }
+.mn-panel { scrollbar-width: thin; overscroll-behavior: contain; }
+.mn-item.has-sub.open { background: var(--accent-soft); }
 .mn-item {
   position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px 0 4px;
   border-radius: 6px; font-size: 12.5px; color: var(--fg); text-align: left;

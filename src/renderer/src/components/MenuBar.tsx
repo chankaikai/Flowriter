@@ -1,5 +1,6 @@
 import { tr } from '@/lib/i18n'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Cmd } from '@/lib/commands'
 import { formatKeys } from '@/lib/keys'
 import { MENUS, type MenuItem } from '@/lib/menus'
@@ -13,25 +14,49 @@ interface Props {
   editorEnabled: boolean
 }
 
+/** 子選單：渲染在 body 上（不被父選單的捲動區裁切、不會讓父選單冒出捲軸），並在項目與子選單之間容許短暫的滑鼠空隙。 */
+function SubMenu({ it, props, close }: { it: { sub: string; items: MenuItem[] }; props: Props; close: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ left?: number; right?: number; top: number } | null>(null)
+  const host = useRef<HTMLDivElement>(null)
+  const timer = useRef(0)
+  const enter = () => {
+    window.clearTimeout(timer.current)
+    const r = host.current?.getBoundingClientRect()
+    if (r) {
+      const flip = r.right + 250 > window.innerWidth && r.left > 250
+      setPos(flip ? { right: window.innerWidth - r.left + 2, top: Math.max(8, r.top - 6) } : { left: r.right - 2, top: Math.max(8, r.top - 6) })
+    }
+    setOpen(true)
+  }
+  const leave = () => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setOpen(false), 160)
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  return (
+    <div ref={host} className={`mn-item has-sub${open ? ' open' : ''}`} onMouseEnter={enter} onMouseLeave={leave}>
+      <span className="mn-check" />
+      <span className="mn-label">{tr(it.sub)}</span>
+      <Icon name="chevron" size={13} />
+      {open &&
+        pos &&
+        createPortal(
+          <div className="mn-panel sub" role="menu" style={{ ...pos, maxHeight: `calc(100vh - ${pos.top}px - 12px)` }} onMouseEnter={enter} onMouseLeave={leave}>
+            <Items items={it.items} props={props} close={close} />
+          </div>,
+          document.body
+        )}
+    </div>
+  )
+}
+
 function Items({ items, props, close }: { items: MenuItem[]; props: Props; close: () => void }) {
-  const [subOpen, setSubOpen] = useState<string | null>(null)
   return (
     <>
       {items.map((it, i) => {
         if ('sep' in it) return <div key={i} className="mn-sep" />
-        if ('sub' in it)
-          return (
-            <div key={i} className="mn-item has-sub" onMouseEnter={() => setSubOpen(it.sub)} onMouseLeave={() => setSubOpen(null)}>
-              <span className="mn-check" />
-              <span className="mn-label">{tr(it.sub)}</span>
-              <Icon name="chevron" size={13} />
-              {subOpen === it.sub && (
-                <div className="mn-panel sub" role="menu">
-                  <Items items={it.items} props={props} close={close} />
-                </div>
-              )}
-            </div>
-          )
+        if ('sub' in it) return <SubMenu key={i} it={it} props={props} close={close} />
         const cmd = props.commands.find((c) => c.id === it.cmd)
         if (!cmd) return null
         const disabled = !!cmd.editorOnly && !props.editorEnabled
@@ -68,7 +93,8 @@ export function MenuBar(props: Props) {
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(null)
+      const t = e.target as HTMLElement
+      if (!root.current?.contains(t) && !t.closest?.('.mn-panel')) setOpen(null)
     }
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null)
     window.addEventListener('mousedown', onDown, true)
