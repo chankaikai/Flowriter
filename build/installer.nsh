@@ -9,8 +9,11 @@
 !insertmacro GetParent
 !insertmacro WordReplace
 
-Var FwDataText
-Var FwDataDir
+; 卸載程式那一輪編譯不會用到這兩個變數，宣告了會觸發 warning 6001（electron-builder 把警告當錯誤），所以只在安裝程式那一輪宣告
+!ifndef BUILD_UNINSTALLER
+  Var FwDataText
+  Var FwDataDir
+!endif
 
 !macro customPageAfterChangeDir
   Function FwDataPre
