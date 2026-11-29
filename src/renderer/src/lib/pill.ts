@@ -87,21 +87,36 @@ export function usePill(
     }
   }, [activeKey, container, pill, version])
 
-  // 視窗縮放時直接貼合，不做動畫
+  // 視窗縮放、或項目本身的寬度在變（長檔名被壓縮、進場動畫、字型載入）時，重新貼合：
+  // 以前只量一次，項目後來變窄／變寬，膠囊就會停在舊尺寸（看起來像只蓋住一半）
   useEffect(() => {
     const c = container.current
     const p = pill.current
     if (!c || !p || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => {
-      if (!activeKey || p.getAnimations().length) return
+    let timer = 0
+    const fit = () => {
+      if (!activeKey) return
       const t = find(c, activeKey)
       if (!t) return
+      const animating = p.getAnimations().length > 0
+      if (animating && Math.abs(p.offsetLeft - t.offsetLeft) < 40) return
+      p.getAnimations().forEach((a) => a.cancel())
       p.style.left = `${t.offsetLeft}px`
       p.style.width = `${t.offsetWidth}px`
       p.style.top = `${t.offsetTop}px`
       p.style.height = `${t.offsetHeight}px`
+    }
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(fit, 90)
     })
     ro.observe(c)
-    return () => ro.disconnect()
-  }, [activeKey, container, pill])
+    c.querySelectorAll<HTMLElement>('[data-key]').forEach((el) => ro.observe(el))
+    const done = window.setTimeout(fit, 420) // 進場動畫（0.34s）結束後再貼合一次
+    return () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(done)
+      ro.disconnect()
+    }
+  }, [activeKey, container, pill, version])
 }
