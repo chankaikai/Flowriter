@@ -261,7 +261,26 @@ fn drawer_write(d: tauri::State<core::Drawer>, blob: String) -> bool {
 }
 
 /// AES-256-GCM，格式與 Electron 版相同：iv(12) | tag(16) | 密文
-struct Gcm(aes_gcm::Aes256Gcm);
+struct Gcm(std::sync::RwLock<aes_gcm::Aes256Gcm>);
+
+impl Gcm {
+    fn from_key(key: &[u8; 32]) -> Self {
+        Self(std::sync::RwLock::new(<aes_gcm::Aes256Gcm as aes_gcm::KeyInit>::new(aes_gcm::aead::generic_array::GenericArray::from_slice(key))))
+    }
+    /// 還原備份後 sidecar.key 可能換了，重新載入
+    fn reload(&self, root: &std::path::Path) {
+        if let Some(k) = core::store::load_or_create_key(&root.join("sidecar.key").to_string_lossy(), &|| {
+            use aes_gcm::aead::OsRng;
+            use aes_gcm::KeyInit;
+            aes_gcm::Aes256Gcm::generate_key(OsRng).into()
+        }) {
+            *self.0.write().unwrap() = <aes_gcm::Aes256Gcm as aes_gcm::KeyInit>::new(aes_gcm::aead::generic_array::GenericArray::from_slice(&k));
+        }
+    }
+}
+
+/// 目前使用的資料根目錄
+struct DataRoot(std::path::PathBuf);
 
 impl core::Aead for Gcm {
     fn seal(&self, plain: &[u8]) -> Vec<u8> {
@@ -269,7 +288,7 @@ impl core::Aead for Gcm {
         use aes_gcm::AeadCore;
         let nonce = aes_gcm::Aes256Gcm::generate_nonce(&mut OsRng);
         let mut buf = plain.to_vec();
-        let tag = self.0.encrypt_in_place_detached(&nonce, b"", &mut buf).expect("encrypt");
+        let tag = self.0.read().unwrap().encrypt_in_place_detached(&nonce, b"", &mut buf).expect("encrypt");
         let mut out = nonce.to_vec();
         out.extend_from_slice(&tag);
         out.extend_from_slice(&buf);
@@ -280,7 +299,7 @@ impl core::Aead for Gcm {
         let (iv, rest) = raw.split_at(12);
         let (tag, ct) = rest.split_at(16);
         let mut buf = ct.to_vec();
-        self.0.decrypt_in_place_detached(GenericArray::from_slice(iv), b"", &mut buf, GenericArray::from_slice(tag)).ok()?;
+        self.0.read().unwrap().decrypt_in_place_detached(GenericArray::from_slice(iv), b"", &mut buf, GenericArray::from_slice(tag)).ok()?;
         Some(buf)
     }
 }
@@ -564,6 +583,94 @@ async fn voice_transcribe(doc_path: String, id: String, cfg: TranscribeCfg) -> s
     }
 }
 
+// ---------- 資料備份／還原／搬家 ----------
+
+#[tauri::command]
+fn data_location(r: tauri::State<DataRoot>) -> serde_json::Value {
+    serde_json::json!({ "dir": r.0.to_string_lossy() })
+}
+
+#[tauri::command]
+async fn data_backup(
+    app: tauri::AppHandle,
+    root: tauri::State<'_, DataRoot>,
+    local: std::collections::HashMap<String, String>,
+) -> Result<serde_json::Value, ()> {
+    let fail = |reason: String| Ok(serde_json::json!({ "ok": false, "reason": reason }));
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() / 86400).unwrap_or(0);
+    let (y, m, d) = core::backup::civil_from_days(stamp as i64);
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title("備份使用者資料")
+        .set_file_name(format!("Flowriter-backup-{y:04}-{m:02}-{d:02}.flowbak"))
+        .add_filter("Flowriter 備份", &["flowbak"])
+        .blocking_save_file()
+        .and_then(|p| p.into_path().ok())
+    else {
+        return fail("cancel".into());
+    };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+    let local: Vec<(String, String)> = local.into_iter().collect();
+    let out = path.to_string_lossy().into_owned();
+    let root = root.0.clone();
+    let res = tauri::async_runtime::spawn_blocking(move || core::backup::write_backup(&root, &out, &local, now)).await.map_err(|_| ())?;
+    match res {
+        Ok(done) => Ok(serde_json::json!({ "ok": true, "path": path.to_string_lossy(), "count": done.count, "bytes": done.bytes })),
+        Err(e) => fail(e),
+    }
+}
+
+#[tauri::command]
+async fn data_restore(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>, gcm: tauri::State<'_, Gcm>) -> Result<serde_json::Value, ()> {
+    let fail = |reason: String| Ok(serde_json::json!({ "ok": false, "reason": reason }));
+    let Some(path) = app
+        .dialog()
+        .file()
+        .set_title("匯入備份")
+        .add_filter("Flowriter 備份", &["flowbak"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+    else {
+        return fail("cancel".into());
+    };
+    let (r, src) = (root.0.clone(), path.to_string_lossy().into_owned());
+    let res = tauri::async_runtime::spawn_blocking(move || core::backup::restore_backup(&r, &src)).await.map_err(|_| ())?;
+    match res {
+        Ok(done) => {
+            gcm.reload(&root.0);
+            let local: serde_json::Map<String, serde_json::Value> = done.local.into_iter().map(|(k, v)| (k, serde_json::Value::String(v))).collect();
+            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            Ok(serde_json::json!({ "ok": true, "count": done.count, "local": local, "name": name }))
+        }
+        Err(e) => fail(e),
+    }
+}
+
+#[tauri::command]
+async fn data_move_dir(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<serde_json::Value, ()> {
+    let fail = |reason: String| Ok(serde_json::json!({ "ok": false, "reason": reason }));
+    let Some(chosen) = app.dialog().file().set_title("選擇新的資料資料夾").blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
+        return fail("cancel".into());
+    };
+    let from = root.0.clone();
+    let res = tauri::async_runtime::spawn_blocking(move || core::backup::move_data(&from, &chosen)).await.map_err(|_| ())?;
+    let target = match res {
+        Ok(t) => t,
+        Err(e) => return fail(e),
+    };
+    let boot = app.path().data_dir().map(|d| d.join("Flowriter-boot.json"));
+    match boot.map_err(|e| e.to_string()).and_then(|b| std::fs::write(b, core::backup::boot_pointer(&target)).map_err(|e| e.to_string())) {
+        Ok(()) => Ok(serde_json::json!({ "ok": true, "path": target.to_string_lossy() })),
+        Err(e) => fail(e),
+    }
+}
+
+#[tauri::command]
+fn data_relaunch(app: tauri::AppHandle) {
+    app.restart();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -571,8 +678,18 @@ pub fn run() {
         .setup(|app| {
             // 資料根目錄：預設是 Tauri 的 app data 資料夾。要與 Electron 版共用快照，
             // 可設環境變數 FLOWRITER_DATA_DIR 指到 Electron 的 userData（%APPDATA%\\Flowiter）。
+            // 搬家後的位置寫在 <appData>/Flowriter-boot.json（與 Electron 版同名同格式）
+            let moved = app
+                .path()
+                .data_dir()
+                .ok()
+                .and_then(|d| std::fs::read_to_string(d.join("Flowriter-boot.json")).ok())
+                .and_then(|t| core::backup::read_boot_pointer(&t))
+                .map(std::path::PathBuf::from)
+                .filter(|p| p.is_dir());
             let root = std::env::var_os("FLOWRITER_DATA_DIR")
                 .map(std::path::PathBuf::from)
+                .or(moved)
                 .unwrap_or_else(|| app.path().app_data_dir().expect("app data dir"));
             // sidecar 金鑰：第一次使用時產生的隨機 32 位元組，存在資料根目錄的 sidecar.key（與 Electron 版同名同格式）
             let key = core::store::load_or_create_key(&root.join("sidecar.key").to_string_lossy(), &|| {
@@ -581,7 +698,8 @@ pub fn run() {
                 aes_gcm::Aes256Gcm::generate_key(OsRng).into()
             })
             .expect("sidecar key");
-            app.manage(Gcm(<aes_gcm::Aes256Gcm as aes_gcm::KeyInit>::new(aes_gcm::aead::generic_array::GenericArray::from_slice(&key))));
+            app.manage(Gcm::from_key(&key));
+            app.manage(DataRoot(root.clone()));
             app.manage(core::Capsules::new(&root));
             app.manage(core::Drawer::new(&root));
             app.manage(core::History::new(root));
@@ -635,6 +753,11 @@ pub fn run() {
             ai_balance,
             imagehost_upload,
             voice_transcribe,
+            data_location,
+            data_backup,
+            data_restore,
+            data_move_dir,
+            data_relaunch,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

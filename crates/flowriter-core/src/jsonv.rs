@@ -15,10 +15,10 @@ pub enum Json {
 
 impl Json {
     pub fn parse(src: &str) -> Option<Json> {
-        let c: Vec<char> = src.chars().collect();
+        let c = src.as_bytes();
         let mut i = 0;
-        let v = value(&c, &mut i, 0)?;
-        ws(&c, &mut i);
+        let v = value(c, &mut i, 0)?;
+        json::ws(c, &mut i);
         (i == c.len()).then_some(v)
     }
 
@@ -108,40 +108,34 @@ pub fn n(v: f64) -> Json {
     Json::Num(v)
 }
 
-fn ws(c: &[char], i: &mut usize) {
-    while *i < c.len() && c[*i].is_whitespace() {
-        *i += 1;
-    }
-}
-
-fn value(c: &[char], i: &mut usize, depth: usize) -> Option<Json> {
+fn value(c: &[u8], i: &mut usize, depth: usize) -> Option<Json> {
     if depth > 64 {
         return None;
     }
-    ws(c, i);
+    json::ws(c, i);
     match *c.get(*i)? {
-        '{' => {
+        b'{' => {
             *i += 1;
-            let mut kv = Vec::new();
+            let mut kv: Vec<(String, Json)> = Vec::new();
             loop {
-                ws(c, i);
+                json::ws(c, i);
                 match *c.get(*i)? {
-                    '}' => {
+                    b'}' => {
                         *i += 1;
                         return Some(Json::Obj(kv));
                     }
-                    ',' => *i += 1,
-                    '"' => {
+                    b',' => *i += 1,
+                    b'"' => {
                         let (k, next) = json::parse_string(c, *i)?;
                         *i = next;
-                        ws(c, i);
-                        if *c.get(*i)? != ':' {
+                        json::ws(c, i);
+                        if *c.get(*i)? != b':' {
                             return None;
                         }
                         *i += 1;
                         let v = value(c, i, depth + 1)?;
                         // 重複的鍵以後面的為準（與 JS 相同）
-                        if let Some(slot) = kv.iter_mut().find(|(kk, _): &&mut (String, Json)| *kk == k) {
+                        if let Some(slot) = kv.iter_mut().find(|(kk, _)| *kk == k) {
                             slot.1 = v;
                         } else {
                             kv.push((k, v));
@@ -151,37 +145,36 @@ fn value(c: &[char], i: &mut usize, depth: usize) -> Option<Json> {
                 }
             }
         }
-        '[' => {
+        b'[' => {
             *i += 1;
             let mut v = Vec::new();
             loop {
-                ws(c, i);
+                json::ws(c, i);
                 match *c.get(*i)? {
-                    ']' => {
+                    b']' => {
                         *i += 1;
                         return Some(Json::Arr(v));
                     }
-                    ',' => *i += 1,
+                    b',' => *i += 1,
                     _ => v.push(value(c, i, depth + 1)?),
                 }
             }
         }
-        '"' => {
+        b'"' => {
             let (s, next) = json::parse_string(c, *i)?;
             *i = next;
             Some(Json::Str(s))
         }
         _ => {
             let start = *i;
-            while *i < c.len() && !matches!(c[*i], ',' | ']' | '}') && !c[*i].is_whitespace() {
+            while *i < c.len() && !matches!(c[*i], b',' | b']' | b'}' | b' ' | b'\t' | b'\n' | b'\r') {
                 *i += 1;
             }
-            let t: String = c[start..*i].iter().collect();
-            match t.as_str() {
+            match std::str::from_utf8(&c[start..*i]).ok()? {
                 "true" => Some(Json::Bool(true)),
                 "false" => Some(Json::Bool(false)),
                 "null" => Some(Json::Null),
-                _ => t.parse::<f64>().ok().filter(|v| v.is_finite()).map(Json::Num),
+                t => t.parse::<f64>().ok().filter(|v| v.is_finite()).map(Json::Num),
             }
         }
     }

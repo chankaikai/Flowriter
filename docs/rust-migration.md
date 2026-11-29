@@ -21,8 +21,8 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 | capsule:*（4）、drawer:read/write、notes・refs・locks:read/write（加密 sidecar） | ✅ core 已實作並有測試（格式與舊版相同：`FWENC1\n`＋base64(iv\|tag\|密文)、`sidecar.key`）；AES-GCM 由 Tauri 外殼用 `aes-gcm` 套件提供（核心只處理格式，加密本身這裡沒法驗證，需在真機用舊版加密檔互讀確認） |
 | voice:read/write/save/load/delete（音檔與索引） | ✅ core 已實作並有測試；二進位暫以數字陣列傳輸 |
 | ai:rewrite／test／balance、imagehost:upload、voice:transcribe（對外 HTTP） | ✅ 組請求與解析回應（含所有錯誤文字）在 core，用假回應完整測試；真正發請求由外殼的 reqwest 負責（未在真機驗證）。無串流，與 Electron 版一致 |
-| data:*（備份／還原／搬移資料夾）、cache:* | ⬜ cache 是 Chromium 專屬，Tauri 的 WebView 快取位置不同，需重新設計 |
-| data:*（備份／還原／搬移資料夾） | ⬜ |
+| cache:* | ⬜ cache 是 Chromium 專屬，Tauri 的 WebView 快取位置不同，需重新設計 |
+| data:*（備份／還原／搬移資料夾／重新啟動） | ✅ core `backup.rs`（.flowbak 格式與 Electron 相同、防路徑穿越、搬家不覆蓋、開機指標檔）＋ shell 指令；還原後會重載 sidecar 金鑰 |
 | git:*（呼叫系統 git） | ⬜ |
 | music:*、ambient:*、inbox:* | ⬜ |
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
