@@ -1552,6 +1552,201 @@ fn serve_local_image(req: &tauri::http::Request<Vec<u8>>) -> tauri::http::Respon
     }
 }
 
+// ---------- 自動更新（GitHub Releases） ----------
+
+struct UpdaterState {
+    u: std::sync::Mutex<core::update::Updater>,
+    release: std::sync::Mutex<Option<core::update::Release>>,
+    file: std::sync::Mutex<Option<std::path::PathBuf>>,
+}
+
+#[derive(serde::Serialize)]
+struct UpdateStatusDto {
+    state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    percent: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notes: Option<String>,
+}
+
+impl From<&core::update::Status> for UpdateStatusDto {
+    fn from(s: &core::update::Status) -> Self {
+        Self { state: s.state, version: s.version.clone(), percent: s.percent, message: s.message.clone(), notes: s.notes.clone() }
+    }
+}
+
+/// 狀態變了就通知所有視窗
+fn push_update(app: &tauri::AppHandle, s: &core::update::Status) {
+    let _ = app.emit("update:status", UpdateStatusDto::from(s));
+}
+
+async fn fetch_latest() -> Result<Option<core::update::Release>, String> {
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).user_agent("Flowriter-updater").build().map_err(|e| e.to_string())?;
+    let resp = client
+        .get(format!("https://api.github.com/repos/{}/releases/latest", core::update::REPO))
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|e| format!("連線失敗：{e}"))?;
+    if resp.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None); // 還沒有任何正式版
+    }
+    if !resp.status().is_success() {
+        return Err(format!("檢查更新失敗（HTTP {}）", resp.status().as_u16()));
+    }
+    core::update::parse_release(&resp.text().await.map_err(|e| e.to_string())?)
+}
+
+fn start_check(app: &tauri::AppHandle, manual: bool) -> core::update::Status {
+    let st = app.state::<UpdaterState>();
+    let (go, cur) = {
+        let mut u = st.u.lock().unwrap();
+        (u.begin_check(manual), u.status.clone())
+    };
+    if go {
+        push_update(app, &cur);
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let r = fetch_latest().await;
+            let st = app.state::<UpdaterState>();
+            if let Ok(Some(rel)) = &r {
+                *st.release.lock().unwrap() = Some(rel.clone());
+            }
+            let cur = {
+                let mut u = st.u.lock().unwrap();
+                u.check_done(&app.package_info().version.to_string(), r);
+                u.status.clone()
+            };
+            push_update(&app, &cur);
+        });
+    }
+    cur
+}
+
+async fn download_asset(app: &tauri::AppHandle, asset: &core::update::Asset) -> Result<std::path::PathBuf, String> {
+    use std::io::Write;
+    const MAX: u64 = 500 * 1024 * 1024;
+    if !core::update::asset_url_ok(&asset.url) {
+        return Err("下載位址不在官方倉庫內，已取消".into());
+    }
+    let dir = std::env::temp_dir().join("Flowriter-update");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(&asset.name);
+    let client = reqwest::Client::builder().user_agent("Flowriter-updater").build().map_err(|e| e.to_string())?;
+    let mut resp = client.get(&asset.url).send().await.map_err(|e| format!("下載失敗：{e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("下載失敗（HTTP {}）", resp.status().as_u16()));
+    }
+    let total = resp.content_length().unwrap_or(asset.size);
+    if total > MAX {
+        return Err("安裝檔過大，已取消".into());
+    }
+    let mut file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
+    let mut hasher = core::update::Sha256::new();
+    let (mut done, mut last_pct) = (0u64, 255u8);
+    while let Some(chunk) = resp.chunk().await.map_err(|e| format!("下載中斷：{e}"))? {
+        done += chunk.len() as u64;
+        if done > MAX {
+            let _ = std::fs::remove_file(&path);
+            return Err("安裝檔過大，已取消".into());
+        }
+        file.write_all(&chunk).map_err(|e| e.to_string())?;
+        hasher.update(&chunk);
+        let cur = {
+            let mut u = app.state::<UpdaterState>().u.lock().unwrap();
+            u.progress(done, total);
+            u.status.clone()
+        };
+        if cur.percent.unwrap_or(0) != last_pct {
+            last_pct = cur.percent.unwrap_or(0);
+            push_update(app, &cur);
+        }
+    }
+    drop(file);
+    if let Some(want) = &asset.sha256 {
+        if &hasher.finish_hex() != want {
+            let _ = std::fs::remove_file(&path);
+            return Err("檔案校驗失敗，已取消更新".into());
+        }
+    }
+    Ok(path)
+}
+
+#[tauri::command]
+fn update_status(st: tauri::State<UpdaterState>) -> UpdateStatusDto {
+    UpdateStatusDto::from(&st.u.lock().unwrap().status)
+}
+
+#[tauri::command]
+fn update_check(app: tauri::AppHandle) -> UpdateStatusDto {
+    UpdateStatusDto::from(&start_check(&app, true))
+}
+
+#[tauri::command]
+fn update_download(app: tauri::AppHandle, st: tauri::State<UpdaterState>) -> UpdateStatusDto {
+    let (go, cur) = {
+        let mut u = st.u.lock().unwrap();
+        (u.begin_download(), u.status.clone())
+    };
+    if go {
+        push_update(&app, &cur);
+        let app2 = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let st = app2.state::<UpdaterState>();
+            let asset = st.release.lock().unwrap().as_ref().and_then(|r| core::update::pick_asset(r, std::env::consts::OS, std::env::consts::ARCH).cloned());
+            let res = match asset {
+                Some(a) => download_asset(&app2, &a).await,
+                None => Err("找不到適合這個平台的安裝檔".to_string()),
+            };
+            let cur = {
+                let mut u = st.u.lock().unwrap();
+                match res {
+                    Ok(p) => {
+                        *st.file.lock().unwrap() = Some(p);
+                        u.downloaded();
+                    }
+                    Err(e) => u.fail(&e),
+                }
+                u.status.clone()
+            };
+            push_update(&app2, &cur);
+        });
+    }
+    UpdateStatusDto::from(&cur)
+}
+
+/// 重啟並安裝：有未儲存內容先確認，然後啟動安裝程式並結束
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle) {
+    use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
+    use tauri_plugin_opener::OpenerExt;
+    let st = app.state::<UpdaterState>();
+    let file = st.file.lock().unwrap().clone();
+    let (true, Some(file)) = (st.u.lock().unwrap().can_install(), file) else { return };
+    let any_dirty = app.state::<Guards>().0.lock().unwrap().values().any(|g| g.dirty);
+    if any_dirty {
+        let proceed = app
+            .dialog()
+            .message("有尚未儲存的更改\n重啟更新會捨棄這些更改。")
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom("不儲存並更新".into(), "取消（我先儲存）".into()))
+            .blocking_show();
+        if !proceed {
+            return;
+        }
+    }
+    for g in app.state::<Guards>().0.lock().unwrap().values_mut() {
+        g.force = true; // 略過關閉視窗時的詢問，交給安裝程式收尾
+    }
+    if app.opener().open_path(file.to_string_lossy(), None::<&str>).is_ok() {
+        app.exit(0);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1576,6 +1771,7 @@ pub fn run() {
         .manage(Guards::default())
         .manage(Sticky::default())
         .manage(Multi::new())
+        .manage(UpdaterState { u: std::sync::Mutex::new(core::update::Updater::new(tauri::is_dev())), release: Default::default(), file: Default::default() })
         .on_window_event(|window, event| {
             match event {
                 tauri::WindowEvent::CloseRequested { api, .. } => handle_close_requested(window, api),
@@ -1615,6 +1811,17 @@ pub fn run() {
             app.manage(core::Capsules::new(&root));
             app.manage(core::Drawer::new(&root));
             app.manage(core::History::new(root));
+            // 啟動 10 秒後檢查一次，之後每 6 小時一次（開發模式不檢查）
+            if !tauri::is_dev() {
+                let h = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(10));
+                    loop {
+                        start_check(&h, false);
+                        std::thread::sleep(std::time::Duration::from_secs(6 * 60 * 60));
+                    }
+                });
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1717,6 +1924,10 @@ pub fn run() {
             inbox_show,
             inbox_close,
             inbox_setup,
+            update_status,
+            update_check,
+            update_download,
+            update_install,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

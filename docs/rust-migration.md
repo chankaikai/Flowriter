@@ -29,7 +29,8 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 | graph:build | ✅ core `linkgraph.rs`（不用 regex 套件，手寫掃描，含 Electron 測試的同一組案例；唯讀掃描、2MB 上限、深度 8、最多 3000 檔） |
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
 | export:pdf / print / image（Electron 離屏視窗） | ⬜ 最難：Tauri 沒有等價物，需改走 WebView 列印或獨立方案 |
-| 多視窗（win:detach/dropTab）、更新（electron-updater）、原生選單、毛玻璃 | ⬜ |
+| 自動更新 | ✅ core `update.rs`（版本比較、解析 Release、挑安裝檔、狀態機、SHA-256 校驗，有測試）＋ shell（GitHub Releases API、串流下載、校驗後開啟安裝程式並結束）。與 Electron 版不同：Tauri 內建更新器要簽章金鑰，這裡改成「下載官方 Release 的安裝檔＋比對 GitHub 提供的 sha256」，沒有簽章驗證；Release 需有 Tauri 打出的 NSIS 安裝檔（見 `.github/workflows/tauri.yml`） |
+| 原生選單、毛玻璃 | ⬜ |
 
 ## 在 Windows 上試跑
 
