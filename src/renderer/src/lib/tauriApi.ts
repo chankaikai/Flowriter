@@ -6,6 +6,7 @@
  * （null／false／空陣列），並在主控台記一行，方便看到還缺哪些。遷移進度見 docs/rust-migration.md。
  */
 import type { InkwellApi } from '../../../shared/types'
+import { installWindowChrome } from './windowChrome'
 
 type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
 
@@ -22,6 +23,23 @@ export function isTauri(): boolean {
 const PENDING_DEFAULT = (name: string): unknown => {
   if (/^(on[A-Z])/.test(name)) return () => () => {} // 事件訂閱：回傳取消函式
   return null
+}
+
+/** 訂閱後端用 `emit` 發來的事件（不依賴 @tauri-apps/api：直接呼叫事件外掛的內部指令）。回傳取消訂閱函式 */
+function listen<T>(event: string, cb: (payload: T) => void): () => void {
+  const ti = (window as unknown as { __TAURI_INTERNALS__: { invoke: Invoke; transformCallback: (f: (e: { payload: T }) => void) => number; unregisterCallback?: (id: number) => void } }).__TAURI_INTERNALS__
+  const handler = ti.transformCallback((e) => cb(e.payload))
+  let eventId: number | null = null
+  let cancelled = false
+  void ti.invoke<number>('plugin:event|listen', { event, target: { kind: 'Any' }, handler }).then((id) => {
+    if (cancelled) void ti.invoke('plugin:event|unlisten', { event, eventId: id })
+    else eventId = id
+  })
+  return () => {
+    cancelled = true
+    if (eventId !== null) void ti.invoke('plugin:event|unlisten', { event, eventId })
+    ti.unregisterCallback?.(handler)
+  }
 }
 
 export function createTauriApi(): InkwellApi {
@@ -83,6 +101,26 @@ export function createTauriApi(): InkwellApi {
     inboxAppend: (text) => invoke('inbox_append', { text }),
     inboxClose: () => {},
     graphBuild: (folder) => invoke('graph_build', { folder }),
+    // 視窗與系統
+    appVersion: () => invoke('app_version'),
+    confirm: (o) => invoke('dialog_confirm', { message: o.message, detail: o.detail ?? null, ok: o.ok ?? null, cancel: o.cancel ?? null }),
+    forceClose: () => void invoke('win_force_close'),
+    closeWindow: () => void invoke('win_close'),
+    setDirty: (d) => void invoke('doc_dirty', { dirty: d }),
+    setSticky: (on) => invoke('window_sticky', { on }),
+    setSplash: (on) => void invoke('win_splash', { on }),
+    toggleFullscreen: () => void invoke('win_fullscreen'),
+    onFullscreenState: (cb) => listen<boolean>('win:fullscreen-state', cb),
+    onMenu: (cb) => listen<string>('menu', cb),
+    openExternal: (url) => void invoke('shell_external', { url }),
+    reveal: (path) => void invoke('shell_reveal', { path }),
+    getMaterialSupport: async () => 'none',
+    setMaterial: () => {},
+    setChrome: () => {},
+    editRole: (role) => {
+      if (role === 'paste') void navigator.clipboard.readText().then((t) => document.execCommand('insertText', false, t))
+      else document.execCommand(role)
+    },
     capsuleCreate: (title, text, unlockAt) => invoke('capsule_create', { title, text, unlockAt }),
     capsuleList: () => invoke('capsule_list'),
     capsuleOpen: (id) => invoke('capsule_open', { id }),
@@ -130,5 +168,8 @@ export function createTauriApi(): InkwellApi {
 /** 在沒有 preload 的環境（Tauri）裡補上 window.api；Electron 裡什麼都不做。 */
 export function installTauriApi(): void {
   const w = window as unknown as { api?: InkwellApi }
-  if (!w.api && isTauri()) w.api = createTauriApi()
+  if (!w.api && isTauri()) {
+    w.api = createTauriApi()
+    installWindowChrome(getInvoke()!, w.api.platform)
+  }
 }

@@ -3,7 +3,7 @@
 
 use flowriter_core as core;
 use serde::{Deserialize, Serialize};
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 #[derive(Serialize)]
@@ -1044,10 +1044,202 @@ async fn graph_build(folder: String) -> Result<GraphDto, ()> {
     })
 }
 
+// ---------- 視窗基本功能與關閉詢問 ----------
+
+/// 每個視窗（以 label 為鍵）的關閉狀態
+#[derive(Default)]
+struct Guards(std::sync::Mutex<std::collections::HashMap<String, core::window::Guard>>);
+
+impl Guards {
+    fn with<R>(&self, label: &str, f: impl FnOnce(&mut core::window::Guard) -> R) -> R {
+        let mut m = self.0.lock().unwrap();
+        f(m.entry(label.to_string()).or_default())
+    }
+}
+
+/// 關閉請求：照 core 的狀態機決定放行、詢問或忽略。對話框用非阻塞的 show，不卡住事件迴圈
+fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    use core::window::{answer_quit, answer_save, close_requested, CloseStep, SaveAction, SaveAnswer};
+    use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
+    let app = window.app_handle().clone();
+    let label = window.label().to_string();
+    let count = app.webview_windows().len();
+    let guards = app.state::<Guards>();
+    let step = guards.with(&label, |g| close_requested(g, count));
+    match step {
+        CloseStep::Proceed => {}
+        CloseStep::Ignore => api.prevent_close(),
+        CloseStep::AskQuit => {
+            api.prevent_close();
+            let w = window.clone();
+            app.dialog().message("要退出 Flowiter 嗎？").kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom("退出".into(), "取消".into())).show(move |quit| {
+                let close = w.app_handle().state::<Guards>().with(w.label(), |g| answer_quit(g, quit));
+                if close {
+                    let _ = w.close();
+                }
+            });
+        }
+        CloseStep::AskSave => {
+            api.prevent_close();
+            let w = window.clone();
+            let a2 = app.clone();
+            // 先問「儲存」；選別的再問「不儲存／取消」（對話框外掛只保證兩顆按鈕）。關掉對話框一律視為取消
+            app.dialog()
+                .message("有尚未儲存的更改，要先儲存嗎？\n選「不儲存」會捨棄這些更改。")
+                .kind(MessageDialogKind::Warning)
+                .buttons(MessageDialogButtons::OkCancelCustom("儲存".into(), "其他選項…".into()))
+                .show(move |save| {
+                    let guards = w.app_handle().state::<Guards>();
+                    if save {
+                        guards.with(w.label(), |g| answer_save(g, SaveAnswer::Save));
+                        let _ = w.emit("menu", "app.saveAllAndQuit");
+                        return;
+                    }
+                    let w2 = w.clone();
+                    a2.dialog().message("要捨棄未儲存的更改嗎？").kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::OkCancelCustom("不儲存".into(), "取消".into())).show(move |discard| {
+                        let ans = if discard { SaveAnswer::Discard } else { SaveAnswer::Cancel };
+                        let act = w2.app_handle().state::<Guards>().with(w2.label(), |g| answer_save(g, ans));
+                        if act == SaveAction::CloseNow {
+                            let _ = w2.close();
+                        }
+                    });
+                });
+        }
+    }
+}
+
+#[tauri::command]
+fn doc_dirty(window: tauri::Window, guards: tauri::State<Guards>, dirty: bool) {
+    guards.with(window.label(), |g| g.dirty = dirty);
+}
+
+/// 略過未儲存提示直接關閉（儲存完成後由畫面呼叫）
+#[tauri::command]
+fn win_force_close(window: tauri::Window, guards: tauri::State<Guards>) {
+    guards.with(window.label(), |g| g.force = true);
+    let _ = window.close();
+}
+
+#[tauri::command]
+fn win_close(window: tauri::Window) {
+    let _ = window.close();
+}
+
+#[tauri::command]
+fn win_minimize(window: tauri::Window) {
+    let _ = window.minimize();
+}
+
+#[tauri::command]
+fn win_toggle_maximize(window: tauri::Window) {
+    if window.is_maximized().unwrap_or(false) {
+        let _ = window.unmaximize();
+    } else {
+        let _ = window.maximize();
+    }
+}
+
+#[tauri::command]
+fn win_drag(window: tauri::Window) {
+    let _ = window.start_dragging();
+}
+
+#[tauri::command]
+fn win_fullscreen(window: tauri::Window) {
+    let on = !window.is_fullscreen().unwrap_or(false);
+    if window.set_fullscreen(on).is_ok() {
+        let _ = window.emit("win:fullscreen-state", on);
+    }
+}
+
+/// 歡迎畫面期間不能最小化、不能關閉
+#[tauri::command]
+fn win_splash(window: tauri::Window, on: bool) {
+    let _ = window.set_minimizable(!on);
+    let _ = window.set_closable(!on);
+}
+
+struct StickyPrev {
+    pos: tauri::PhysicalPosition<i32>,
+    size: tauri::PhysicalSize<u32>,
+    maximized: bool,
+}
+
+#[derive(Default)]
+struct Sticky(std::sync::Mutex<Option<StickyPrev>>);
+
+#[tauri::command]
+fn window_sticky(window: tauri::Window, st: tauri::State<Sticky>, on: bool) {
+    let mut prev = st.0.lock().unwrap();
+    if on && prev.is_none() {
+        let (Ok(pos), Ok(size)) = (window.outer_position(), window.outer_size()) else { return };
+        let maximized = window.is_maximized().unwrap_or(false);
+        if maximized {
+            let _ = window.unmaximize();
+        }
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let (x, y, w, h) = core::window::sticky_bounds(pos.x, pos.y, size.width, scale);
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(300.0, 180.0)));
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+        let _ = window.set_size(tauri::PhysicalSize::new(w, h));
+        let _ = window.set_always_on_top(true);
+        *prev = Some(StickyPrev { pos, size, maximized });
+    } else if !on {
+        if let Some(p) = prev.take() {
+            let _ = window.set_always_on_top(false);
+            let _ = window.set_min_size(Some(tauri::LogicalSize::new(720.0, 480.0)));
+            let _ = window.set_position(p.pos);
+            let _ = window.set_size(p.size);
+            if p.maximized {
+                let _ = window.maximize();
+            }
+        }
+    }
+}
+
+/// 原生確認對話框（不用 window.confirm，它會讓編輯器失去焦點）
+#[tauri::command]
+async fn dialog_confirm(app: tauri::AppHandle, message: String, detail: Option<String>, ok: Option<String>, cancel: Option<String>) -> bool {
+    use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
+    let (m, d, ok, cancel) = core::window::confirm_texts(&message, detail.as_deref(), ok.as_deref(), cancel.as_deref());
+    let text = match d {
+        Some(d) => format!("{m}\n\n{d}"),
+        None => m,
+    };
+    app.dialog().message(text).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(ok, cancel)).blocking_show()
+}
+
+#[tauri::command]
+fn app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+#[tauri::command]
+fn shell_external(app: tauri::AppHandle, url: String) {
+    use tauri_plugin_opener::OpenerExt;
+    if core::window::open_external_ok(&url) {
+        let _ = app.opener().open_url(url, None::<&str>);
+    }
+}
+
+#[tauri::command]
+fn shell_reveal(app: tauri::AppHandle, path: String) {
+    use tauri_plugin_opener::OpenerExt;
+    let _ = app.opener().reveal_item_in_dir(path);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(Guards::default())
+        .manage(Sticky::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                handle_close_requested(window, api);
+            }
+        })
         .setup(|app| {
             // 資料根目錄：預設是 Tauri 的 app data 資料夾。要與 Electron 版共用快照，
             // 可設環境變數 FLOWRITER_DATA_DIR 指到 Electron 的 userData（%APPDATA%\\Flowiter）。
@@ -1152,6 +1344,19 @@ pub fn run() {
             inbox_path,
             inbox_append,
             graph_build,
+            doc_dirty,
+            win_force_close,
+            win_close,
+            win_minimize,
+            win_toggle_maximize,
+            win_drag,
+            win_fullscreen,
+            win_splash,
+            window_sticky,
+            dialog_confirm,
+            app_version,
+            shell_external,
+            shell_reveal,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

@@ -19,6 +19,7 @@ pub mod jsonv;
 pub mod sha1;
 pub mod store;
 pub mod url;
+pub mod window;
 
 pub use fs::*;
 pub use store::{ok_voice_id, voice_delete, voice_load, voice_save, read_sidecar, sidecar_file, sidecar_limit, write_sidecar, Aead, CapsuleMeta, CapsuleOpen, Capsules, Drawer};

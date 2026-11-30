@@ -43,3 +43,15 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 - `src-tauri` 這一輪**沒有編譯過**（開發環境連不上 crates.io），第一次 `tauri dev` 可能要修 API 小差異。
 - `image:save` 暫時用數字陣列傳二進位，大圖會慢；之後改用 Tauri 的 raw request。
 - 視窗目前用系統標題列以外的無邊框（`decorations:false`），自訂標題列拖動區與視窗按鈕還沒接。
+
+## 視窗基本功能（單一視窗）
+
+| 項目 | 狀態 |
+| --- | --- |
+| 關閉詢問（未儲存／退出）、`setDirty`、`forceClose` | ✅ core `window.rs` 狀態機（有測試）＋ shell `on_window_event`；三選項（儲存／不儲存／取消）因對話框外掛只保證兩顆按鈕，改成兩段式詢問 |
+| `confirm`、`appVersion`、`openExternal`（只允許 http(s)/mailto）、`reveal` | ✅ |
+| 最小化／最大化／關閉、拖曳、全螢幕、釘住小視窗、歡迎畫面鎖定 | ✅ shell 指令 ＋ 前端 `windowChrome.ts`（沿用既有 `-webkit-app-region` CSS 判斷拖曳區，右上角自繪三顆按鈕） |
+| `onMenu`／`onFullscreenState` 事件 | ✅ 前端直接呼叫事件外掛內部指令（未驗證，若收不到事件要改用 `@tauri-apps/api`） |
+| 毛玻璃（`setMaterial`／`setChrome`） | ⬜ 先回報「不支援」，之後用 `window-vibrancy` |
+| 多視窗（新視窗、分頁拖出／拖入、圖譜視窗、收件匣浮動窗＋全域快捷鍵）、單一實例、檔案關聯開啟 | ⬜ 下一步 |
+
