@@ -22,6 +22,7 @@ export function isTauri(): boolean {
 /** 還沒遷移的方法：名稱 → 安全預設值 */
 const PENDING_DEFAULT = (name: string): unknown => {
   if (/^(on[A-Z])/.test(name)) return () => () => {} // 事件訂閱：回傳取消函式
+  if (/^update(Status|Check|Download)$/.test(name)) return { state: 'idle' } // 介面會直接讀 .state，不能是 null
   return null
 }
 
@@ -105,9 +106,9 @@ export function createTauriApi(): InkwellApi {
     inboxClose: () => void invoke('inbox_close'),
     graphBuild: (folder) => invoke('graph_build', { folder }),
     // 自動更新（GitHub Releases）
-    updateStatus: () => invoke('update_status'),
-    updateCheck: () => invoke('update_check'),
-    updateDownload: () => invoke('update_download'),
+    updateStatus: () => invoke('update_status').catch(() => ({ state: 'idle' as const })),
+    updateCheck: () => invoke('update_check').catch(() => ({ state: 'idle' as const })),
+    updateDownload: () => invoke('update_download').catch(() => ({ state: 'idle' as const })),
     updateInstall: () => void invoke('update_install'),
     onUpdate: (cb) => listen('update:status', cb),
     // 多視窗

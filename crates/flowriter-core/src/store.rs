@@ -337,7 +337,8 @@ mod tests {
 
     #[test]
     fn sidecar_paths_and_limits() {
-        assert_eq!(sidecar_file("/a/b/doc.md", "notes"), "/a/b/.inkwell/notes.json");
+        // 用 Path 比較：Windows 的分隔符是反斜線，字串比較會誤判
+        assert_eq!(Path::new(&sidecar_file("/a/b/doc.md", "notes")), Path::new("/a/b/.inkwell/notes.json"));
         assert_eq!(sidecar_limit("refs"), Some(4_000_000));
         assert_eq!(sidecar_limit("voice"), Some(4_000_000));
         assert_eq!(sidecar_limit("other"), None);
