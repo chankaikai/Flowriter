@@ -62,4 +62,4 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | 本機圖片 `inkwell://` 協定（只放行圖片副檔名，不含 ico） | ✅ Windows 網址是 `http://inkwell.localhost/local/…`，前端 `path.ts` 已依平台切換 |
 | 剪貼簿：區域截圖（clip:capture／region）、寫入 PNG、剪貼簿收集 | 🟡 CDP 截圖＋clipboard-manager 外掛；待 CI 編譯 |
 | native:run／stop（原生語言執行） | 🟡 `src-tauri/src/native_run.rs`（規則表由 TS 產生，`fancy-regex`，規則編譯失敗就拒絕執行）；待 CI 編譯與測試 |
-| pathForFile（拖放檔案取路徑） | ⬜ 要改走 Tauri 拖放事件 |
+| pathForFile（拖放檔案取路徑） | 🟡 WebView2 拿不到路徑：關掉 Tauri 原生拖放攔截（否則網頁內的拖放、拖入圖片都失效），拖入的 .md 改成以內容開成未命名文件；之後若要保留原路徑可走 WebView2 AdditionalObjects |

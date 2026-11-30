@@ -1310,7 +1310,8 @@ fn new_editor_window(app: &tauri::AppHandle, initial: Option<core::window::Initi
         .inner_size(1180.0, 800.0)
         .min_inner_size(720.0, 480.0)
         .decorations(false)
-        .transparent(true);
+        .transparent(true)
+        .disable_drag_drop_handler(); // 讓網頁自己的拖放（拖入圖片、側欄排序）能運作
     if let Some((x, y)) = at {
         b = b.position(x, y);
     }

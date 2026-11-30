@@ -869,6 +869,10 @@ export default function App() {
           if (p) {
             handled = true
             await openPath(p)
+          } else {
+            // Tauri（WebView2）拿不到拖入檔案的磁碟路徑：以內容開成未命名文件，儲存時另存新檔
+            handled = true
+            await openInTab(null, await f.text())
           }
         } else if (f.type.startsWith('image/') || IMG_EXT.test(f.name)) {
           if (modeRef.current !== 'wysiwyg') continue
