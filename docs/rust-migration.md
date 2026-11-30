@@ -9,7 +9,7 @@ Electron 由 preload 注入，Tauri 由 `src/renderer/src/lib/tauriApi.ts` 補�
 crates/flowriter-core/   純 Rust 邏輯，零第三方依賴，離線也能 `npm run test:rust`
 src-tauri/               Tauri 外殼：把 core 包成 command（名稱 file:read → file_read）
 src/renderer/src/lib/tauriApi.ts   前端轉接層；未遷移的方法回傳空結果並在主控台提示
-vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
+vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 ```
 
 ## 進度（對應 `src/main/index.ts` 的 IPC 群組）
