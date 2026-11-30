@@ -122,11 +122,39 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
     else pre.parentElement?.insertBefore(holder, pre)
   }
 
-  // 腳註：引用加上提示文字（滑過可看到內容），與編輯器裡「藍色 [1]」的樣子一致
-  for (const a of Array.from(dom.querySelectorAll('sup > a[data-footnote-ref]'))) {
-    const li = dom.getElementById((a.getAttribute('href') || '').replace(/^#/, ''))
+  // 腳註：與編輯器一致——引用顯示成藍色 [名稱]（樣式／是否顯示編號跟隨腳註面板的設定），滑過顯示內容，
+  // 定義前面加「名稱.」。標籤與樣式直接寫進元素（行內 style），不依賴樣式表能否選到 remark 產生的屬性。
+  const cls = typeof document !== 'undefined' ? document.body.classList : null
+  const fnParen = !!cls?.contains('fn-paren')
+  const fnPlain = !!cls?.contains('fn-plain')
+  const fnNoNum = !!cls?.contains('fn-nonum')
+  const FN_COLOR = 'color:#2f7fe0;font-weight:600;text-decoration:none'
+  const fnLabel = (idOrHref: string): string => {
+    const raw = idOrHref.replace(/^#/, '').replace(/^(user-content-)?fn-/, '')
+    try {
+      return decodeURIComponent(raw)
+    } catch {
+      return raw
+    }
+  }
+  const isFnDef = (id: string) => /^(user-content-)?fn-/.test(id)
+  for (const a of Array.from(dom.querySelectorAll('sup > a'))) {
+    const href = a.getAttribute('href') || ''
+    if (!a.hasAttribute('data-footnote-ref') && !/^#(user-content-)?fn-/.test(href)) continue
+    const label = fnLabel(href)
+    const li = dom.getElementById(href.replace(/^#/, ''))
     const t = (li?.textContent || '').replace(/[↩\uFE0E]/g, '').replace(/\s+/g, ' ').trim()
     if (t) a.setAttribute('title', t.length > 240 ? `${t.slice(0, 240)}…` : t)
+    a.setAttribute('style', `${FN_COLOR};font-size:.78em`)
+    a.textContent = fnNoNum ? '†' : fnParen ? `(${label})` : fnPlain ? label : `[${label}]`
+  }
+  for (const li of Array.from(dom.querySelectorAll('section.footnotes li, [data-footnotes] li'))) {
+    if (!isFnDef(li.id)) continue
+    const n = dom.createElement('span')
+    n.setAttribute('style', `${FN_COLOR};margin-right:8px`)
+    n.textContent = `${fnLabel(li.id)}.`
+    const host = li.querySelector(':scope > p') ?? li
+    host.insertBefore(n, host.firstChild)
   }
 
   // 本機圖片 → data URL，使匯出檔可獨立開啟
