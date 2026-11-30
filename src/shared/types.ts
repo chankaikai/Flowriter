@@ -113,6 +113,12 @@ export interface InkwellApi {
   /** 在本機以編譯器／直譯器執行原生語言代碼塊（暫存資料夾、逾時、輸出上限；無沙盒） */
   nativeRun(req: import('./native').NativeRunRequest): Promise<import('./native').NativeRunResult>
   nativeStop(id: string): void
+  /** 免安裝工具包（只有 Tauri 版提供） */
+  toolchainStatus?(): Promise<import('./native').ToolchainStatus>
+  toolchainInstall?(id: string): Promise<void>
+  toolchainRemove?(id: string): Promise<void>
+  toolchainDir?(): Promise<string>
+  onToolchainProgress?(cb: (p: import('./native').ToolchainProgress) => void): () => void
   /** 氛圍音錄音檔：種類 → 來源 */
   /** 備份使用者資料（歷史版本、膠囊、抽屜、環境音）與前端設定到一個檔 */
   dataBackup(local: Record<string, string>): Promise<{ ok: true; path: string; count: number; bytes: number } | { ok: false; reason: string }>

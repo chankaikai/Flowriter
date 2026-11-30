@@ -1,3 +1,4 @@
+import { sourceFor } from './nativeSource'
 import { PYODIDE_INDEX, PY_LOAD_TIMEOUT_MS, RUN_TIMEOUT_MS, capOutput, pythonWorkerSource, workerSource, type RunKind } from './runner'
 
 export interface RunResult {
@@ -68,7 +69,7 @@ function runNativeCode(lang: string, code: string): RunHandle {
   const id = 'n' + Math.random().toString(36).slice(2) + Date.now().toString(36)
   const t0 = performance.now()
   const done = window.api
-    .nativeRun({ id, lang, code })
+    .nativeRun({ id, lang, code, source: sourceFor(lang) })
     .then((r): RunResult => {
       const lines: RunResult['lines'] = r.lines.map((l) => ({ kind: l.kind === 'error' ? 'error' : 'log', text: l.text }))
       const capped = capOutput(lines.map((l) => l.text))

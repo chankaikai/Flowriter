@@ -20,6 +20,7 @@ pub mod music;
 pub mod jsonv;
 pub mod sha1;
 pub mod store;
+pub mod toolchain;
 pub mod update;
 pub mod url;
 pub mod window;

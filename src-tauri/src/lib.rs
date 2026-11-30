@@ -4,6 +4,7 @@
 mod export_render;
 mod native_rules;
 mod native_run;
+mod toolchain;
 use flowriter_core as core;
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
@@ -2169,6 +2170,10 @@ pub fn run() {
             export_save,
             clip_capture,
             native_run::native_run,
+            toolchain::toolchain_status,
+            toolchain::toolchain_install,
+            toolchain::toolchain_remove,
+            toolchain::toolchain_dir,
             native_run::native_stop,
             clip_region,
             clip_png,

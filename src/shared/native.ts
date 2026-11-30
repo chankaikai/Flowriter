@@ -126,10 +126,36 @@ export function nativeBlocked(lang: NativeLang, code: string): string[] {
 export const NATIVE_COMPILE_TIMEOUT_MS = 20_000
 export const NATIVE_RUN_TIMEOUT_MS = 5_000
 
+/** 執行檔來源：auto＝先用本機、找不到再用下載的；system＝只用本機；bundled＝只用下載的免安裝工具包 */
+export type NativeSource = 'auto' | 'system' | 'bundled'
 export interface NativeRunRequest {
   id: string
   lang: string
   code: string
+  source?: NativeSource
+}
+export interface ToolchainItem {
+  id: string
+  name: string
+  langs: string[]
+  requires: string[]
+  installed: boolean
+  version: string | null
+}
+export interface ToolchainStatus {
+  /** 這個平台有沒有提供免安裝工具包（目前只有 Windows） */
+  supported: boolean
+  dir: string
+  /** GitHub 上工具包的 Release 頁 */
+  page: string
+  busy: boolean
+  tools: ToolchainItem[]
+}
+export interface ToolchainProgress {
+  id: string
+  phase: 'download' | 'unpack' | 'done' | 'error'
+  done: number
+  total: number
 }
 export interface NativeRunResult {
   status: 'ok' | 'error' | 'timeout' | 'stopped' | 'missing' | 'blocked'

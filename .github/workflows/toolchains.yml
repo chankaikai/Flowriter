@@ -1,0 +1,38 @@
+name: toolchains
+
+# 手動觸發：打包「免安裝工具包」（C/C++、Go、Java、Rust、Ruby、PHP、Perl、Lua）並發佈到 tag 為 `toolchains` 的 Release。
+# 應用程式的「設定 → 程式碼執行」會從這個 Release 下載；也可以手動下載整合包解壓到工具資料夾。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build toolchain zips
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/toolchains/build.ps1
+      - name: Publish release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view toolchains 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            # 標成預發佈且不當「最新版」，不會干擾應用程式本身的更新檢查
+            gh release create toolchains --prerelease --latest=false --title "Flowriter 語言工具包" --notes "免安裝的編譯器／解釋器（Windows x64），供應用程式「設定 → 程式碼執行」下載。這不是應用程式本身的版本。整合包 flowriter-toolchains-win-x64.zip 可手動解壓到工具資料夾。"
+          }
+          gh release upload toolchains (Get-ChildItem dist | ForEach-Object { $_.FullName }) --clobber
+          # 清單最後上傳，確保裡面列的檔案都已經在
+          gh release upload toolchains dist/toolchains.json --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toolchains
+          path: dist/toolchains.json

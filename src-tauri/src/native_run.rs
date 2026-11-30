@@ -107,10 +107,10 @@ fn clean_env(dir: &Path) -> Vec<(String, String)> {
     env
 }
 
-fn run_step(stop: &Arc<AtomicBool>, cmd: &str, args: &[String], cwd: &Path, timeout_ms: u64, collect: bool) -> Step {
+fn run_step(stop: &Arc<AtomicBool>, cmd: &str, args: &[String], cwd: &Path, timeout_ms: u64, collect: bool, extra_env: &[(String, String)]) -> Step {
     let mut step = Step { ok: false, code: None, out: Vec::new(), truncated: false, timed_out: false, missing: false, stopped: false };
     let mut c = Command::new(cmd);
-    c.args(args).current_dir(cwd).env_clear().envs(clean_env(cwd)).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    c.args(args).current_dir(cwd).env_clear().envs(clean_env(cwd)).envs(extra_env.iter().cloned()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -195,6 +195,46 @@ fn run_step(stop: &Arc<AtomicBool>, cmd: &str, args: &[String], cwd: &Path, time
     step
 }
 
+/// 一個可嘗試的執行檔：指令、放在檔案前面／後面的額外參數、額外環境變數
+struct Cand {
+    cmd: String,
+    pre: Vec<String>,
+    post: Vec<String>,
+    env: Vec<(String, String)>,
+    label: String,
+}
+
+/// 依「來源」決定要試哪些執行檔。`source`：`system`＝只用本機、`bundled`＝只用下載的工具包、其他＝先本機再下載的
+fn candidates(lang: &Lang, root: &Option<std::path::PathBuf>, source: &str) -> Vec<Cand> {
+    let sys = || -> Vec<Cand> { lang.tools.iter().map(|t| Cand { cmd: t.to_string(), pre: vec![], post: vec![], env: vec![], label: t.to_string() }).collect() };
+    let bundled = || -> Vec<Cand> {
+        let (Some(root), Some(k)) = (root, flowriter_core::toolchain::for_lang(lang.id)) else { return vec![] };
+        let exe = root.join(k.id).join(k.exe);
+        if !exe.is_file() {
+            return vec![];
+        }
+        let (mut pre, mut post, mut env) = (vec![], vec![], vec![]);
+        match lang.id {
+            "c" => pre.push("cc".to_string()),
+            "cpp" => pre.push("c++".to_string()),
+            // Rust 用 Zig 當連結器：工具包裡附了一支 zigcc.cmd
+            "rust" => post.extend(["-C".to_string(), format!("linker={}", root.join("rust").join("zigcc.cmd").to_string_lossy())]),
+            "go" => env.push(("GOTOOLCHAIN".to_string(), "local".to_string())),
+            _ => {}
+        }
+        vec![Cand { cmd: exe.to_string_lossy().into_owned(), pre, post, env, label: k.name.to_string() }]
+    };
+    match source {
+        "system" => sys(),
+        "bundled" => bundled(),
+        _ => {
+            let mut a = sys();
+            a.extend(bundled());
+            a
+        }
+    }
+}
+
 fn lines_json(out: &[(bool, String)]) -> Value {
     Value::Array(out.iter().map(|(e, t)| json!({ "kind": if *e { "error" } else { "log" }, "text": t })).collect())
 }
@@ -210,7 +250,7 @@ fn result(t0: Instant, status: &str, lines: Value, message: Option<String>, exit
     v
 }
 
-fn run(stop: Arc<AtomicBool>, lang_tag: &str, code: &str) -> Value {
+fn run(stop: Arc<AtomicBool>, lang_tag: &str, code: &str, root: Option<std::path::PathBuf>, source: &str) -> Value {
     let t0 = Instant::now();
     let blocked_res = |m: String| result(t0, "blocked", json!([]), Some(m), None, false);
     let Some(lang) = find_lang(lang_tag) else { return blocked_res("不支援這個語言".into()) };
@@ -229,7 +269,7 @@ fn run(stop: Arc<AtomicBool>, lang_tag: &str, code: &str) -> Value {
     if std::fs::create_dir_all(&dir).is_err() {
         return result(t0, "error", json!([]), Some("無法建立暫存資料夾".into()), None, false);
     }
-    let out = run_in(&stop, lang, code, &dir, t0);
+    let out = run_in(&stop, lang, code, &dir, t0, &root, source);
     // 只刪我們建立的暫存資料夾
     if dir.to_string_lossy().contains("flowiter-run-") {
         let _ = std::fs::remove_dir_all(&dir);
@@ -237,7 +277,7 @@ fn run(stop: Arc<AtomicBool>, lang_tag: &str, code: &str) -> Value {
     out
 }
 
-fn run_in(stop: &Arc<AtomicBool>, lang: &Lang, code: &str, dir: &Path, t0: Instant) -> Value {
+fn run_in(stop: &Arc<AtomicBool>, lang: &Lang, code: &str, dir: &Path, t0: Instant, root: &Option<std::path::PathBuf>, source: &str) -> Value {
     let file = if lang.id == "java" { "Main.java".to_string() } else { format!("main.{}", lang.ext) };
     let src = dir.join(&file);
     if std::fs::write(&src, code).is_err() {
@@ -253,16 +293,26 @@ fn run_in(stop: &Arc<AtomicBool>, lang: &Lang, code: &str, dir: &Path, t0: Insta
         _ => vec![s],
     };
     let timeout = if lang.compiled { COMPILE_TIMEOUT_MS } else { RUN_TIMEOUT_MS + 15_000 };
-    let mut first: Option<(Step, &str)> = None;
-    for &t in lang.tools {
-        let st = run_step(stop, t, &args, dir, timeout, !lang.compiled);
+    let cands = candidates(lang, root, source);
+    let mut first: Option<(Step, String)> = None;
+    for c in &cands {
+        let full: Vec<String> = c.pre.iter().cloned().chain(args.iter().cloned()).chain(c.post.iter().cloned()).collect();
+        let st = run_step(stop, &c.cmd, &full, dir, timeout, !lang.compiled, &c.env);
         if st.missing {
             continue;
         }
-        first = Some((st, t));
+        first = Some((st, c.label.clone()));
         break;
     }
-    let Some((first, tool)) = first else { return result(t0, "missing", json!([]), Some(format!("找不到 {}。{}", lang.tools[0], lang.hint)), None, false) };
+    let Some((first, tool)) = first else {
+        let msg = if source == "bundled" {
+            let name = flowriter_core::toolchain::for_lang(lang.id).map(|k| k.name).unwrap_or(lang.id);
+            format!("尚未下載「{name}」。請到 設定 → 程式碼執行 下載，或把來源改成「本機」。")
+        } else {
+            format!("找不到 {}。{}（也可到 設定 → 程式碼執行 下載免安裝版）", lang.tools[0], lang.hint)
+        };
+        return result(t0, "missing", json!([]), Some(msg), None, false);
+    };
     if !lang.compiled {
         let status = if first.stopped { "stopped" } else if first.timed_out { "timeout" } else if first.ok { "ok" } else { "error" };
         let msg = if first.timed_out { Some(format!("超過 {} 秒（含啟動），已強制中止", RUN_TIMEOUT_MS / 1000)) } else if first.truncated { Some("輸出過多，已中止".into()) } else { None };
@@ -277,7 +327,7 @@ fn run_in(stop: &Arc<AtomicBool>, lang: &Lang, code: &str, dir: &Path, t0: Insta
     if !first.ok {
         return result(t0, "error", lines_json(&first.out), Some(format!("編譯失敗（{tool}）")), Some(first.code), false);
     }
-    let run = run_step(stop, &e_path(&exe), &[], dir, RUN_TIMEOUT_MS, true);
+    let run = run_step(stop, &e_path(&exe), &[], dir, RUN_TIMEOUT_MS, true, &[]);
     if run.missing {
         return result(t0, "error", json!([]), Some("編譯後找不到可執行檔".into()), None, false);
     }
@@ -291,7 +341,7 @@ fn e_path(p: &Path) -> String {
 }
 
 #[tauri::command]
-pub async fn native_run(st: tauri::State<'_, NativeActive>, id: String, lang: String, code: String) -> Result<Value, ()> {
+pub async fn native_run(app: tauri::AppHandle, st: tauri::State<'_, NativeActive>, id: String, lang: String, code: String, source: Option<String>) -> Result<Value, ()> {
     let stop = Arc::new(AtomicBool::new(false));
     {
         let mut m = st.0.lock().unwrap();
@@ -300,7 +350,7 @@ pub async fn native_run(st: tauri::State<'_, NativeActive>, id: String, lang: St
         }
         m.insert(id.clone(), stop.clone());
     }
-    let r = tauri::async_runtime::spawn_blocking(move || run(stop, &lang, &code)).await.map_err(|_| ());
+    let r = tauri::async_runtime::spawn_blocking(move || run(stop, &lang, &code, Some(crate::toolchain::root(&app)), source.as_deref().unwrap_or("auto"))).await.map_err(|_| ());
     st.0.lock().unwrap().remove(&id);
     r
 }
