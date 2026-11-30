@@ -217,8 +217,8 @@ fn candidates(lang: &Lang, root: &Option<std::path::PathBuf>, source: &str) -> V
         match lang.id {
             "c" => pre.push("cc".to_string()),
             "cpp" => pre.push("c++".to_string()),
-            // Rust 用 Zig 當連結器：工具包裡附了一支 zigcc.cmd
-            "rust" => post.extend(["-C".to_string(), format!("linker={}", root.join("rust").join("zigcc.cmd").to_string_lossy())]),
+            // Rust 用 Zig 當連結器：工具包裡附了一支 zigcc.exe
+            "rust" => post.extend(["-C".to_string(), format!("linker={}", root.join("rust").join("zigcc.exe").to_string_lossy())]),
             "go" => env.push(("GOTOOLCHAIN".to_string(), "local".to_string())),
             _ => {}
         }
