@@ -254,7 +254,7 @@ fn run_in(stop: &Arc<AtomicBool>, lang: &Lang, code: &str, dir: &Path, t0: Insta
     };
     let timeout = if lang.compiled { COMPILE_TIMEOUT_MS } else { RUN_TIMEOUT_MS + 15_000 };
     let mut first: Option<(Step, &str)> = None;
-    for t in lang.tools {
+    for &t in lang.tools {
         let st = run_step(stop, t, &args, dir, timeout, !lang.compiled);
         if st.missing {
             continue;
