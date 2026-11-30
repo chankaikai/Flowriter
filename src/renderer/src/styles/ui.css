@@ -474,6 +474,8 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .src-seg button.on { background: var(--bg); color: var(--fg); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
 .src-swap { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; font-size: 12.5px; color: var(--fg-muted); border: 1px solid var(--line); }
 .src-swap:hover { color: var(--fg); background: var(--hover); }
+.src-swap.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.live-preview { min-height: 100%; }
 .src-only, .src-pane { min-height: 0; min-width: 0; height: 100%; overflow: auto; }
 .src-only { flex: 1; }
 .src-split { flex: 1; display: grid; min-height: 0; }

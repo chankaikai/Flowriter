@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { Crepe } from '@milkdown/crepe'
 import { editorViewCtx, parserCtx } from '@milkdown/kit/core'
-import { callCommand, insert } from '@milkdown/kit/utils'
+import { callCommand, insert, replaceAll as replaceDoc } from '@milkdown/kit/utils'
 import {
   createCodeBlockCommand,
   insertHrCommand,
@@ -59,6 +59,8 @@ export type FormatName =
 
 export interface EditorHandle {
   getMarkdown(): string
+  /** 把整份文件換成新的 Markdown（分割檢視的預覽窗格與源碼同步用） */
+  setMarkdown(md: string): void
   focus(): void
   format(name: FormatName): void
   insert(markdown: string): void
@@ -302,6 +304,13 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
 
   useImperativeHandle(ref, () => ({
     getMarkdown: () => crepeRef.current?.getMarkdown() ?? '',
+    setMarkdown: (md: string) => {
+      try {
+        crepeRef.current?.editor.action(replaceDoc(md))
+      } catch {
+        /* 編輯器還沒建立完成 */
+      }
+    },
     focus: () => view()?.focus(),
     selectionText: () => {
       const v = view()

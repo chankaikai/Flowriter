@@ -22,6 +22,8 @@ import { locate, ordinalOf, snippetOf, stripMd, type CaretInfo } from '@/lib/car
 
 export interface SourceHandle {
   getValue(): string
+  /** 以最小差異換成新內容（保留游標與捲動）；預覽窗格回寫時用 */
+  setValue(text: string): void
   focus(): void
   openSearch(): void
   scrollToLine(line: number): void
@@ -134,6 +136,18 @@ export const SourceEditor = forwardRef<SourceHandle, Props>(function SourceEdito
 
   useImperativeHandle(ref, () => ({
     getValue: () => viewRef.current?.state.doc.toString() ?? '',
+    setValue(text) {
+      const v = viewRef.current
+      if (!v) return
+      const cur = v.state.doc.toString()
+      if (cur === text) return
+      let a = 0
+      const max = Math.min(cur.length, text.length)
+      while (a < max && cur.charCodeAt(a) === text.charCodeAt(a)) a++
+      let b = 0
+      while (b < max - a && cur.charCodeAt(cur.length - 1 - b) === text.charCodeAt(text.length - 1 - b)) b++
+      v.dispatch({ changes: { from: a, to: cur.length - b, insert: text.slice(a, text.length - b) } })
+    },
     focus: () => viewRef.current?.focus(),
     openSearch: () => {
       const v = viewRef.current

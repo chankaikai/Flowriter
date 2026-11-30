@@ -2,6 +2,7 @@ import type { MaterialSupport } from '../../shared/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
+import { LivePreview, type SplitSide } from './components/LivePreview'
 import { SourceSplit } from '@/components/SourceSplit'
 import { Sidebar } from '@/components/Sidebar'
 import { FindBar } from '@/components/FindBar'
@@ -143,6 +144,7 @@ export default function App() {
   const poolRef = useRef(pool)
   poolRef.current = pool
   const poolKey = useRef(1)
+  const splitSide = useRef<{ current: SplitSide; flush?: () => void }>({ current: 'src' }).current
   const poolTick = useRef(1)
   const activeEntry = pool.find((p) => p.tabId === activeTabId)
   /** 目前分頁的編輯器身分：換分頁、重新建立編輯器都會改變 */
@@ -2199,9 +2201,27 @@ export default function App() {
                 title={stripExt(docRef.current.name)}
                 docDir={docRef.current.path ? docRef.current.path.replace(/[\\/][^\\/]*$/, '') : null}
                 source={
-                  <div className="source-col doc-in">
+                  <div
+                    className="source-col doc-in"
+                    onFocusCapture={() => {
+                      // 從預覽切回源碼：先把預覽裡還沒寫回的變動寫回來
+                      if (splitSide.current === 'pre') splitSide.flush?.()
+                      splitSide.current = 'src'
+                    }}
+                  >
                     <SourceEditor ref={sourceRef} value={mdRef.current} onEdit={onEdit} />
                   </div>
+                }
+                live={
+                  <LivePreview
+                    getSourceMd={() => sourceRef.current?.getValue() ?? mdRef.current}
+                    setSourceMd={(md) => sourceRef.current?.setValue(md)}
+                    rev={srcRev}
+                    side={splitSide}
+                    isDark={isDarkTheme(resolvedTheme)}
+                    uploadImage={uploadImage}
+                    resolveImageUrl={resolveImageUrl}
+                  />
                 }
               />
             )}

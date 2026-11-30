@@ -16,6 +16,8 @@ interface Props {
   onRatio(r: number): void
   /** 源碼編輯器 */
   source: ReactNode
+  /** 可編輯預覽（所見即所得，與源碼雙向同步）；沒給就只有唯讀預覽 */
+  live?: ReactNode
   /** 預覽用：目前的 Markdown、文件標題、文件所在資料夾；rev 變動就重新渲染 */
   getMd(): string
   rev: number
@@ -32,6 +34,24 @@ export function SourceSplit(p: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<number | null>(null)
   const ratio = drag ?? p.ratio
+  const [editable, setEditable] = useState(() => {
+    try {
+      return localStorage.getItem('fw-live-preview') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const toggleEditable = () => {
+    setEditable((v) => {
+      try {
+        localStorage.setItem('fw-live-preview', v ? '0' : '1')
+      } catch {
+        /* 不影響使用 */
+      }
+      return !v
+    })
+  }
+  const pv = p.live && editable ? p.live : <Preview {...p} box={box} />
 
   const onDown = useCallback(
     (e: React.PointerEvent) => {
@@ -74,6 +94,11 @@ export function SourceSplit(p: Props) {
           <button className={p.layout === 'only' ? 'on' : ''} onClick={() => p.onLayout('only')}>{tr('僅源碼')}</button>
           <button className={p.layout === 'split' ? 'on' : ''} onClick={() => p.onLayout('split')}>{tr('源碼＋預覽')}</button>
         </div>
+        {p.layout === 'split' && p.live && (
+          <button className={`src-swap${editable ? ' on' : ''}`} title={tr('預覽可直接編輯，改動會同步回源碼；關閉則是唯讀的匯出樣式預覽')} onClick={toggleEditable}>
+            <span>{editable ? tr('預覽可編輯') : tr('唯讀預覽')}</span>
+          </button>
+        )}
         {p.layout === 'split' && (
           <button className="src-swap" title={tr('左右互換（源碼／預覽）')} onClick={p.onSwap}>
             <Icon name="swap" size={15} />
@@ -85,9 +110,9 @@ export function SourceSplit(p: Props) {
         <div className="src-only">{p.source}</div>
       ) : (
         <div className="src-split" ref={box} style={{ gridTemplateColumns: `${ratio}fr 6px ${1 - ratio}fr` }}>
-          <div className="src-pane">{p.swap ? <Preview {...p} box={box} /> : p.source}</div>
+          <div className="src-pane">{p.swap ? pv : p.source}</div>
           <div className="src-divider" role="separator" aria-orientation="vertical" onPointerDown={onDown} onDoubleClick={() => p.onRatio(0.5)} title={tr('拖曳調整寬度，雙擊還原')} />
-          <div className="src-pane">{p.swap ? p.source : <Preview {...p} box={box} />}</div>
+          <div className="src-pane">{p.swap ? p.source : pv}</div>
         </div>
       )}
     </div>
