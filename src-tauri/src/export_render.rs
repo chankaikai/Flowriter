@@ -14,7 +14,7 @@ static SEQ: AtomicUsize = AtomicUsize::new(0);
 
 /// 執行一個 CDP 方法並回傳結果 JSON（只有 Windows 可用）
 #[cfg(windows)]
-fn cdp(win: &WebviewWindow, method: &str, params: Value) -> Result<Value, String> {
+pub(crate) fn cdp(win: &WebviewWindow, method: &str, params: Value) -> Result<Value, String> {
     use windows::core::HSTRING;
     let (tx, rx) = mpsc::channel::<Result<String, String>>();
     let (m, p) = (HSTRING::from(method), HSTRING::from(params.to_string()));
@@ -41,7 +41,7 @@ fn cdp(win: &WebviewWindow, method: &str, params: Value) -> Result<Value, String
 }
 
 #[cfg(not(windows))]
-fn cdp(_win: &WebviewWindow, _method: &str, _params: Value) -> Result<Value, String> {
+pub(crate) fn cdp(_win: &WebviewWindow, _method: &str, _params: Value) -> Result<Value, String> {
     Err("此平台尚未支援匯出渲染".into())
 }
 

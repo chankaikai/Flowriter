@@ -1894,6 +1894,86 @@ async fn cache_clear(app: tauri::AppHandle) -> Result<serde_json::Value, ()> {
     Ok(serde_json::json!({ "ok": true, "freed": freed, "before": before }))
 }
 
+// ---------- 剪貼簿與區域截圖 ----------
+
+fn rect_ok(x: f64, y: f64, w: f64, h: f64) -> bool {
+    [x, y, w, h].iter().all(|n| n.is_finite()) && (1.0..=4000.0).contains(&w) && (1.0..=4000.0).contains(&h)
+}
+
+/// 截取本視窗中的一塊區域（座標是視窗內容的 CSS px），回傳 PNG 位元組；失敗回 None
+fn capture_rect(window: &tauri::WebviewWindow, x: f64, y: f64, w: f64, h: f64) -> Option<Vec<u8>> {
+    if !rect_ok(x, y, w, h) {
+        return None;
+    }
+    // clip 用文件座標：把視口座標加上目前捲動位置
+    let m = export_render::cdp(window, "Page.getLayoutMetrics", serde_json::json!({})).ok()?;
+    let px = m.pointer("/cssVisualViewport/pageX").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let py = m.pointer("/cssVisualViewport/pageY").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    let r = export_render::cdp(window, "Page.captureScreenshot", serde_json::json!({ "format": "png", "fromSurface": true, "clip": { "x": x + px, "y": y + py, "width": w, "height": h, "scale": 1 } })).ok()?;
+    let bytes = core::base64::decode(r.get("data")?.as_str()?)?;
+    (!bytes.is_empty()).then_some(bytes)
+}
+
+fn write_png_clipboard(app: &tauri::AppHandle, png: &[u8]) -> bool {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    if png.len() < 8 || png.len() > 30_000_000 {
+        return false;
+    }
+    match tauri::image::Image::from_bytes(png) {
+        Ok(img) => app.clipboard().write_image(&img).is_ok(),
+        Err(_) => false,
+    }
+}
+
+/// 只截圖：回傳 PNG；失敗回空內容（轉接層會把空內容當成 null）
+#[tauri::command]
+async fn clip_capture(window: tauri::WebviewWindow, x: f64, y: f64, width: f64, height: f64) -> tauri::ipc::Response {
+    tauri::ipc::Response::new(capture_rect(&window, x, y, width, height).unwrap_or_default())
+}
+
+#[tauri::command]
+async fn clip_region(app: tauri::AppHandle, window: tauri::WebviewWindow, x: f64, y: f64, width: f64, height: f64) -> bool {
+    match capture_rect(&window, x, y, width, height) {
+        Some(png) => write_png_clipboard(&app, &png),
+        None => false,
+    }
+}
+
+#[tauri::command]
+fn clip_png(app: tauri::AppHandle, data: Vec<u8>) -> bool {
+    write_png_clipboard(&app, &data)
+}
+
+/// 剪貼簿收集：使用者手動開啟才輪詢；每次開關換一個世代，舊的輪詢自己退出
+#[derive(Default)]
+struct ClipWatch(std::sync::atomic::AtomicU64);
+
+#[tauri::command]
+fn clip_watch(app: tauri::AppHandle, window: tauri::WebviewWindow, st: tauri::State<ClipWatch>, on: bool) -> bool {
+    use std::sync::atomic::Ordering;
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    let gen = st.0.fetch_add(1, Ordering::SeqCst) + 1;
+    if !on {
+        return true;
+    }
+    let label = window.label().to_string();
+    // 開啟當下已在剪貼簿的內容不收，避免把舊的機密收進來
+    let mut last = app.clipboard().read_text().unwrap_or_default();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        let st = app.state::<ClipWatch>();
+        if st.0.load(Ordering::SeqCst) != gen || app.get_webview_window(&label).is_none() {
+            return;
+        }
+        let t = app.clipboard().read_text().unwrap_or_default();
+        if !t.is_empty() && t != last {
+            last = t.clone();
+            let _ = app.emit_to(label.as_str(), "clip", t.chars().take(20000).collect::<String>());
+        }
+    });
+    true
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1914,7 +1994,9 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .register_uri_scheme_protocol("inkwell", |_ctx, req| serve_local_image(&req))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(ClipWatch::default())
         .manage(Guards::default())
         .manage(Sticky::default())
         .manage(Multi::new())
@@ -2081,6 +2163,10 @@ pub fn run() {
             window_set_material,
             chrome_set,
             export_save,
+            clip_capture,
+            clip_region,
+            clip_png,
+            clip_watch,
             export_render::export_pdf,
             export_render::export_print,
             export_render::export_image,

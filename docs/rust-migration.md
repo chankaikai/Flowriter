@@ -30,7 +30,7 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
 | export:save（另存對話框＋寫檔） | ✅ |
 | export:cards 的 ZIP 打包與參數檢查、export:image 寬度限制 | ✅ core `export.rs`（ZIP 以 python `zipfile` 驗證過，中文檔名正確） |
-| export:pdf／print／image／cards 的畫面渲染 | 🟡 Windows：隱藏 WebView2 視窗＋DevTools Protocol（`Page.printToPDF`／`captureScreenshot`），列印用 `WebviewWindow::print()`（`src-tauri/src/export_render.rs`）；已提交待 CI 編譯與實機驗證，其他平台尚未實作 |
+| export:pdf／print／image／cards 的畫面渲染 | ✅ CI 已編譯（待實機驗證）Windows：隱藏 WebView2 視窗＋DevTools Protocol（`Page.printToPDF`／`captureScreenshot`），列印用 `WebviewWindow::print()`（`src-tauri/src/export_render.rs`）；已提交待 CI 編譯與實機驗證，其他平台尚未實作 |
 | 自動更新 | ✅ core `update.rs`（版本比較、解析 Release、挑安裝檔、狀態機、SHA-256 校驗，有測試）＋ shell（GitHub Releases API、串流下載、校驗後開啟安裝程式並結束）。與 Electron 版不同：Tauri 內建更新器要簽章金鑰，這裡改成「下載官方 Release 的安裝檔＋比對 GitHub 提供的 sha256」，沒有簽章驗證；Release 需有 Tauri 打出的 NSIS 安裝檔（見 `.github/workflows/tauri.yml`） |
 | 原生選單 | ✅ 只有 macOS 有（與 Electron 版相同，Windows／Linux 不設）；cfg 限定 macOS，Windows CI 不會編譯到，需在 Mac 上驗證 |
 | 毛玻璃（`window-vibrancy`）、外框底色／明暗主題 | ✅ core 判斷支援度（build ≥ 22621）、解析 Electron 十六進位色（AARRGGBB）；shell 套用 acrylic／mica／vibrancy。Windows 標題列按鈕的顏色改由前端自繪，不再需要 `symbolColor` |
@@ -60,4 +60,6 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | 收件匣浮動窗＋全域快捷鍵（三組備援）、失焦關閉 | ✅ 用 `tauri-plugin-global-shortcut`；快捷鍵字串轉成 `CmdOrCtrl`（未驗證解析） |
 | 單一實例、雙擊 .md 開啟（`fileAssociations`）、命令列帶檔案 | ✅ `tauri-plugin-single-instance`；前端未就緒時先排隊 |
 | 本機圖片 `inkwell://` 協定（只放行圖片副檔名，不含 ico） | ✅ Windows 網址是 `http://inkwell.localhost/local/…`，前端 `path.ts` 已依平台切換 |
-
+| 剪貼簿：區域截圖（clip:capture／region）、寫入 PNG、剪貼簿收集 | 🟡 CDP 截圖＋clipboard-manager 外掛；待 CI 編譯 |
+| native:run／stop（原生語言執行） | ⬜ 需把黑名單規則搬到 Rust |
+| pathForFile（拖放檔案取路徑） | ⬜ 要改走 Tauri 拖放事件 |

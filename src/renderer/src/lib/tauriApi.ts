@@ -110,6 +110,11 @@ export function createTauriApi(): InkwellApi {
     exportPrint: (o) => invoke('export_print', { html: o.html }).catch((e) => ({ ok: false, reason: String(e) })),
     exportImage: (o) => invoke('export_image', { name: o.name, html: o.html, width: o.width }),
     exportCards: (o) => invoke('export_cards', { name: o.name, cards: o.cards, width: o.width, height: o.height, mode: o.mode }),
+    captureRegion: (r) => invoke<ArrayBuffer>('clip_capture', r).then((b) => (b && b.byteLength ? b : null)).catch(() => null),
+    copyRegionImage: (r) => invoke<boolean>('clip_region', r).catch(() => false),
+    clipboardPng: (data) => invoke<boolean>('clip_png', { data: Array.from(new Uint8Array(data)) }).catch(() => false),
+    clipWatch: (on) => invoke<boolean>('clip_watch', { on }).catch(() => false),
+    onClip: (cb) => listen('clip', cb),
     cacheSize: () => invoke('cache_size'),
     cacheClear: () => invoke('cache_clear'),
     // 自動更新（GitHub Releases）
