@@ -244,7 +244,26 @@ int main(int argc, char **argv) {
   if ($LASTEXITCODE) { throw '編譯連結器包裝失敗' }
   $linker = Join-Path $dir 'zigcc.exe'
   # 冒煙測試要在打包「之前」就先過一次（失敗就不用壓縮了）
-  Test-Run 'Rust' { Set-Content main.rs 'fn main(){ println!("hello-fw"); }'; & $rustc main.rs -o prog.exe -C "linker=$linker"; if ($LASTEXITCODE) { throw 'rustc 失敗' }; & .\prog.exe }
+  # 診斷：試幾組參數，把每組的輸出都印出來（失敗時看得到真正的連結錯誤）
+  $variants = @(
+    @('linker-only', @('-C', "linker=$linker")),
+    @('no-self-contained', @('-C', "linker=$linker", '-C', 'link-self-contained=no')),
+    @('crt-static', @('-C', "linker=$linker", '-C', 'target-feature=+crt-static'))
+  )
+  $ok = $null
+  foreach ($v in $variants) {
+    $w = Join-Path $Root ('rt-' + $v[0]); New-Item -ItemType Directory -Force $w | Out-Null
+    Push-Location $w
+    Set-Content main.rs 'fn main(){ println!("hello-fw"); }'
+    $o = (& $rustc main.rs -o prog.exe @($v[1]) 2>&1 | Out-String)
+    $code = $LASTEXITCODE
+    Write-Host "=== rust 連結參數 [$($v[0])] 結束碼 $code ==="
+    Write-Host $o
+    if ($code -eq 0 -and ((& .\prog.exe 2>&1 | Out-String) -match 'hello-fw')) { $ok = $v; Pop-Location; break }
+    Pop-Location
+  }
+  if (-not $ok) { throw 'rustc 所有連結參數都失敗，見上面的輸出' }
+  Set-Content (Join-Path $dir 'linker-args.txt') ($ok[1] -join "`n")
   Add-Tool 'rust' $ver
 }
 
