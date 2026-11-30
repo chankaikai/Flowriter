@@ -27,6 +27,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "icon": ["../build/icon.ico", "../build/icon.png"]
+    "icon": ["../build/icon.ico", "../build/icon.png"],
+    "resources": { "../resources/ambient/": "ambient/" }
   }
 }

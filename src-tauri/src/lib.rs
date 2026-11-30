@@ -794,6 +794,204 @@ async fn git_sync(root: String, message: String, only_docs: bool) -> Result<GitO
     tauri::async_runtime::spawn_blocking(move || core::gitsync::sync(&SysGit, &root, &message, only_docs).into()).await.map_err(|_| ())
 }
 
+// ---------- 音樂庫與氛圍音 ----------
+
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct TrackDto {
+    id: String,
+    file: String,
+    title: String,
+    added: f64,
+    #[serde(default)]
+    missing: bool,
+}
+
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct PlaylistDto {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    icon: String,
+    #[serde(default)]
+    cover: Option<String>,
+    #[serde(default)]
+    track_ids: Vec<String>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MusicStateDto {
+    dir: String,
+    is_default: bool,
+    tracks: Vec<TrackDto>,
+    playlists: Vec<PlaylistDto>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    added: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    removed: Option<usize>,
+}
+
+fn music_state_dto(root: &std::path::Path, dir: &std::path::Path, idx: &core::music::Index, delta: Option<(usize, usize)>) -> MusicStateDto {
+    let st = core::music::state(root, dir, idx);
+    MusicStateDto {
+        dir: st.dir,
+        is_default: st.is_default,
+        tracks: st.tracks.into_iter().map(|t| TrackDto { id: t.id, file: t.file, title: t.title, added: t.added, missing: t.missing }).collect(),
+        playlists: st.playlists.into_iter().map(|p| PlaylistDto { id: p.id, name: p.name, icon: p.icon, cover: p.cover, track_ids: p.track_ids }).collect(),
+        added: delta.map(|d| d.0),
+        removed: delta.map(|d| d.1),
+    }
+}
+
+fn new_id() -> String {
+    use aes_gcm::aead::rand_core::RngCore;
+    let mut b = [0u8; 6];
+    aes_gcm::aead::OsRng.fill_bytes(&mut b);
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn now_ms() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as f64).unwrap_or(0.0)
+}
+
+fn audio_filter_exts() -> Vec<&'static str> {
+    core::music::MUSIC_EXTS.iter().map(|x| &x[1..]).collect()
+}
+
+#[tauri::command]
+fn music_state(root: tauri::State<DataRoot>) -> MusicStateDto {
+    let dir = core::music::lib_dir(&root.0);
+    music_state_dto(&root.0, &dir, &core::music::load_index(&dir), None)
+}
+
+#[tauri::command]
+async fn music_set_dir(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<Option<MusicStateDto>, ()> {
+    let Some(dir) = app.dialog().file().set_title("選擇音樂庫資料夾").blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    if core::music::set_dir(&root.0, &dir).is_err() {
+        return Ok(None);
+    }
+    Ok(Some(music_state_dto(&root.0, &dir, &core::music::load_index(&dir), None)))
+}
+
+#[tauri::command]
+async fn music_import(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<Option<MusicStateDto>, ()> {
+    let exts = audio_filter_exts();
+    let Some(files) = app.dialog().file().set_title("匯入音樂").add_filter("音訊", &exts).blocking_pick_files() else {
+        return Ok(None);
+    };
+    let srcs: Vec<std::path::PathBuf> = files.into_iter().filter_map(|f| f.into_path().ok()).collect();
+    if srcs.is_empty() {
+        return Ok(None);
+    }
+    let root = root.0.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = core::music::lib_dir(&root);
+        let mut idx = core::music::load_index(&dir);
+        core::music::import_files(&dir, &mut idx, &srcs, now_ms(), &new_id).ok()?;
+        core::music::save_index(&dir, &idx).ok()?;
+        Some(music_state_dto(&root, &dir, &idx, None))
+    })
+    .await
+    .map_err(|_| ())
+}
+
+#[tauri::command]
+async fn music_scan(root: tauri::State<'_, DataRoot>) -> Result<Option<MusicStateDto>, ()> {
+    let root = root.0.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = core::music::lib_dir(&root);
+        let mut idx = core::music::load_index(&dir);
+        let delta = core::music::scan(&dir, &mut idx, now_ms(), &new_id);
+        core::music::save_index(&dir, &idx).ok()?;
+        Some(music_state_dto(&root, &dir, &idx, Some(delta)))
+    })
+    .await
+    .map_err(|_| ())
+}
+
+/// 以原始位元組回傳（不經 JSON，大檔也不會膨脹）；找不到就回錯誤，前端轉成 null
+#[tauri::command]
+fn music_read(root: tauri::State<DataRoot>, id: String) -> Result<tauri::ipc::Response, ()> {
+    let dir = core::music::lib_dir(&root.0);
+    core::music::read_track(&dir, &core::music::load_index(&dir), &id).map(tauri::ipc::Response::new).ok_or(())
+}
+
+#[tauri::command]
+fn music_save_playlists(root: tauri::State<DataRoot>, playlists: Vec<PlaylistDto>) -> MusicStateDto {
+    let dir = core::music::lib_dir(&root.0);
+    let mut idx = core::music::load_index(&dir);
+    let input = playlists.into_iter().map(|p| core::music::Playlist { id: p.id, name: p.name, icon: p.icon, cover: p.cover, track_ids: p.track_ids }).collect();
+    core::music::save_playlists(&dir, &mut idx, input, &new_id);
+    let _ = core::music::save_index(&dir, &idx);
+    music_state_dto(&root.0, &dir, &idx, None)
+}
+
+#[tauri::command]
+fn music_remove_track(root: tauri::State<DataRoot>, id: String) -> MusicStateDto {
+    let dir = core::music::lib_dir(&root.0);
+    let mut idx = core::music::load_index(&dir);
+    core::music::remove_track(&mut idx, &id);
+    let _ = core::music::save_index(&dir, &idx);
+    music_state_dto(&root.0, &dir, &idx, None)
+}
+
+#[tauri::command]
+async fn music_cover(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<Option<String>, ()> {
+    let exts: Vec<&str> = core::music::IMG_EXTS.iter().map(|x| &x[1..]).collect();
+    let Some(src) = app.dialog().file().set_title("選擇封面圖片").add_filter("圖片", &exts).blocking_pick_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    Ok(core::music::add_cover(&core::music::lib_dir(&root.0), &src, &new_id()))
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn music_cover_data(root: tauri::State<DataRoot>, rel: String) -> Option<String> {
+    core::music::cover_data(&core::music::lib_dir(&root.0), &rel)
+}
+
+/// 隨程式附帶的氛圍音資料夾（安裝版在 resource_dir/ambient；開發時在專案的 resources/ambient）
+fn ambient_dirs(app: &tauri::AppHandle, root: &std::path::Path) -> (std::path::PathBuf, Option<std::path::PathBuf>) {
+    let bundled = app.path().resource_dir().ok().map(|d| d.join("ambient")).filter(|d| d.is_dir()).or_else(|| {
+        std::env::current_dir().ok().into_iter().flat_map(|c| [c.join("resources/ambient"), c.join("../resources/ambient")]).find(|d| d.is_dir())
+    });
+    (root.join("ambient"), bundled)
+}
+
+#[tauri::command]
+fn ambient_list(app: tauri::AppHandle, root: tauri::State<DataRoot>) -> std::collections::BTreeMap<String, String> {
+    let (u, b) = ambient_dirs(&app, &root.0);
+    core::music::ambient_list(&u, b.as_deref()).into_iter().map(|(k, v)| (k, v.to_string())).collect()
+}
+
+#[tauri::command]
+fn ambient_read(app: tauri::AppHandle, root: tauri::State<DataRoot>, kind: String) -> Result<tauri::ipc::Response, ()> {
+    let (u, b) = ambient_dirs(&app, &root.0);
+    core::music::ambient_read(&u, b.as_deref(), &kind).map(tauri::ipc::Response::new).ok_or(())
+}
+
+#[tauri::command]
+async fn ambient_import(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>, kind: String) -> Result<bool, ()> {
+    if !core::music::AMBIENT_KINDS.contains(&kind.as_str()) {
+        return Ok(false);
+    }
+    let exts: Vec<&str> = core::music::AMBIENT_EXTS.iter().map(|x| &x[1..]).collect();
+    let Some(src) = app.dialog().file().set_title("選擇錄音檔（建議可無縫循環的 ogg / mp3 / wav）").add_filter("音訊", &exts).blocking_pick_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(false);
+    };
+    Ok(core::music::ambient_import(&root.0.join("ambient"), &kind, &src))
+}
+
+#[tauri::command]
+fn ambient_remove(root: tauri::State<DataRoot>, kind: String) -> bool {
+    core::music::ambient_remove(&root.0.join("ambient"), &kind)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -886,6 +1084,19 @@ pub fn run() {
             git_remote,
             git_pull,
             git_sync,
+            music_state,
+            music_set_dir,
+            music_import,
+            music_scan,
+            music_read,
+            music_save_playlists,
+            music_remove_track,
+            music_cover,
+            music_cover_data,
+            ambient_list,
+            ambient_read,
+            ambient_import,
+            ambient_remove,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

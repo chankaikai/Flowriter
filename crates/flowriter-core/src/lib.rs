@@ -12,6 +12,7 @@ pub mod gitsync;
 pub mod history;
 pub mod imagehost;
 pub mod json;
+pub mod music;
 pub mod jsonv;
 pub mod sha1;
 pub mod store;
