@@ -30,7 +30,8 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
 | export:pdf / print / image（Electron 離屏視窗） | ⬜ 最難：Tauri 沒有等價物，需改走 WebView 列印或獨立方案 |
 | 自動更新 | ✅ core `update.rs`（版本比較、解析 Release、挑安裝檔、狀態機、SHA-256 校驗，有測試）＋ shell（GitHub Releases API、串流下載、校驗後開啟安裝程式並結束）。與 Electron 版不同：Tauri 內建更新器要簽章金鑰，這裡改成「下載官方 Release 的安裝檔＋比對 GitHub 提供的 sha256」，沒有簽章驗證；Release 需有 Tauri 打出的 NSIS 安裝檔（見 `.github/workflows/tauri.yml`） |
-| 原生選單、毛玻璃 | ⬜ |
+| 原生選單 | ✅ 只有 macOS 有（與 Electron 版相同，Windows／Linux 不設）；cfg 限定 macOS，Windows CI 不會編譯到，需在 Mac 上驗證 |
+| 毛玻璃（`window-vibrancy`）、外框底色／明暗主題 | ✅ core 判斷支援度（build ≥ 22621）、解析 Electron 十六進位色（AARRGGBB）；shell 套用 acrylic／mica／vibrancy。Windows 標題列按鈕的顏色改由前端自繪，不再需要 `symbolColor` |
 
 ## 在 Windows 上試跑
 
@@ -53,7 +54,6 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | `confirm`、`appVersion`、`openExternal`（只允許 http(s)/mailto）、`reveal` | ✅ |
 | 最小化／最大化／關閉、拖曳、全螢幕、釘住小視窗、歡迎畫面鎖定 | ✅ shell 指令 ＋ 前端 `windowChrome.ts`（沿用既有 `-webkit-app-region` CSS 判斷拖曳區，右上角自繪三顆按鈕） |
 | `onMenu`／`onFullscreenState` 事件 | ✅ 前端直接呼叫事件外掛內部指令（未驗證，若收不到事件要改用 `@tauri-apps/api`） |
-| 毛玻璃（`setMaterial`／`setChrome`） | ⬜ 先回報「不支援」，之後用 `window-vibrancy` |
 | 多視窗：新視窗、分頁拖出／拖入（命中測試、位置計算在 core）、同一檔案只在一個視窗開啟、圖譜視窗＋節點點擊轉回開啟它的視窗 | ✅ core `window.rs`（有測試）＋ shell |
 | 收件匣浮動窗＋全域快捷鍵（三組備援）、失焦關閉 | ✅ 用 `tauri-plugin-global-shortcut`；快捷鍵字串轉成 `CmdOrCtrl`（未驗證解析） |
 | 單一實例、雙擊 .md 開啟（`fileAssociations`）、命令列帶檔案 | ✅ `tauri-plugin-single-instance`；前端未就緒時先排隊 |

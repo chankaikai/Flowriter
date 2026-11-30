@@ -1748,6 +1748,100 @@ async fn update_install(app: tauri::AppHandle) {
     }
 }
 
+// ---------- 毛玻璃、外框顏色、macOS 選單 ----------
+
+fn win_build() -> u32 {
+    static BUILD: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *BUILD.get_or_init(|| {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            return std::process::Command::new("cmd")
+                .args(["/C", "ver"])
+                .creation_flags(0x0800_0000)
+                .output()
+                .ok()
+                .and_then(|o| core::window::parse_win_build(&String::from_utf8_lossy(&o.stdout)))
+                .unwrap_or(0);
+        }
+        #[cfg(not(windows))]
+        0
+    })
+}
+
+#[tauri::command]
+fn material_support() -> &'static str {
+    core::window::material_support(std::env::consts::OS, win_build())
+}
+
+/// 開關系統毛玻璃。`kind`：acrylic | mica（只有 Windows 用）
+#[tauri::command]
+fn window_set_material(window: tauri::WebviewWindow, enabled: bool, kind: String) {
+    let _ = (&window, enabled, &kind);
+    #[cfg(windows)]
+    if material_support() == "win" {
+        let _ = window_vibrancy::clear_acrylic(&window);
+        let _ = window_vibrancy::clear_mica(&window);
+        if enabled {
+            let _ = if kind == "mica" { window_vibrancy::apply_mica(&window, None) } else { window_vibrancy::apply_acrylic(&window, None) };
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window_vibrancy::clear_vibrancy(&window);
+        if enabled {
+            let _ = window_vibrancy::apply_vibrancy(&window, window_vibrancy::NSVisualEffectMaterial::UnderWindow, None, None);
+        }
+    }
+}
+
+/// 視窗底色與明暗主題（讓系統材質的明暗跟 App 主題一致；`system` 還原為跟隨系統）
+#[tauri::command(rename_all = "camelCase")]
+fn chrome_set(window: tauri::WebviewWindow, color: String, theme_source: Option<String>) {
+    if let Some((r, g, b, a)) = core::window::parse_hex_color(&color) {
+        let _ = window.set_background_color(Some(tauri::window::Color(r, g, b, a)));
+    }
+    if let Some(t) = theme_source {
+        let theme = match t.as_str() {
+            "light" => Some(tauri::Theme::Light),
+            "dark" => Some(tauri::Theme::Dark),
+            _ => None,
+        };
+        let _ = window.set_theme(theme);
+    }
+}
+
+/// macOS 才有原生選單（Windows／Linux 與 Electron 版一樣不設）。快捷鍵交給頁面處理，所以選單項目不註冊加速鍵
+#[cfg(target_os = "macos")]
+fn build_mac_menu(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+    let item = |id: &str, label: &str| MenuItemBuilder::with_id(id, label).build(app);
+    let app_menu = SubmenuBuilder::new(app, "Flowriter").about(None).separator().hide().hide_others().show_all().separator().quit().build()?;
+    let file = SubmenuBuilder::new(app, "檔案")
+        .item(&item("file.new", "新建")?)
+        .item(&item("file.open", "開啟…")?)
+        .item(&item("file.openFolder", "開啟資料夾…")?)
+        .separator()
+        .item(&item("file.save", "儲存")?)
+        .item(&item("file.saveAs", "另存為…")?)
+        .separator()
+        .item(&item("export.html", "匯出 HTML…")?)
+        .item(&item("export.pdf", "匯出 PDF…")?)
+        .item(&item("export.docx", "匯出 Word…")?)
+        .item(&item("export.md", "匯出 Markdown…")?)
+        .build()?;
+    let edit = SubmenuBuilder::new(app, "編輯").item(&item("edit.undo", "復原")?).item(&item("edit.redo", "重做")?).separator().cut().copy().paste().select_all().build()?;
+    let view = SubmenuBuilder::new(app, "檢視").fullscreen().build()?;
+    let window = SubmenuBuilder::new(app, "視窗").minimize().maximize().build()?;
+    app.set_menu(MenuBuilder::new(app).items(&[&app_menu, &file, &edit, &view, &window]).build()?)?;
+    app.on_menu_event(|app, ev| {
+        if let Some(w) = app.webview_windows().into_values().find(|w| w.is_focused().unwrap_or(false)) {
+            let _ = app.emit_to(w.label(), "menu", ev.id().0.clone());
+        }
+    });
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1812,6 +1906,8 @@ pub fn run() {
             app.manage(core::Capsules::new(&root));
             app.manage(core::Drawer::new(&root));
             app.manage(core::History::new(root));
+            #[cfg(target_os = "macos")]
+            build_mac_menu(app)?;
             // 啟動 10 秒後檢查一次，之後每 6 小時一次（開發模式不檢查）
             if !tauri::is_dev() {
                 let h = app.handle().clone();
@@ -1929,6 +2025,9 @@ pub fn run() {
             update_check,
             update_download,
             update_install,
+            material_support,
+            window_set_material,
+            chrome_set,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

@@ -250,6 +250,42 @@ pub fn graph_hash(folder: &str, current: Option<&str>) -> String {
 /// 收件匣的全域快捷鍵：依序嘗試，第一個被其他程式（例如輸入法）占用時退而使用後面的
 pub const INBOX_ACCELS: [&str; 3] = ["CommandOrControl+Alt+Space", "CommandOrControl+Shift+Alt+Space", "CommandOrControl+Alt+J"];
 
+// ---------- 毛玻璃與顏色 ----------
+
+/// 系統級毛玻璃支援：macOS vibrancy；Windows 11 22H2（build 22621）以上的 acrylic／mica；其餘不支援
+pub fn material_support(os: &str, win_build: u32) -> &'static str {
+    match os {
+        "macos" => "vibrancy",
+        "windows" if win_build >= 22621 => "win",
+        _ => "none",
+    }
+}
+
+/// 從 `cmd /c ver` 的輸出取出 Windows build 號（`Microsoft Windows [Version 10.0.22631.4602]` → 22631）
+pub fn parse_win_build(ver: &str) -> Option<u32> {
+    ver.split(|c: char| !(c.is_ascii_digit() || c == '.')).find_map(|tok| {
+        let p: Vec<&str> = tok.split('.').collect();
+        (p.len() >= 3 && p.iter().all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit()))).then(|| p[2].parse().ok()).flatten()
+    })
+}
+
+/// Electron `setBackgroundColor` 的十六進位寫法：#RGB、#ARGB、#RRGGBB、#AARRGGBB（注意 alpha 在前）。回傳 (r, g, b, a)
+pub fn parse_hex_color(s: &str) -> Option<(u8, u8, u8, u8)> {
+    let h = s.trim().strip_prefix('#')?;
+    if !h.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let v = |i: usize, n: usize| u8::from_str_radix(&h[i..i + n], 16).ok();
+    let d = |i: usize| u8::from_str_radix(&h[i..i + 1].repeat(2), 16).ok();
+    match h.len() {
+        3 => Some((d(0)?, d(1)?, d(2)?, 255)),
+        4 => Some((d(1)?, d(2)?, d(3)?, d(0)?)),
+        6 => Some((v(0, 2)?, v(2, 2)?, v(4, 2)?, 255)),
+        8 => Some((v(2, 2)?, v(4, 2)?, v(6, 2)?, v(0, 2)?)),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -380,5 +416,24 @@ mod tests {
         assert_eq!(launch_files(&args, d.to_str().unwrap()), vec![d.join("a.md").to_string_lossy().into_owned()]);
         assert_eq!(graph_hash("C:\\n", None), "graph=%7B%22folder%22%3A%22C%3A%5C%5Cn%22%2C%22current%22%3Anull%7D");
         assert!(graph_hash("/n", Some("/n/a.md")).contains("%22current%22%3A%22%2Fn%2Fa.md%22"));
+    }
+
+    #[test]
+    fn material_and_colors() {
+        assert_eq!(material_support("macos", 0), "vibrancy");
+        assert_eq!(material_support("windows", 22621), "win");
+        assert_eq!(material_support("windows", 19045), "none");
+        assert_eq!(material_support("linux", 99999), "none");
+        assert_eq!(parse_win_build("\r\nMicrosoft Windows [Version 10.0.22631.4602]\r\n"), Some(22631));
+        assert_eq!(parse_win_build("Microsoft Windows [版本 10.0.19045.5011]"), Some(19045));
+        assert_eq!(parse_win_build("nothing"), None);
+        assert_eq!(parse_hex_color("#fbfaf7"), Some((0xfb, 0xfa, 0xf7, 255)));
+        assert_eq!(parse_hex_color("#00000000"), Some((0, 0, 0, 0)));
+        assert_eq!(parse_hex_color("#80ff0000"), Some((255, 0, 0, 0x80)), "八位數是 AARRGGBB");
+        assert_eq!(parse_hex_color("#fff"), Some((255, 255, 255, 255)));
+        assert_eq!(parse_hex_color("#8f00"), Some((255, 0, 0, 0x88)));
+        assert_eq!(parse_hex_color("red"), None);
+        assert_eq!(parse_hex_color("#12345"), None);
+        assert_eq!(parse_hex_color("#gggggg"), None);
     }
 }

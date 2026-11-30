@@ -138,9 +138,9 @@ export function createTauriApi(): InkwellApi {
     onMenu: (cb) => listen<string>('menu', cb),
     openExternal: (url) => void invoke('shell_external', { url }),
     reveal: (path) => void invoke('shell_reveal', { path }),
-    getMaterialSupport: async () => 'none',
-    setMaterial: () => {},
-    setChrome: () => {},
+    getMaterialSupport: () => invoke('material_support'),
+    setMaterial: (o) => void invoke('window_set_material', { enabled: o.enabled, kind: o.kind }),
+    setChrome: (c) => void invoke('chrome_set', { color: c.color, themeSource: c.themeSource ?? null }),
     editRole: (role) => {
       if (role === 'paste') void navigator.clipboard.readText().then((t) => document.execCommand('insertText', false, t))
       else document.execCommand(role)
