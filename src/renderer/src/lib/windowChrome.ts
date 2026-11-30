@@ -51,6 +51,7 @@ export function installWindowChrome(invoke: Invoke, platform: string): void {
     'mousedown',
     (e) => {
       if (e.button !== 0 || !(e.target instanceof Element)) return
+      if (e.target.closest('button,a,input,textarea,select,label,[role="button"],[contenteditable="true"]')) return // 互動元件上永遠不拖曳，避免吃掉點擊
       if (nearestRegion(e.target) !== 'drag') return
       e.preventDefault()
       void invoke(e.detail === 2 ? 'win_toggle_maximize' : 'win_drag')
