@@ -77,6 +77,12 @@ export function createTauriApi(): InkwellApi {
     ambientRead: (kind) => invoke<ArrayBuffer>('ambient_read', { kind }).then((b) => new Uint8Array(b), () => null),
     ambientImport: (kind) => invoke('ambient_import', { kind }),
     ambientRemove: (kind) => invoke('ambient_remove', { kind }),
+    inboxSetup: async () => ({ ok: false, accel: '' }), // 全域快捷鍵待「多視窗」步驟
+    inboxShow: async () => {},
+    inboxPath: () => invoke('inbox_path'),
+    inboxAppend: (text) => invoke('inbox_append', { text }),
+    inboxClose: () => {},
+    graphBuild: (folder) => invoke('graph_build', { folder }),
     capsuleCreate: (title, text, unlockAt) => invoke('capsule_create', { title, text, unlockAt }),
     capsuleList: () => invoke('capsule_list'),
     capsuleOpen: (id) => invoke('capsule_open', { id }),

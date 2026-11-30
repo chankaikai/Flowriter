@@ -25,7 +25,8 @@ vite.web.config.ts       Tauri 用的前端建置（不經 electron-vite）
 | data:*（備份／還原／搬移資料夾／重新啟動） | ✅ core `backup.rs`（.flowbak 格式與 Electron 相同、防路徑穿越、搬家不覆蓋、開機指標檔）＋ shell 指令；還原後會重載 sidecar 金鑰 |
 | git:*（呼叫系統 git） | ✅ core `gitsync.rs`（流程、中文訊息、遠端位址驗證、分批 add，用假 git 測試）＋ shell 以 std::process 執行（有逾時、不提示帳密、Windows 不跳黑窗） |
 | music:*、ambient:* | ✅ core `music.rs`（library.json 與 Electron 同格式、只動索引不刪檔、路徑不出庫、同名不覆蓋；氛圍音先找使用者檔再找內附檔）＋ shell 指令（音訊以原始位元組回傳，不經 JSON）；`tauri.conf.json` 已加 `resources/ambient` 打包 |
-| inbox:* | ⬜ |
+| inbox:append／path | ✅ core `inbox.rs`（格式與 Electron 相同）；全域快捷鍵與浮動輸入視窗 ⬜（等多視窗） |
+| graph:build | ✅ core `linkgraph.rs`（不用 regex 套件，手寫掃描，含 Electron 測試的同一組案例；唯讀掃描、2MB 上限、深度 8、最多 3000 檔） |
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
 | export:pdf / print / image（Electron 離屏視窗） | ⬜ 最難：Tauri 沒有等價物，需改走 WebView 列印或獨立方案 |
 | 多視窗（win:detach/dropTab）、更新（electron-updater）、原生選單、毛玻璃 | ⬜ |

@@ -992,6 +992,58 @@ fn ambient_remove(root: tauri::State<DataRoot>, kind: String) -> bool {
     core::music::ambient_remove(&root.0.join("ambient"), &kind)
 }
 
+// ---------- 收件匣（寫入部分）與連結圖譜 ----------
+// 全域快捷鍵與浮動輸入視窗要等「多視窗」那一步才做；這裡先提供寫入 Inbox.md 與路徑查詢。
+
+fn inbox_file(app: &tauri::AppHandle) -> std::path::PathBuf {
+    app.path().document_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")).join("Flowiter").join("Inbox.md")
+}
+
+#[tauri::command]
+fn inbox_path(app: tauri::AppHandle) -> String {
+    inbox_file(&app).to_string_lossy().into_owned()
+}
+
+#[tauri::command]
+fn inbox_append(app: tauri::AppHandle, text: String) -> bool {
+    use chrono::{Datelike, Timelike};
+    let n = chrono::Local::now();
+    core::inbox::append(&inbox_file(&app), &text, (n.year() as i64, n.month(), n.day(), n.hour(), n.minute()))
+}
+
+#[derive(serde::Serialize)]
+struct GNodeDto {
+    id: String,
+    label: String,
+    path: Option<String>,
+    ghost: bool,
+}
+
+#[derive(serde::Serialize)]
+struct GEdgeDto {
+    s: String,
+    t: String,
+}
+
+#[derive(serde::Serialize)]
+struct GraphDto {
+    nodes: Vec<GNodeDto>,
+    edges: Vec<GEdgeDto>,
+    truncated: bool,
+    files: usize,
+}
+
+#[tauri::command]
+async fn graph_build(folder: String) -> Result<GraphDto, ()> {
+    let (g, files) = tauri::async_runtime::spawn_blocking(move || core::linkgraph::scan_folder(&folder)).await.map_err(|_| ())?;
+    Ok(GraphDto {
+        nodes: g.nodes.into_iter().map(|n| GNodeDto { id: n.id, label: n.label, path: n.path, ghost: n.ghost }).collect(),
+        edges: g.edges.into_iter().map(|e| GEdgeDto { s: e.s, t: e.t }).collect(),
+        truncated: g.truncated,
+        files,
+    })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -1097,6 +1149,9 @@ pub fn run() {
             ambient_read,
             ambient_import,
             ambient_remove,
+            inbox_path,
+            inbox_append,
+            graph_build,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");
