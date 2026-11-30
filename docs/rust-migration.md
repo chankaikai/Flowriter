@@ -61,5 +61,5 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | 單一實例、雙擊 .md 開啟（`fileAssociations`）、命令列帶檔案 | ✅ `tauri-plugin-single-instance`；前端未就緒時先排隊 |
 | 本機圖片 `inkwell://` 協定（只放行圖片副檔名，不含 ico） | ✅ Windows 網址是 `http://inkwell.localhost/local/…`，前端 `path.ts` 已依平台切換 |
 | 剪貼簿：區域截圖（clip:capture／region）、寫入 PNG、剪貼簿收集 | 🟡 CDP 截圖＋clipboard-manager 外掛；待 CI 編譯 |
-| native:run／stop（原生語言執行） | ⬜ 需把黑名單規則搬到 Rust |
+| native:run／stop（原生語言執行） | 🟡 `src-tauri/src/native_run.rs`（規則表由 TS 產生，`fancy-regex`，規則編譯失敗就拒絕執行）；待 CI 編譯與測試 |
 | pathForFile（拖放檔案取路徑） | ⬜ 要改走 Tauri 拖放事件 |

@@ -29,6 +29,8 @@ jobs:
       - run: npm install
       - run: npm install --no-save @tauri-apps/cli@^2
       - run: npx tauri build --ci
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib native_run
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
           name: flowriter-tauri-windows

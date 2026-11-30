@@ -115,6 +115,8 @@ export function createTauriApi(): InkwellApi {
     clipboardPng: (data) => invoke<boolean>('clip_png', { data: Array.from(new Uint8Array(data)) }).catch(() => false),
     clipWatch: (on) => invoke<boolean>('clip_watch', { on }).catch(() => false),
     onClip: (cb) => listen('clip', cb),
+    nativeRun: (req) => invoke('native_run', { id: req.id, lang: req.lang, code: req.code }),
+    nativeStop: (id) => void invoke('native_stop', { id }),
     cacheSize: () => invoke('cache_size'),
     cacheClear: () => invoke('cache_clear'),
     // 自動更新（GitHub Releases）

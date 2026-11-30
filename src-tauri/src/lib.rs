@@ -2,6 +2,8 @@
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
 mod export_render;
+mod native_rules;
+mod native_run;
 use flowriter_core as core;
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
@@ -1997,6 +1999,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .manage(ClipWatch::default())
+        .manage(native_run::NativeActive::default())
         .manage(Guards::default())
         .manage(Sticky::default())
         .manage(Multi::new())
@@ -2164,6 +2167,8 @@ pub fn run() {
             chrome_set,
             export_save,
             clip_capture,
+            native_run::native_run,
+            native_run::native_stop,
             clip_region,
             clip_png,
             clip_watch,
