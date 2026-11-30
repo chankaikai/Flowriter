@@ -7,6 +7,8 @@
 pub mod ai;
 pub mod backup;
 pub mod base64;
+pub mod cache;
+pub mod export;
 pub mod fs;
 pub mod gitsync;
 pub mod history;

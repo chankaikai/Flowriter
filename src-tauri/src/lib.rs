@@ -1842,6 +1842,57 @@ fn build_mac_menu(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+// ---------- 匯出（存檔）與快取 ----------
+
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum ExportData {
+    Text(String),
+    Bytes(Vec<u8>),
+}
+
+/// 另存對話框＋寫檔；取消回 None
+#[tauri::command]
+async fn export_save(app: tauri::AppHandle, name: String, ext: String, filter_name: String, data: ExportData) -> Result<Option<String>, ()> {
+    let Some(path) = app.dialog().file().set_file_name(format!("{name}.{ext}")).add_filter(filter_name, &[ext.as_str()]).blocking_save_file().and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let bytes = match data {
+        ExportData::Text(t) => t.into_bytes(),
+        ExportData::Bytes(b) => b,
+    };
+    match std::fs::write(&path, bytes) {
+        Ok(()) => Ok(Some(path.to_string_lossy().into_owned())),
+        Err(_) => Ok(None),
+    }
+}
+
+/// WebView2 的快取目錄（只有 Windows 有；其他平台沒有可清的目錄）
+fn webview_cache_base(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    {
+        return app.path().local_data_dir().ok().map(|d| d.join(&app.config().identifier).join("EBWebView").join("Default"));
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        None
+    }
+}
+
+#[tauri::command]
+async fn cache_size(app: tauri::AppHandle) -> Result<u64, ()> {
+    let Some(base) = webview_cache_base(&app) else { return Ok(0) };
+    tauri::async_runtime::spawn_blocking(move || core::cache::cache_size(&base)).await.map_err(|_| ())
+}
+
+#[tauri::command]
+async fn cache_clear(app: tauri::AppHandle) -> Result<serde_json::Value, ()> {
+    let Some(base) = webview_cache_base(&app) else { return Ok(serde_json::json!({ "ok": true, "freed": 0, "before": 0 })) };
+    let (before, freed) = tauri::async_runtime::spawn_blocking(move || core::cache::clear_cache(&base)).await.map_err(|_| ())?;
+    Ok(serde_json::json!({ "ok": true, "freed": freed, "before": before }))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -2028,6 +2079,9 @@ pub fn run() {
             material_support,
             window_set_material,
             chrome_set,
+            export_save,
+            cache_size,
+            cache_clear,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

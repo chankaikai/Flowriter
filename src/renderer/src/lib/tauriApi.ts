@@ -105,6 +105,9 @@ export function createTauriApi(): InkwellApi {
     inboxAppend: (text) => invoke('inbox_append', { text }),
     inboxClose: () => void invoke('inbox_close'),
     graphBuild: (folder) => invoke('graph_build', { folder }),
+    exportFile: (o) => invoke('export_save', { name: o.name, ext: o.ext, filterName: o.filterName, data: typeof o.data === 'string' ? o.data : Array.from(o.data) }),
+    cacheSize: () => invoke('cache_size'),
+    cacheClear: () => invoke('cache_clear'),
     // 自動更新（GitHub Releases）
     updateStatus: () => invoke('update_status').catch(() => ({ state: 'idle' as const })),
     updateCheck: () => invoke('update_check').catch(() => ({ state: 'idle' as const })),

@@ -21,14 +21,16 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | capsule:*（4）、drawer:read/write、notes・refs・locks:read/write（加密 sidecar） | ✅ core 已實作並有測試（格式與舊版相同：`FWENC1\n`＋base64(iv\|tag\|密文)、`sidecar.key`）；AES-GCM 由 Tauri 外殼用 `aes-gcm` 套件提供（核心只處理格式，加密本身這裡沒法驗證，需在真機用舊版加密檔互讀確認） |
 | voice:read/write/save/load/delete（音檔與索引） | ✅ core 已實作並有測試；二進位暫以數字陣列傳輸 |
 | ai:rewrite／test／balance、imagehost:upload、voice:transcribe（對外 HTTP） | ✅ 組請求與解析回應（含所有錯誤文字）在 core，用假回應完整測試；真正發請求由外殼的 reqwest 負責（未在真機驗證）。無串流，與 Electron 版一致 |
-| cache:* | ⬜ cache 是 Chromium 專屬，Tauri 的 WebView 快取位置不同，需重新設計 |
+| cache:size／clear | ✅ core `cache.rs`：改成直接處理 WebView2 資料夾（`%LOCALAPPDATA%\<identifier>\EBWebView\Default`）裡的 Cache、Code Cache、GPUCache 等目錄，只刪快取、保留 localStorage／IndexedDB；被佔用的檔案略過。只有 Windows 有，其他平台回報 0 |
 | data:*（備份／還原／搬移資料夾／重新啟動） | ✅ core `backup.rs`（.flowbak 格式與 Electron 相同、防路徑穿越、搬家不覆蓋、開機指標檔）＋ shell 指令；還原後會重載 sidecar 金鑰 |
 | git:*（呼叫系統 git） | ✅ core `gitsync.rs`（流程、中文訊息、遠端位址驗證、分批 add，用假 git 測試）＋ shell 以 std::process 執行（有逾時、不提示帳密、Windows 不跳黑窗） |
 | music:*、ambient:* | ✅ core `music.rs`（library.json 與 Electron 同格式、只動索引不刪檔、路徑不出庫、同名不覆蓋；氛圍音先找使用者檔再找內附檔）＋ shell 指令（音訊以原始位元組回傳，不經 JSON）；`tauri.conf.json` 已加 `resources/ambient` 打包 |
 | inbox:append／path | ✅ core `inbox.rs`（格式與 Electron 相同）；全域快捷鍵與浮動輸入視窗 ⬜（等多視窗） |
 | graph:build | ✅ core `linkgraph.rs`（不用 regex 套件，手寫掃描，含 Electron 測試的同一組案例；唯讀掃描、2MB 上限、深度 8、最多 3000 檔） |
 | ai:*、voice:*、imagehost:upload（HTTP 請求） | ⬜ 需要 reqwest |
-| export:pdf / print / image（Electron 離屏視窗） | ⬜ 最難：Tauri 沒有等價物，需改走 WebView 列印或獨立方案 |
+| export:save（另存對話框＋寫檔） | ✅ |
+| export:cards 的 ZIP 打包與參數檢查、export:image 寬度限制 | ✅ core `export.rs`（ZIP 以 python `zipfile` 驗證過，中文檔名正確） |
+| export:pdf／print／image／cards 的畫面渲染 | ⬜ 最難：Electron 用離屏視窗的 printToPDF／capturePage。Tauri 沒有等價 API，計畫在 Windows 用 `webview2-com` 呼叫 WebView2 的 PrintToPdf／CapturePreview／ShowPrintUI；其他平台之後再說 |
 | 自動更新 | ✅ core `update.rs`（版本比較、解析 Release、挑安裝檔、狀態機、SHA-256 校驗，有測試）＋ shell（GitHub Releases API、串流下載、校驗後開啟安裝程式並結束）。與 Electron 版不同：Tauri 內建更新器要簽章金鑰，這裡改成「下載官方 Release 的安裝檔＋比對 GitHub 提供的 sha256」，沒有簽章驗證；Release 需有 Tauri 打出的 NSIS 安裝檔（見 `.github/workflows/tauri.yml`） |
 | 原生選單 | ✅ 只有 macOS 有（與 Electron 版相同，Windows／Linux 不設）；cfg 限定 macOS，Windows CI 不會編譯到，需在 Mac 上驗證 |
 | 毛玻璃（`window-vibrancy`）、外框底色／明暗主題 | ✅ core 判斷支援度（build ≥ 22621）、解析 Electron 十六進位色（AARRGGBB）；shell 套用 acrylic／mica／vibrancy。Windows 標題列按鈕的顏色改由前端自繪，不再需要 `symbolColor` |
