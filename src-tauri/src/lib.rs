@@ -1560,7 +1560,7 @@ struct UpdaterState {
     file: std::sync::Mutex<Option<std::path::PathBuf>>,
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, Clone)]
 struct UpdateStatusDto {
     state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1657,7 +1657,8 @@ async fn download_asset(app: &tauri::AppHandle, asset: &core::update::Asset) -> 
         file.write_all(&chunk).map_err(|e| e.to_string())?;
         hasher.update(&chunk);
         let cur = {
-            let mut u = app.state::<UpdaterState>().u.lock().unwrap();
+            let st = app.state::<UpdaterState>();
+            let mut u = st.u.lock().unwrap();
             u.progress(done, total);
             u.status.clone()
         };
