@@ -67,7 +67,8 @@ export function installWindowChrome(invoke: Invoke, platform: string): void {
       void invoke('shell_external', { url: href })
     }
   })
-  if (platform !== 'darwin') {
+  // 圖譜視窗用系統外框、收件匣浮動窗不需要按鈕：外殼用 __FW_FRAME__ 標記
+  if (platform !== 'darwin' && !(window as unknown as { __FW_FRAME__?: string }).__FW_FRAME__) {
     if (document.body) addControls(invoke)
     else document.addEventListener('DOMContentLoaded', () => addControls(invoke))
   }

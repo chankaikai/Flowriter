@@ -1063,7 +1063,10 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
     use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
     let app = window.app_handle().clone();
     let label = window.label().to_string();
-    let count = app.webview_windows().len();
+    if !core::window::is_editor_label(&label) {
+        return; // 圖譜、收件匣等輔助視窗：直接關，不詢問
+    }
+    let count = app.webview_windows().keys().filter(|l| core::window::is_editor_label(l)).count();
     let guards = app.state::<Guards>();
     let step = guards.with(&label, |g| close_requested(g, count));
     match step {
@@ -1092,7 +1095,7 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
                     let guards = w.app_handle().state::<Guards>();
                     if save {
                         guards.with(w.label(), |g| answer_save(g, SaveAnswer::Save));
-                        let _ = w.emit("menu", "app.saveAllAndQuit");
+                        let _ = w.emit_to(w.label(), "menu", "app.saveAllAndQuit");
                         return;
                     }
                     let w2 = w.clone();
@@ -1148,7 +1151,7 @@ fn win_drag(window: tauri::Window) {
 fn win_fullscreen(window: tauri::Window) {
     let on = !window.is_fullscreen().unwrap_or(false);
     if window.set_fullscreen(on).is_ok() {
-        let _ = window.emit("win:fullscreen-state", on);
+        let _ = window.emit_to(window.label(), "win:fullscreen-state", on);
     }
 }
 
@@ -1228,16 +1231,360 @@ fn shell_reveal(app: tauri::AppHandle, path: String) {
     let _ = app.opener().reveal_item_in_dir(path);
 }
 
+// ---------- 多視窗、單一實例、檔案關聯、收件匣快捷鍵、本機圖片協定 ----------
+
+#[derive(serde::Serialize, Clone)]
+struct DocOut {
+    path: Option<String>,
+    name: String,
+    md: String,
+    saved: String,
+}
+
+impl From<core::window::InitialDoc> for DocOut {
+    fn from(d: core::window::InitialDoc) -> Self {
+        Self { path: d.path, name: d.name, md: d.md, saved: d.saved }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct DocIn {
+    path: Option<String>,
+    name: Option<String>,
+    md: Option<String>,
+    saved: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct PosIn {
+    x: f64,
+    y: f64,
+}
+
+struct Multi {
+    pending_doc: std::sync::Mutex<std::collections::HashMap<String, core::window::InitialDoc>>,
+    queued_ext: std::sync::Mutex<std::collections::HashMap<String, Vec<String>>>,
+    ready: std::sync::Mutex<std::collections::HashSet<String>>,
+    graph_owner: std::sync::Mutex<std::collections::HashMap<String, String>>,
+    paths: std::sync::Mutex<core::window::OpenPaths>,
+    counter: std::sync::atomic::AtomicU32,
+    inbox_accel: std::sync::Mutex<Option<String>>,
+}
+
+impl Multi {
+    fn new() -> Self {
+        Self {
+            pending_doc: Default::default(),
+            queued_ext: Default::default(),
+            ready: Default::default(),
+            graph_owner: Default::default(),
+            paths: std::sync::Mutex::new(core::window::OpenPaths::new(cfg!(windows))),
+            counter: std::sync::atomic::AtomicU32::new(2),
+            inbox_accel: Default::default(),
+        }
+    }
+    fn next_label(&self, prefix: &str) -> String {
+        format!("{prefix}{}", self.counter.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+    }
+    fn forget(&self, label: &str) {
+        self.pending_doc.lock().unwrap().remove(label);
+        self.queued_ext.lock().unwrap().remove(label);
+        self.ready.lock().unwrap().remove(label);
+        self.graph_owner.lock().unwrap().remove(label);
+        self.paths.lock().unwrap().forget(label);
+    }
+}
+
+/// 新的編輯視窗（與 tauri.conf.json 裡的主視窗相同外觀）。`at` 是螢幕上的邏輯座標
+fn new_editor_window(app: &tauri::AppHandle, initial: Option<core::window::InitialDoc>, at: Option<(f64, f64)>) -> Option<tauri::WebviewWindow> {
+    let multi = app.state::<Multi>();
+    let label = multi.next_label("w");
+    if let Some(d) = initial {
+        multi.pending_doc.lock().unwrap().insert(label.clone(), d);
+    }
+    let mut b = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("index.html".into()))
+        .title("Flowriter")
+        .inner_size(1180.0, 800.0)
+        .min_inner_size(720.0, 480.0)
+        .decorations(false)
+        .transparent(true);
+    if let Some((x, y)) = at {
+        b = b.position(x, y);
+    }
+    match b.build() {
+        Ok(w) => Some(w),
+        Err(_) => {
+            multi.forget(&label);
+            None
+        }
+    }
+}
+
+fn logical_pos(w: &tauri::WebviewWindow) -> Option<(f64, f64)> {
+    let s = w.scale_factor().ok()?;
+    let p = w.outer_position().ok()?.to_logical::<f64>(s);
+    Some((p.x, p.y))
+}
+
+fn doc_from(d: DocIn) -> Option<core::window::InitialDoc> {
+    core::window::sanitize_doc(d.path, d.name, d.md, d.saved)
+}
+
+#[tauri::command]
+fn win_new(app: tauri::AppHandle) {
+    new_editor_window(&app, None, None);
+}
+
+/// 分頁拖出成新視窗
+#[tauri::command]
+fn win_detach(app: tauri::AppHandle, window: tauri::WebviewWindow, doc: DocIn, pos: Option<PosIn>) -> bool {
+    let Some(init) = doc_from(doc) else { return false };
+    let at = core::window::detach_position(pos.map(|p| (p.x, p.y)), logical_pos(&window));
+    new_editor_window(&app, Some(init), at).is_some()
+}
+
+/// 分頁放在別的視窗的分頁列就併進去；放在空白處就開新視窗。回傳 "moved" | "detached" | "none"
+#[tauri::command(rename_all = "camelCase")]
+fn win_drop_tab(app: tauri::AppHandle, window: tauri::WebviewWindow, guards: tauri::State<Guards>, doc: DocIn, pos: Option<PosIn>, only_tab: bool) -> &'static str {
+    let Some(init) = doc_from(doc) else { return "none" };
+    let from = window.label().to_string();
+    if let Some(p) = pos.as_ref().filter(|p| p.x.is_finite() && p.y.is_finite()) {
+        let rects: Vec<core::window::WinRect> = app
+            .webview_windows()
+            .into_iter()
+            .filter(|(l, _)| core::window::is_editor_label(l))
+            .filter_map(|(l, w)| {
+                let s = w.scale_factor().ok()?;
+                let (pp, sz) = (w.outer_position().ok()?.to_logical::<f64>(s), w.outer_size().ok()?.to_logical::<f64>(s));
+                Some(core::window::WinRect { label: l, x: pp.x, y: pp.y, w: sz.width, h: sz.height, visible: w.is_visible().unwrap_or(false), minimized: w.is_minimized().unwrap_or(false) })
+            })
+            .collect();
+        if let Some(target) = core::window::find_drop_target(&rects, &from, p.x, p.y) {
+            let _ = app.emit_to(target.as_str(), "tab:adopt", DocOut::from(init));
+            if let Some(t) = app.get_webview_window(&target) {
+                let _ = t.show();
+                let _ = t.set_focus();
+            }
+            if only_tab {
+                // 內容已經交給對方，這個視窗直接關掉
+                guards.with(&from, |g| {
+                    g.dirty = false;
+                    g.force = true;
+                });
+                let w = window.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = w.close();
+                });
+            }
+            return "moved";
+        }
+    }
+    if only_tab {
+        return "none";
+    }
+    let at = core::window::detach_position(pos.map(|p| (p.x, p.y)), logical_pos(&window));
+    new_editor_window(&app, Some(init), at);
+    "detached"
+}
+
+#[tauri::command]
+fn app_initial_doc(window: tauri::WebviewWindow, multi: tauri::State<Multi>) -> Option<DocOut> {
+    multi.pending_doc.lock().unwrap().remove(window.label()).map(Into::into)
+}
+
+#[tauri::command]
+fn app_take_external(window: tauri::WebviewWindow, multi: tauri::State<Multi>) -> Vec<String> {
+    multi.ready.lock().unwrap().insert(window.label().to_string());
+    multi.queued_ext.lock().unwrap().remove(window.label()).unwrap_or_default()
+}
+
+#[tauri::command]
+fn app_launch_file() -> Option<String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    core::window::launch_files(&args, "").into_iter().next()
+}
+
+/// 外部（雙擊 .md、第二個實例）要開檔：交給目前的編輯視窗；前端還沒就緒就先排隊
+fn deliver_external(app: &tauri::AppHandle, file: String) {
+    let wins = app.webview_windows();
+    let target = wins
+        .iter()
+        .find(|(_, w)| w.is_focused().unwrap_or(false) && core::window::is_editor_label(w.label()))
+        .or_else(|| wins.iter().find(|(l, _)| l.as_str() == "main"))
+        .or_else(|| wins.iter().find(|(l, _)| core::window::is_editor_label(l)))
+        .map(|(_, w)| w.clone())
+        .or_else(|| new_editor_window(app, None, None));
+    let Some(w) = target else { return };
+    let _ = w.unminimize();
+    let _ = w.show();
+    let _ = w.set_focus();
+    let multi = app.state::<Multi>();
+    if multi.ready.lock().unwrap().contains(w.label()) {
+        let _ = app.emit_to(w.label(), "app:external", file);
+    } else {
+        multi.queued_ext.lock().unwrap().entry(w.label().to_string()).or_default().push(file);
+    }
+}
+
+#[tauri::command]
+fn doc_paths(window: tauri::WebviewWindow, multi: tauri::State<Multi>, list: Vec<String>) {
+    multi.paths.lock().unwrap().report(window.label(), &list);
+}
+
+/// 若別的視窗已開著這個檔案：把那個視窗拉到前面並回傳 true
+#[tauri::command]
+fn doc_focus_if_open(app: tauri::AppHandle, window: tauri::WebviewWindow, multi: tauri::State<Multi>, path: String) -> bool {
+    let hit = multi.paths.lock().unwrap().other_window_with(window.label(), &path, &|l| app.get_webview_window(l).is_some());
+    let Some(w) = hit.and_then(|l| app.get_webview_window(&l)) else { return false };
+    let _ = w.unminimize();
+    let _ = w.show();
+    let _ = w.set_focus();
+    true
+}
+
+/// 連結關係圖：獨立視窗（用系統外框）。節點點擊後轉給開啟它的視窗
+#[tauri::command]
+fn graph_window(app: tauri::AppHandle, window: tauri::WebviewWindow, multi: tauri::State<Multi>, folder: String, current: Option<String>) -> bool {
+    let label = multi.next_label("graph");
+    let hash = core::window::graph_hash(&folder, current.as_deref());
+    let script = format!("window.__FW_FRAME__='native';if(!location.hash)location.hash={};", core::json::quote(&format!("#{hash}")));
+    let built = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("index.html".into()))
+        .title("Flowiter 連結關係圖")
+        .inner_size(980.0, 700.0)
+        .min_inner_size(480.0, 360.0)
+        .initialization_script(script)
+        .build();
+    if built.is_err() {
+        return false;
+    }
+    multi.graph_owner.lock().unwrap().insert(label, window.label().to_string());
+    true
+}
+
+#[tauri::command]
+fn graph_open(app: tauri::AppHandle, window: tauri::WebviewWindow, multi: tauri::State<Multi>, payload: serde_json::Value) {
+    let owner = multi.graph_owner.lock().unwrap().get(window.label()).cloned().and_then(|l| app.get_webview_window(&l)).or_else(|| app.webview_windows().into_values().find(|w| w.label() != window.label() && core::window::is_editor_label(w.label())));
+    let Some(ow) = owner else { return };
+    let _ = ow.unminimize();
+    let _ = ow.set_focus();
+    let _ = app.emit_to(ow.label(), "graph:open", payload);
+}
+
+/// 收件匣浮動輸入窗：失去焦點就關閉
+fn show_capture(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("inbox") {
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    let built = tauri::WebviewWindowBuilder::new(app, "inbox", tauri::WebviewUrl::App("index.html".into()))
+        .title("Flowiter 收件匣")
+        .inner_size(460.0, 168.0)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(true)
+        .initialization_script("window.__FW_FRAME__='none';if(!location.hash)location.hash='#inbox';")
+        .build();
+    if let Ok(w) = built {
+        let w2 = w.clone();
+        w.on_window_event(move |e| {
+            if let tauri::WindowEvent::Focused(false) = e {
+                let _ = w2.close();
+            }
+        });
+    }
+}
+
+#[tauri::command]
+fn inbox_show(app: tauri::AppHandle) {
+    show_capture(&app);
+}
+
+#[tauri::command]
+fn inbox_close(app: tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("inbox") {
+        let _ = w.close();
+    }
+}
+
+/// 註冊（或解除）全域快捷鍵。依序嘗試，第一個被占用就退而用後面的
+#[tauri::command]
+fn inbox_setup(app: tauri::AppHandle, multi: tauri::State<Multi>, enabled: bool) -> serde_json::Value {
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+    let mut cur = multi.inbox_accel.lock().unwrap();
+    if let Some(old) = cur.take() {
+        let _ = app.global_shortcut().unregister(old.as_str());
+    }
+    if !enabled {
+        return serde_json::json!({ "ok": true, "accel": "" });
+    }
+    for a in core::window::INBOX_ACCELS {
+        let accel = a.replace("CommandOrControl", "CmdOrCtrl");
+        let ok = app
+            .global_shortcut()
+            .on_shortcut(accel.as_str(), |app, _s, ev| {
+                if ev.state() == ShortcutState::Pressed {
+                    show_capture(app);
+                }
+            })
+            .is_ok();
+        if ok {
+            *cur = Some(accel);
+            return serde_json::json!({ "ok": true, "accel": a });
+        }
+    }
+    serde_json::json!({ "ok": false, "accel": "" })
+}
+
+/// `inkwell://` 本機圖片協定：只放行圖片副檔名
+fn serve_local_image(req: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
+    let build = |code: u16, mime: &str, body: Vec<u8>| {
+        tauri::http::Response::builder().status(code).header("Content-Type", mime).header("Access-Control-Allow-Origin", "*").body(body).unwrap()
+    };
+    match core::window::local_image_request(req.uri().path()) {
+        Some((p, mime)) => match std::fs::read(&p) {
+            Ok(b) => build(200, mime, b),
+            Err(_) => build(404, "text/plain", Vec::new()),
+        },
+        None => build(403, "text/plain", b"Forbidden".to_vec()),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            // 已經開著時又被啟動（雙擊 .md、再點捷徑）：把檔案交給現有視窗，並把視窗拉到前面
+            let files = core::window::launch_files(&argv, &cwd);
+            if files.is_empty() {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.unminimize();
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
+            }
+            for f in files {
+                deliver_external(app, f);
+            }
+        }))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .register_uri_scheme_protocol("inkwell", |_ctx, req| serve_local_image(&req))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(Guards::default())
         .manage(Sticky::default())
+        .manage(Multi::new())
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                handle_close_requested(window, api);
+            match event {
+                tauri::WindowEvent::CloseRequested { api, .. } => handle_close_requested(window, api),
+                tauri::WindowEvent::Destroyed => {
+                    let app = window.app_handle();
+                    app.state::<Multi>().forget(window.label());
+                    app.state::<Guards>().0.lock().unwrap().remove(window.label());
+                }
+                _ => {}
             }
         })
         .setup(|app| {
@@ -1357,6 +1704,19 @@ pub fn run() {
             app_version,
             shell_external,
             shell_reveal,
+            win_new,
+            win_detach,
+            win_drop_tab,
+            app_initial_doc,
+            app_take_external,
+            app_launch_file,
+            doc_paths,
+            doc_focus_if_open,
+            graph_window,
+            graph_open,
+            inbox_show,
+            inbox_close,
+            inbox_setup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Flowriter");

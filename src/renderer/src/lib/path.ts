@@ -1,3 +1,4 @@
+import { isTauri } from './tauriApi'
 export function basename(p: string): string {
   const parts = p.split(/[\\/]/)
   return parts[parts.length - 1] || p
@@ -47,6 +48,8 @@ export function toDisplayUrl(docDir: string | null, src: string): string {
     if (!docDir) return src
     p = joinPath(docDir, p)
   }
+  // Tauri：Windows（WebView2）的自訂協定網址是 http://<scheme>.localhost，其他平台是 <scheme>://localhost
+  if (isTauri()) return (/Win/i.test(navigator.platform) ? 'http://inkwell.localhost/local/' : 'inkwell://localhost/local/') + encodeURIComponent(p)
   return 'inkwell://local/' + encodeURIComponent(p)
 }
 

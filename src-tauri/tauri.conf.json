@@ -28,6 +28,7 @@
     "active": true,
     "targets": ["nsis"],
     "icon": ["../build/icon.ico", "../build/icon.png"],
-    "resources": { "../resources/ambient/": "ambient/" }
+    "resources": { "../resources/ambient/": "ambient/" },
+    "fileAssociations": [{ "ext": ["md", "markdown", "mdown", "mkd"], "name": "Markdown", "role": "Editor" }]
   }
 }

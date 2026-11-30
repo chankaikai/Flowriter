@@ -27,11 +27,14 @@ const PENDING_DEFAULT = (name: string): unknown => {
 
 /** 訂閱後端用 `emit` 發來的事件（不依賴 @tauri-apps/api：直接呼叫事件外掛的內部指令）。回傳取消訂閱函式 */
 function listen<T>(event: string, cb: (payload: T) => void): () => void {
-  const ti = (window as unknown as { __TAURI_INTERNALS__: { invoke: Invoke; transformCallback: (f: (e: { payload: T }) => void) => number; unregisterCallback?: (id: number) => void } }).__TAURI_INTERNALS__
+  const ti = (window as unknown as { __TAURI_INTERNALS__: { invoke: Invoke; metadata?: { currentWindow?: { label?: string } }; transformCallback: (f: (e: { payload: T }) => void) => number; unregisterCallback?: (id: number) => void } }).__TAURI_INTERNALS__
+  // 後端用 emit_to(視窗 label) 定向發送，所以只訂閱「本視窗」的事件，避免多視窗時互相收到
+  const label = ti.metadata?.currentWindow?.label
+  const target = label ? { kind: 'WebviewWindow', label } : { kind: 'Any' }
   const handler = ti.transformCallback((e) => cb(e.payload))
   let eventId: number | null = null
   let cancelled = false
-  void ti.invoke<number>('plugin:event|listen', { event, target: { kind: 'Any' }, handler }).then((id) => {
+  void ti.invoke<number>('plugin:event|listen', { event, target, handler }).then((id) => {
     if (cancelled) void ti.invoke('plugin:event|unlisten', { event, eventId: id })
     else eventId = id
   })
@@ -95,12 +98,26 @@ export function createTauriApi(): InkwellApi {
     ambientRead: (kind) => invoke<ArrayBuffer>('ambient_read', { kind }).then((b) => new Uint8Array(b), () => null),
     ambientImport: (kind) => invoke('ambient_import', { kind }),
     ambientRemove: (kind) => invoke('ambient_remove', { kind }),
-    inboxSetup: async () => ({ ok: false, accel: '' }), // 全域快捷鍵待「多視窗」步驟
-    inboxShow: async () => {},
+    inboxSetup: (enabled) => invoke('inbox_setup', { enabled }),
+    inboxShow: () => invoke('inbox_show'),
     inboxPath: () => invoke('inbox_path'),
     inboxAppend: (text) => invoke('inbox_append', { text }),
-    inboxClose: () => {},
+    inboxClose: () => void invoke('inbox_close'),
     graphBuild: (folder) => invoke('graph_build', { folder }),
+    // 多視窗
+    newWindow: () => void invoke('win_new'),
+    detachTab: (doc, pos) => invoke('win_detach', { doc, pos: pos ?? null }),
+    dropTab: (doc, pos, onlyTab) => invoke('win_drop_tab', { doc, pos: pos ?? null, onlyTab }),
+    onTabAdopt: (cb) => listen('tab:adopt', cb),
+    getInitialDoc: () => invoke('app_initial_doc'),
+    takeExternalOpen: () => invoke('app_take_external'),
+    onExternalOpen: (cb) => listen<string>('app:external', cb),
+    getLaunchFile: () => invoke('app_launch_file'),
+    reportPaths: (list) => void invoke('doc_paths', { list }),
+    focusIfOpen: (path) => invoke('doc_focus_if_open', { path }),
+    graphWindow: (folder, current) => invoke('graph_window', { folder, current }),
+    graphOpen: (payload) => void invoke('graph_open', { payload }),
+    onGraphOpen: (cb) => listen('graph:open', cb),
     // 視窗與系統
     appVersion: () => invoke('app_version'),
     confirm: (o) => invoke('dialog_confirm', { message: o.message, detail: o.detail ?? null, ok: o.ok ?? null, cancel: o.cancel ?? null }),
