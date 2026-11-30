@@ -1,6 +1,7 @@
 //! Tauri 外殼。每個 command 對應 Electron 的一條 IPC（名稱把 `:` 換成 `_`，例如 `file:read` → `file_read`），
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
+mod export_render;
 use flowriter_core as core;
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager};
@@ -2080,6 +2081,10 @@ pub fn run() {
             window_set_material,
             chrome_set,
             export_save,
+            export_render::export_pdf,
+            export_render::export_print,
+            export_render::export_image,
+            export_render::export_cards,
             cache_size,
             cache_clear,
         ])
