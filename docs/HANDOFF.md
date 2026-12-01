@@ -1,0 +1,103 @@
+# Flowriter 交接文件與功能使用說明
+
+> **維護規則（每個版本都要遵守）**：每當新增功能、改變行為、或發佈新版本，必須同步更新本文件——
+> ① 在「功能使用說明」補上用法；② 在「更新紀錄」加一行；③ 把還沒在真機驗證的項目記在「已知未驗證」。
+> README 是給一般使用者的手冊；本文件是給接手開發者與想快速查「這個功能怎麼用」的人。
+
+目前版本：0.6.0（Rust／Tauri 2）　最後更新：2026-12-01
+
+---
+
+## 一、專案現況
+
+- **架構**：Tauri 2 外殼（`src-tauri/`，Rust）＋ 純邏輯核心（`crates/flowriter-core/`，只用標準庫，可離線 `cargo test`）＋ React 19 前端（`src/renderer/`，Milkdown／CodeMirror）。前端透過 `src/renderer/src/lib/tauriApi.ts` 提供與舊 Electron 版相同形狀的 `window.api`，未遷移的方法回傳安全預設值。
+- **分支**：`main` 就是 Rust 版（原 `rust` 分支已併入；Electron 版保留在 git 歷史，最後一個 Electron 提交是 `77b74a8`）。只往 `main` 推送；發佈（tag、Release、安裝檔）由專案擁有者自己處理。
+- **提交規範**：訊息結尾附 `Co-Authored-By` 與 `Claude-Session` 兩行（見現有提交）。
+- **安裝包**：Tauri NSIS 安裝檔約 32.8 MB（Electron 版約 140 MB）。注意 `npm run dist` 仍是 **Electron** 打包；Tauri 用 `npm run tauri build`。
+- **本機沒有 Rust 環境時**：編譯只能靠 CI（`.github/workflows/tauri.yml`，Windows 上實際 `tauri build`，並在日誌印出安裝檔大小）。
+
+## 二、建置與測試
+
+| 目的 | 指令 |
+| --- | --- |
+| 開發（Tauri） | `npm install` → `npm run tauri dev` |
+| 打包（Tauri，NSIS） | `npm run tauri build` |
+| 只建前端 | `npm run build:web`（輸出 `out/renderer`） |
+| 核心單元測試 | `cargo test --manifest-path crates/flowriter-core/Cargo.toml --offline` |
+| 外殼單元測試 | `cargo test --manifest-path src-tauri/Cargo.toml --lib`（如 `native_run`、`sheet_io`、`sql_query`） |
+| 前端單元／e2e | `npm test`、`tests/e2e`（Playwright） |
+
+發行版編譯設定（`src-tauri/Cargo.toml` 的 `[profile.release]`）：`opt-level="s"`、LTO、`codegen-units=1`、`panic="abort"`、`strip`。
+
+## 三、功能使用說明
+
+### 1. 可編輯試算表（Univer）
+- 在文件裡新增一個語言為 `univer` 的代碼塊，下面會出現可編輯的試算表；內容（JSON）存在代碼塊裡，儲存的 `.md` 就帶著資料。
+- 工具列：**匯入 xlsx / csv**（替換這張表）、**匯出 xlsx / csv**（依儲存對話框的副檔名）、**資料來源**（見第 5 點）。
+- 限制：匯入只帶值，不含樣式／合併儲存格／公式；csv 匯出只輸出第一張工作表。
+- 實作：`editor/extras.ts`（univerPlugin）、`lib/univerSheet.ts`、`src-tauri/src/sheet_io.rs`（calamine 讀、rust_xlsxwriter 寫）。
+
+### 2. Markdown 表格 → 表格編輯器
+- 每張 Markdown 表格上方有「表格編輯器」按鈕：以全螢幕 Univer 編輯（支援公式、排序），按「完成」寫回成**純 Markdown 表格**（只存值）。Esc／取消不改動。
+- 表頭對齊會保留；合併儲存格與樣式不會。
+
+### 3. 活文件：代碼塊讀寫表格（JS／Python）
+- 代碼裡寫 `// @data 名稱`（Python 用 `# @data 名稱`）：執行時注入 `DATA`（二維陣列）與 `TABLE`（以表頭為鍵的物件陣列）；多個 `@data` 依序為 `DATA`、`DATA2`…（`TABLE2`…）。
+- 代碼裡寫 `// @out 名稱`：執行成功後，把輸出裡**最後一行**能解析成「二維陣列／物件陣列」的 JSON 寫回那張表。
+- 名稱 = `univer` 第一張工作表名，或表格上方最近的標題文字；`#2` = 文件中第 2 張表。C／Rust／Go 等原生語言暫不支援。
+- 實作：`editor/docTables.ts`、`editor/runUi.ts`。
+
+### 4. SQL 查詢表格
+- ` ```sql ` 代碼塊可直接執行：文件裡每張表以 `t1`、`t2`…（依出現順序）及標題／工作表名為表名（含中文時用雙引號）。表頭第一列全是不重複文字時當欄名，否則欄名為 `c1`、`c2`…
+- 唯讀：只允許 `SELECT`／`WITH`；5 秒逾時；結果最多 5000 列。結尾加 `-- @out 名稱` 可把結果寫回表。
+- 實作：`src-tauri/src/sql_query.rs`（rusqlite，內建 SQLite，記憶體資料庫）。
+
+### 5. 外部資料來源
+- `univer` 塊工具列「資料來源」：填本機路徑（csv／json／xlsx）或 http(s) 網址（csv／json，≤5 MB），確定後以抓到的資料取代表格；之後按「重新整理」重抓。來源記在區塊 JSON 的 `_source` 欄位。
+- JSON 可為二維陣列、物件陣列（鍵名成表頭），或「外層物件裡含一個陣列」。
+- 限制：只能手動重新整理；不支援帶請求標頭／驗證的網址。實作：`sheet_io.rs`（`sheet_fetch`）。
+
+### 6. 正文綁定單元格
+- 正文寫 `{{表名!B3}}`，編輯器裡其後會即時顯示「＝值」，原文不變；區間函式：`{{sum(銷售!B2:B9)}}`（sum／avg／min／max／count）。表名可用 `t1`、`#1`、上方標題或工作表名。
+- 匯出（HTML／PDF／長圖／Word）前會先換成數值；找不到表時保留原樣（編輯器顯示「⚠ 找不到」）。代碼塊裡的 `{{…}}` 不處理。實作：`lib/bindings.ts`。
+
+### 7. 圖表
+- ` ```chart ` 代碼塊：`type: bar|line|pie`、`data: 表名!A1:C6`（首列＝系列名、首欄＝類別）、`title:` 可省略。編輯器內即時繪圖，純 SVG，不依賴圖表庫。
+- Markdown 表格上方的「插入圖表」按鈕會在表格下方插入已填好範圍的圖表塊。
+- 匯出：HTML／PDF／長圖會內嵌 SVG；**Word 尚未支援**。實作：`lib/chart.ts`。
+
+### 8. 文件體檢
+- 命令面板（`Ctrl/⌘+Shift+P`）搜尋「文件體檢」。
+- ① 數字一致性：正文數字與表格值差 ≤10% 卻不相等時列出（略過年份與個位整數；百分比會換算）；點一條跳到位置。
+- ② 重跑檢查：重跑所有 JS／SQL 代碼塊並對照上次輸出（存在 localStorage，鍵為「語言＋程式碼」）；第一次只記基準。Python／原生語言需手動執行，體檢略過。實作：`editor/audit.ts`。
+
+### 9. 代碼塊執行與可下載工具鏈
+- JS／Python 在沙盒 Worker 內執行；C、C++、Rust、Go、Java、Ruby、PHP、Perl、Lua 由 Rust 端 `native_run` 在暫存資料夾執行（5 秒逾時、輸出上限、黑名單規則 fail-closed）。
+- 「設定 → 程式碼執行」可選「使用本機已安裝的編譯器」或「下載便攜工具鏈」（GitHub Release `toolchains`，共 8 個工具，逐檔 SHA-256 校驗，裝在應用資料夾 `toolchains/<id>/`），也可手動把整合包解壓到該資料夾。打包流程見 `scripts/toolchains/build.ps1` 與 `.github/workflows/toolchains.yml`。
+
+### 10. 源碼＋預覽可雙向編輯
+- 源碼模式下開「源碼＋預覽」，兩邊都能編輯，以「最後獲得焦點的一側」為準同步（`components/LivePreview.tsx`、`SourceSplit.tsx`）。
+
+### 11. 匯出與剪貼簿
+- PDF／列印／長圖／卡片：Windows 用 WebView2 的 DevTools Protocol 渲染（`src-tauri/src/export_render.rs`）。剪貼簿與區域截圖：`src-tauri/src/lib.rs`（clip_*）。macOS／Linux 的匯出渲染尚未實作。
+
+## 四、已知未驗證／未完成
+
+> 沙盒無法在真機執行，以下都「CI 能編譯」但**尚未在 Windows 實機驗證**。
+
+- 歡迎畫面按鈕點擊（使用者回報點任何按鈕無反應，原因待查）、視窗外框、拖放、剪貼簿、各種匯出、原生語言執行、工具鏈下載、`LivePreview` 同步。
+- 本文件第三節第 1～8 點的新功能（Univer 相關）全部尚未實機驗證；Univer 套件版本（`@univerjs/presets >=0.24.0`、`@univerjs/preset-sheets-core ^0.24.0`）是否與 CI 相容要看 CI 結果。
+- 腳註：渲染模式切到源碼再切回後腳註變成純文字的根因未找到（待使用者提供截圖與步驟）；公式隱藏邏輯、Callout 文案需求待使用者重述。
+- 舊的 Electron `CI` 工作流在 `main` 上持續失敗（與 Rust 版無關），待刪除或改成 Tauri 檢查。
+- `flowriter.exe` 約 37.6 MB，比預期大，待分析前端打包內容並把可拆項目改成按需載入。
+
+## 五、路線圖（依序進行）
+
+已完成：xlsx／csv 匯入匯出 → Markdown 表格雙向編輯 → 活文件（@data／@out）→ SQL → 外部資料來源 → 文件體檢 → 正文綁定 → 圖表。
+待做：題註與交叉引用自動編號 → 響應式依賴圖 → 數字溯源 → 數據轉音樂 → 書寫回放 → 文件打包成程式 → 活的匯出（WASM）→ 可信執行（簽章／沙盒證明）→ 不靠雲的 P2P 協作 → 自然語言查詢本機文件 → 前端體積優化 → Word 匯出支援圖表。
+
+## 六、更新紀錄
+
+| 日期 | 版本 | 變更 |
+| --- | --- | --- |
+| 2026-12-01 | 0.6.0 | 以 Rust／Tauri 為主線（`main`）；發行版體積最佳化（NSIS 32.8 MB）；Univer 試算表、xlsx／csv 匯入匯出、表格編輯器、@data／@out、SQL、資料來源、正文綁定、圖表、文件體檢；新增本交接文件 |

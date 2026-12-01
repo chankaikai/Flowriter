@@ -3,7 +3,7 @@
 所見即所得的 Markdown 桌面編輯器（Electron + React + Milkdown / ProseMirror），玻璃質感介面，檔案永遠是標準 Markdown。
 前身為 Inkwell；為了讓你的設定與歷史版本不會消失，程式沿用舊的使用者資料夾，內部的 `inkwell://` 圖片協議與資料鍵名也沒有更動。
 
-> 目前版本：0.4.x。回饋信箱：kaikai122148@163.com（「說明 → 關於」可一鍵寫信）。
+> 目前版本：0.6.0（Rust／Tauri）。開發者交接與各功能用法見 [docs/HANDOFF.md](docs/HANDOFF.md)。回饋信箱：kaikai122148@163.com（「說明 → 關於」可一鍵寫信）。
 
 ---
 

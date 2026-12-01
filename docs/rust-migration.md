@@ -65,7 +65,7 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | pathForFile（拖放檔案取路徑） | 🟡 WebView2 拿不到路徑：關掉 Tauri 原生拖放攔截（否則網頁內的拖放、拖入圖片都失效），拖入的 .md 改成以內容開成未命名文件；之後若要保留原路徑可走 WebView2 AdditionalObjects |
 
 
-## Univer 活文件（rust 分支）
+## Univer 活文件（詳細用法見 HANDOFF.md）
 
 - ` ```univer ` 代碼塊 → 可編輯試算表（JSON 存在塊內）；工具列可匯入／匯出 xlsx、csv（Rust：calamine / rust_xlsxwriter）。
 - Markdown 表格上方「表格編輯器」：Univer 對話框編輯，寫回純 Markdown 表格。
