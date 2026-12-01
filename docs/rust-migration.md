@@ -74,3 +74,4 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
   - `// @out 名稱`：執行成功後，把輸出中最後一行 JSON 陣列（二維陣列或物件陣列）寫回該表。
   - 名稱 = univer 第一張工作表名，或表格上方最近的標題文字；`#n` = 文件中第 n 張表。
 - ` ```sql ` 代碼塊可執行：文件內每張表（univer 塊與 Markdown 表格）以 `t1`、`t2`…（依出現順序）及標題／工作表名為表名，在 Rust 端記憶體 SQLite（rusqlite bundled）唯讀查詢；只允許 SELECT／WITH，5 秒逾時、5000 列上限；可用 `-- @out 名稱` 把結果寫回表。
+- `univer` 塊工具列「資料來源」：連結本機 csv／json／xlsx 或 http(s) 網址（csv／json，≤5 MB，Rust `sheet_fetch`）；來源記在區塊 JSON 的 `_source`，「重新整理」重新抓取並覆蓋表內容。

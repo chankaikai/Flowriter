@@ -22,6 +22,7 @@ import { renderMermaid } from '@/lib/mermaid'
 import { mountUniver, type UniverHandle } from '@/lib/univerSheet'
 import { gridToUniver, univerToGrid, type Grid } from '@/lib/sheetGrid'
 import { editGridDialog } from '@/lib/univerDialog'
+import { sourceBox } from '@/lib/inputBox'
 import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
@@ -1298,7 +1299,23 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
   el.className = 'univer-sheet'
   el.contentEditable = 'false'
   let handle: UniverHandle | undefined
-  const writeBlock = (next: string) => {
+  // 資料來源記在 JSON 的 _source 欄位（Univer 存檔時會丟掉未知欄位，所以每次寫回都補上）
+  let source = ''
+  try {
+    source = String(JSON.parse(json)?._source ?? '')
+  } catch {
+    /* 內容不是 JSON */
+  }
+  const withSource = (j: string) => {
+    if (!source) return j
+    try {
+      return JSON.stringify({ ...JSON.parse(j), _source: source })
+    } catch {
+      return j
+    }
+  }
+  const writeBlock = (raw: string) => {
+    const next = withSource(raw)
     const end = getPos()
     if (end === undefined) return false
     const nb = view.state.doc.resolve(end).nodeBefore
@@ -1320,15 +1337,40 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
     })
     bar.appendChild(b)
   }
-  btn('匯入 xlsx / csv', async () => {
-    const g = await window.api.sheetImport?.()
-    if (!g) return
+  const replaceGrid = (g: Grid) => {
     handle?.dispose()
     univerEls.delete(n)
     univerEpoch.set(n, (univerEpoch.get(n) ?? 0) + 1)
     writeBlock(JSON.stringify(gridToUniver(g)))
     view.dispatch(view.state.tr.setMeta(univerKey, 'refresh').setMeta('addToHistory', false))
+  }
+  btn('匯入 xlsx / csv', async () => {
+    const g = await window.api.sheetImport?.()
+    if (g) replaceGrid(g)
   })
+  btn('資料來源', async () => {
+    const v = await sourceBox(source, () => window.api.sheetPickPath?.() ?? Promise.resolve(null))
+    if (v === null) return
+    source = v
+    if (!source) {
+      const snap = handle?.save()
+      if (snap) writeBlock(JSON.stringify(snap))
+      return
+    }
+    const g = await window.api.sheetFetch?.(source)
+    if (g) replaceGrid(g)
+  })
+  if (source) {
+    btn('重新整理', async () => {
+      const g = await window.api.sheetFetch?.(source)
+      if (g) replaceGrid(g)
+    })
+    const tag = document.createElement('span')
+    tag.className = 'univer-src'
+    tag.textContent = '⟳ ' + source
+    tag.title = source
+    bar.appendChild(tag)
+  }
   btn('匯出 xlsx / csv', async () => {
     const snap = handle?.save()
     if (snap) await window.api.sheetExport?.('table.xlsx', univerToGrid(snap))

@@ -178,6 +178,93 @@ pub async fn sheet_export(app: tauri::AppHandle, suggested: String, grid: Grid) 
     Ok(Some(s))
 }
 
+fn cellv(v: &Value) -> Value {
+    match v {
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => v.clone(),
+        other => Value::String(other.to_string()),
+    }
+}
+
+/// JSON → 網格：二維陣列、物件陣列（第一列為鍵名），或 `{ "任意鍵": [ … ] }` 取第一個陣列欄位。
+pub fn json_to_grid(v: &Value) -> Option<Vec<Vec<Value>>> {
+    match v {
+        Value::Array(a) if a.iter().all(|x| x.is_array()) => {
+            Some(a.iter().map(|r| r.as_array().unwrap().iter().map(cellv).collect()).collect())
+        }
+        Value::Array(a) if !a.is_empty() && a.iter().all(|x| x.is_object()) => {
+            let mut keys: Vec<String> = Vec::new();
+            for o in a {
+                for k in o.as_object().unwrap().keys() {
+                    if !keys.contains(k) {
+                        keys.push(k.clone());
+                    }
+                }
+            }
+            let mut rows = vec![keys.iter().map(|k| Value::String(k.clone())).collect::<Vec<_>>()];
+            for o in a {
+                rows.push(keys.iter().map(|k| o.get(k).map(cellv).unwrap_or(Value::Null)).collect());
+            }
+            Some(rows)
+        }
+        Value::Object(m) => m.values().find(|x| x.is_array()).and_then(json_to_grid),
+        _ => None,
+    }
+}
+
+fn text_to_grid(name: &str, text: &str, hint: &str) -> Result<Grid, String> {
+    let h = hint.to_lowercase();
+    let t = text.trim_start();
+    let rows = if h.contains("json") || t.starts_with('[') || t.starts_with('{') {
+        let v: Value = serde_json::from_str(text).map_err(|e| format!("JSON 解析失敗：{e}"))?;
+        json_to_grid(&v).ok_or("JSON 需為二維陣列或物件陣列")?
+    } else {
+        parse_csv(text)
+    };
+    Ok(Grid { sheets: vec![SheetGrid { name: name.into(), rows }] })
+}
+
+/// 讀取資料來源：本機檔案路徑（csv / json / xlsx…）或 http(s) 網址（csv / json）。
+#[tauri::command]
+pub async fn sheet_fetch(source: String) -> Result<Grid, String> {
+    let s = source.trim().to_string();
+    if s.starts_with("http://") || s.starts_with("https://") {
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().map_err(|e| e.to_string())?;
+        let resp = client.get(&s).send().await.map_err(|e| e.to_string())?;
+        if !resp.status().is_success() {
+            return Err(format!("HTTP {}", resp.status()));
+        }
+        if resp.content_length().unwrap_or(0) > 5_000_000 {
+            return Err("檔案超過 5 MB".into());
+        }
+        let ctype = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+        let bytes = resp.bytes().await.map_err(|e| e.to_string())?;
+        if bytes.len() > 5_000_000 {
+            return Err("檔案超過 5 MB".into());
+        }
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        let name = s.rsplit('/').next().unwrap_or("Sheet1").split('?').next().unwrap_or("Sheet1");
+        return text_to_grid(if name.is_empty() { "Sheet1" } else { name }, &text, &format!("{ctype} {s}"));
+    }
+    let path = std::path::Path::new(&s);
+    let lower = s.to_lowercase();
+    if lower.ends_with(".json") {
+        let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        return text_to_grid("Sheet1", &text, "json");
+    }
+    if lower.ends_with(".csv") || lower.ends_with(".txt") {
+        let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        return text_to_grid("Sheet1", &text, "csv");
+    }
+    read_xlsx(&s)
+}
+
+/// 只選檔、回傳路徑（給「資料來源」對話框用）。
+#[tauri::command]
+pub async fn sheet_pick_path(app: tauri::AppHandle) -> Option<String> {
+    let p = app.dialog().file().add_filter("資料檔", &["csv", "json", "xlsx", "xls", "ods", "txt"]).blocking_pick_file()?.into_path().ok()?;
+    Some(p.to_string_lossy().into_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,6 +275,15 @@ mod tests {
         assert_eq!(r[0][1], Value::String("b,\"c\"".into()));
         assert_eq!(r[1][0], serde_json::json!(1.0));
         assert_eq!(r.len(), 2);
+    }
+
+    #[test]
+    fn json_shapes() {
+        let a = serde_json::json!([{"a":1,"b":"x"},{"a":2}]);
+        let g = json_to_grid(&a).unwrap();
+        assert_eq!(g[0], vec![serde_json::json!("a"), serde_json::json!("b")]);
+        assert_eq!(g[2][1], Value::Null);
+        assert!(json_to_grid(&serde_json::json!({"data":[[1,2]]})).is_some());
     }
 
     #[test]

@@ -414,3 +414,4 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .univer-dialog-body { flex: 1; position: relative; min-height: 0 }
 .tbl-edit-btn { display: inline-block; font-size: 12px; padding: 1px 10px; margin: 0 0 4px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer; opacity: .55 }
 .tbl-edit-btn:hover { opacity: 1 }
+.univer-src { margin-left: auto; font-size: 12px; opacity: .6; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: center }

@@ -2064,6 +2064,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             sql_query::sql_query,
+            sheet_io::sheet_fetch,
+            sheet_io::sheet_pick_path,
             sheet_io::sheet_import,
             sheet_io::sheet_export,
             file_open,
