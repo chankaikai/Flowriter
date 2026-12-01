@@ -20,7 +20,8 @@ import { inlineExtTransform, extKind, EMOJI } from '@/lib/inlineExt'
 import remarkFrontmatter from 'remark-frontmatter'
 import { renderMermaid } from '@/lib/mermaid'
 import { mountUniver, type UniverHandle } from '@/lib/univerSheet'
-import { gridToUniver, univerToGrid } from '@/lib/sheetGrid'
+import { gridToUniver, univerToGrid, type Grid } from '@/lib/sheetGrid'
+import { editGridDialog } from '@/lib/univerDialog'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
@@ -1378,6 +1379,91 @@ export const univerPlugin = $prose(
     })
 )
 
+/* ------------------------------ Markdown 表格 → 試算表編輯器 ------------------------------ */
+// 表格上方的「表格編輯器」按鈕：以 Univer 對話框編輯，完成後寫回成純 Markdown 表格（只存值，檔案仍是普通 .md）。
+
+const tblKey = new PluginKey('inkwell-table-editor')
+
+function tableToGrid(node: import('@milkdown/kit/prose/model').Node): Grid {
+  const rows: (string | number | null)[][] = []
+  node.forEach((row) => {
+    const cells: (string | number | null)[] = []
+    row.forEach((c) => {
+      const t = c.textContent
+      const n = t.trim() !== '' && /^-?\d+(\.\d+)?$/.test(t.trim()) && !/^0\d/.test(t.trim()) ? Number(t) : t === '' ? null : t
+      cells.push(n)
+    })
+    rows.push(cells)
+  })
+  return { sheets: [{ name: 'Sheet1', rows }] }
+}
+
+function gridToTable(
+  schema: import('@milkdown/kit/prose/model').Schema,
+  grid: Grid,
+  old: import('@milkdown/kit/prose/model').Node
+): import('@milkdown/kit/prose/model').Node | null {
+  const N = schema.nodes
+  const rows = grid.sheets[0]?.rows ?? []
+  const cols = Math.max(1, ...rows.map((r) => r.length))
+  if (!rows.length || !N.table || !N.table_row || !N.table_cell) return null
+  const cell = (type: import('@milkdown/kit/prose/model').NodeType, v: unknown, align: unknown) => {
+    const text = v === null || v === undefined ? '' : String(v).replace(/\n/g, ' ')
+    const para = N.paragraph.create(null, text ? schema.text(text) : undefined)
+    return type.create(align ? { alignment: align } : null, para)
+  }
+  const aligns: unknown[] = []
+  old.firstChild?.forEach((c) => aligns.push(c.attrs?.alignment ?? null))
+  const mk = (r: (string | number | boolean | null)[], head: boolean) => {
+    const type = head && N.table_header ? N.table_header : N.table_cell
+    const rowType = head && N.table_header_row ? N.table_header_row : N.table_row
+    return rowType.create(null, Array.from({ length: cols }, (_, i) => cell(type, r[i], aligns[i])))
+  }
+  return N.table.create(null, rows.map((r, i) => mk(r, i === 0)))
+}
+
+function tableBtn(view: EditorView, getPos: () => number | undefined): HTMLElement {
+  const b = document.createElement('button')
+  b.className = 'tbl-edit-btn'
+  b.contentEditable = 'false'
+  b.textContent = tr('表格編輯器')
+  b.title = tr('用試算表編輯這張表（支援公式，完成後寫回 Markdown 表格）')
+  b.addEventListener('mousedown', (e) => e.preventDefault())
+  b.addEventListener('click', async (e) => {
+    e.stopPropagation()
+    const pos = getPos()
+    if (pos === undefined) return
+    const node = view.state.doc.nodeAt(pos)
+    if (!node || node.type.name !== 'table') return
+    const out = await editGridDialog(tableToGrid(node))
+    if (!out) return
+    const next = gridToTable(view.state.schema, out, node)
+    const cur = view.state.doc.nodeAt(pos)
+    if (!next || !cur || cur.type.name !== 'table') return
+    view.dispatch(view.state.tr.replaceWith(pos, pos + cur.nodeSize, next))
+  })
+  return b
+}
+
+export const tableEditorPlugin = $prose(
+  () =>
+    new Plugin({
+      key: tblKey,
+      props: {
+        decorations(st) {
+          const decos: Decoration[] = []
+          let n = 0
+          st.doc.descendants((node, pos) => {
+            if (node.type.name !== 'table') return
+            decos.push(Decoration.widget(pos, (view, getPos) => tableBtn(view, getPos as () => number | undefined), { side: -1, key: `tbl-edit-${n++}`, ignoreSelection: true }))
+            return false
+          })
+          return DecorationSet.create(st.doc, decos)
+        }
+      }
+    })
+)
+
 /* ------------------------------ 選取時顯示層級 ------------------------------ */
 // 選取文字時，在該段落最前面（左側邊界）顯示它的層級：H1…H6、正文、列表、引用、代碼。只是裝飾，不進入文件。
 
@@ -1625,6 +1711,7 @@ export const extraPlugins = [
   calloutPlugin,
   mermaidPlugin,
   univerPlugin,
+  tableEditorPlugin,
   lockPlugin,
   levelPlugin,
   flashPlugin,

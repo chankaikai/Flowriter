@@ -404,3 +404,13 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .univer-host { height: 380px; position: relative }
 .univer-bar { display: flex; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--border, #8884) }
 .univer-bar button { font-size: 12px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer }
+
+/* 表格編輯器對話框 / 表格上的入口按鈕 */
+.univer-dialog-mask { position: fixed; inset: 0; z-index: 9999; background: #0008; display: flex; align-items: center; justify-content: center }
+.univer-dialog { width: min(1100px, 94vw); height: min(720px, 90vh); background: var(--bg, #fff); color: var(--fg, #222); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px #0006 }
+.univer-dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--border, #8884) }
+.univer-dialog-head button { margin-left: 8px; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer }
+.univer-dialog-head button.primary { background: var(--accent, #2f6fed); color: #fff; border-color: transparent }
+.univer-dialog-body { flex: 1; position: relative; min-height: 0 }
+.tbl-edit-btn { display: inline-block; font-size: 12px; padding: 1px 10px; margin: 0 0 4px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer; opacity: .55 }
+.tbl-edit-btn:hover { opacity: 1 }
