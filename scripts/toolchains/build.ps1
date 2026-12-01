@@ -228,9 +228,12 @@ int main(int argc, char **argv) {
   size_t cap = 1 << 20; char *cmd = malloc(cap); size_t n = 0;
   n += snprintf(cmd, cap, "\"%s\\..\\zig\\zig.exe\" cc -target x86_64-windows-gnu", self);
   for (int i = 1; i < argc; i++) {
-    if (!strcmp(argv[i], "-lgcc_eh") || !strcmp(argv[i], "-lgcc_s") || !strcmp(argv[i], "-lgcc")) continue;
-    if (n + 4 * strlen(argv[i]) + 8 >= cap) return 99;
-    addq(cmd, &n, argv[i]);
+    const char *a = argv[i];
+    /* zig 自己提供 C 執行環境與 libgcc 的功能，這些函式庫它找不到，直接略過 */
+    if (!strcmp(a, "-lgcc_eh") || !strcmp(a, "-lgcc_s") || !strcmp(a, "-lgcc") || !strcmp(a, "-lmsvcrt") || !strcmp(a, "-lpthread") || !strcmp(a, "-l:libpthread.a")) continue;
+    if (!strcmp(a, "-lsynchronization")) a = "-lapi-ms-win-core-synch-l1-2-0";
+    if (n + 4 * strlen(a) + 8 >= cap) return 99;
+    addq(cmd, &n, a);
   }
   cmd[n] = 0;
   STARTUPINFOA si = { sizeof si }; PROCESS_INFORMATION pi;
@@ -246,9 +249,9 @@ int main(int argc, char **argv) {
   # 冒煙測試要在打包「之前」就先過一次（失敗就不用壓縮了）
   # 診斷：試幾組參數，把每組的輸出都印出來（失敗時看得到真正的連結錯誤）
   $variants = @(
-    @('linker-only', @('-C', "linker=$linker")),
     @('no-self-contained', @('-C', "linker=$linker", '-C', 'link-self-contained=no')),
-    @('crt-static', @('-C', "linker=$linker", '-C', 'target-feature=+crt-static'))
+    @('linker-only', @('-C', "linker=$linker")),
+    @('crt-static', @('-C', "linker=$linker", '-C', 'link-self-contained=no', '-C', 'target-feature=+crt-static'))
   )
   $ok = $null
   foreach ($v in $variants) {
