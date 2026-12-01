@@ -58,7 +58,7 @@ import { loadRecent, loadSession, pushRecent, saveSession } from '@/lib/session'
 import { buildCommands, type Actions, type ExportKind, type PanelName } from '@/lib/commands'
 import { formatKeys, matchKey } from '@/lib/keys'
 import { LARGE_DOC, computeStats, parseOutline, type DocStats, type OutlineItem } from '@/lib/markdown'
-import { basename, dirname, stripExt, toAbsolutePath, toDisplayUrl } from '@/lib/path'
+import { basename, dirname, samePath, stripExt, toAbsolutePath, toDisplayUrl } from '@/lib/path'
 import { THEMES, isDarkTheme } from '@/lib/themes'
 import { useApplySettings, useSettings, type SidebarTab, type ThemeName } from '@/lib/settings'
 import { confirmBox } from '@/lib/confirm'
@@ -538,13 +538,19 @@ export default function App() {
       const mtime = path ? ((await window.api.statFile(path)) ?? 0) : 0
       if (path) setRecent(pushRecent(path))
       if (path) {
-        const ex = tabsRef.current.find((t) => t.path === path)
+        const ex = tabsRef.current.find((t) => samePath(t.path, path))
         if (ex) {
           if (ex.id !== activeIdRef.current) activate(ex)
           return
         }
         if (await window.api.focusIfOpen(path)) {
           showToast(tr('這個檔案已在另一個視窗開啟，已切換過去'))
+          return
+        }
+        // 上面有 await：期間若同一檔案被另一次呼叫開成分頁了（連點、兩個入口同時觸發），就切過去，不再重複開
+        const again = tabsRef.current.find((t) => samePath(t.path, path))
+        if (again) {
+          if (again.id !== activeIdRef.current) activate(again)
           return
         }
       }
@@ -631,7 +637,7 @@ export default function App() {
       await flushActive()
       snapshotActive()
       if (d.path) {
-        const ex = tabsRef.current.find((x) => x.path === d.path)
+        const ex = tabsRef.current.find((x) => samePath(x.path, d.path))
         if (ex) {
           if (d.md !== d.saved) Object.assign(ex, { md: d.md, saved: d.saved })
           activate(ex)
@@ -688,7 +694,7 @@ export default function App() {
   const openPath = useCallback(
     async (p: string, findText?: string, context?: string) => {
       pendingJump.current = findText && context ? { ctx: context, q: findText } : null
-      if (docRef.current.path === p) {
+      if (samePath(docRef.current.path, p)) {
         if (findText) {
           setFind('find')
           pendingFind.current = findText
@@ -697,7 +703,7 @@ export default function App() {
         }
         return
       }
-      const existing = tabsRef.current.find((t) => t.path === p)
+      const existing = tabsRef.current.find((t) => samePath(t.path, p))
       let content = existing?.md ?? ''
       if (!existing) {
         const r = await window.api.readFile(p)
@@ -1874,7 +1880,10 @@ export default function App() {
     [`theme:${settings.theme}`]: true
   }
   const [ribbonFold, setRibbonFold] = useState(() => localStorage.getItem('flowiter.ribbonFold') === '1')
+  const ribbonFoldRef = useRef(ribbonFold)
+  ribbonFoldRef.current = ribbonFold
   const foldRibbon = (v: boolean) => {
+    autoFolded.current = false
     setRibbonFold(v)
     try {
       localStorage.setItem('flowiter.ribbonFold', v ? '1' : '0')
@@ -1882,6 +1891,23 @@ export default function App() {
       /* 忽略 */
     }
   }
+  // 視窗變窄（例如半屏）時自動收合功能區，變寬再自動展開；只回復「自動收的」，使用者手動選擇優先
+  const autoFolded = useRef(false)
+  useEffect(() => {
+    const onResize = () => {
+      const w = window.innerWidth
+      if (w < 820 && !ribbonFoldRef.current) {
+        autoFolded.current = true
+        setRibbonFold(true)
+      } else if (w >= 940 && autoFolded.current) {
+        autoFolded.current = false
+        setRibbonFold(false)
+      }
+    }
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // 閱讀模式：唯讀、隱藏介面、顯示進度；Esc 退出
   useEffect(() => {

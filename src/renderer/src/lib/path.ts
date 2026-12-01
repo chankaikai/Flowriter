@@ -4,6 +4,18 @@ export function basename(p: string): string {
   return parts[parts.length - 1] || p
 }
 
+/** Windows／macOS 的檔案系統預設不分大小寫 */
+const CASE_INSENSITIVE = typeof navigator !== 'undefined' && /Win|Mac/i.test(navigator.platform || navigator.userAgent || '')
+
+/** 路徑比對用的正規形式：斜線統一、去掉 \\?\ 前綴與結尾斜線、Windows／macOS 不分大小寫 */
+export function pathKey(p: string): string {
+  let n = p.replace(/^\\\\\?\\/, '').replace(/\\/g, '/').replace(/\/+$/, '')
+  if (/^\/\/\?\//.test(n)) n = n.slice(4)
+  return CASE_INSENSITIVE ? n.toLowerCase() : n
+}
+
+export const samePath = (a: string | null | undefined, b: string | null | undefined): boolean => !!a && !!b && pathKey(a) === pathKey(b)
+
 export function dirname(p: string): string {
   const i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'))
   return i <= 0 ? p.slice(0, i + 1) || '/' : p.slice(0, i)

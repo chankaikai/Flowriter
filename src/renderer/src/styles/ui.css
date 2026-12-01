@@ -538,3 +538,29 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .ver-details { margin: 8px 0; }
 .ver-details > summary { cursor: pointer; padding: 6px 4px; font-size: 13px; color: var(--fg-muted); }
 .ver-details > summary:hover { color: var(--fg); }
+
+/* ---------- 視窗縮放適配：功能區自動換行、不再用固定高度蓋到分頁／編輯區 ---------- */
+.ribbon { min-width: 0; max-width: 100%; }
+.rb-tabs { flex-wrap: wrap; row-gap: 2px; }
+.rb-body, .rb-body.compact { height: auto; min-height: 92px; flex-wrap: wrap; row-gap: 4px; overflow: visible; }
+.rb-body.compact { align-items: center; }
+.rb-body.compact .rb-group { height: auto; }
+.topbar .menubar { min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.tabsbar { min-width: 0; overflow: hidden; }
+@media (max-width: 1100px) {
+  .doc-title { display: none; }
+  .rb-group, .rb-body.compact .rb-group { padding: 0 6px; }
+  .rb-btn.lg { min-width: 44px; padding: 0 4px; }
+}
+@media (max-width: 860px) {
+  .rb-glabel { display: none; }
+  .rb-body, .rb-body.compact { min-height: 0; padding: 4px 6px; }
+  .rb-group { border-right: 0; }
+  .rb-btn.lg { height: 48px; min-width: 40px; }
+  .platform-win32 .topbar, .platform-linux .topbar { padding-right: 140px; }
+}
+@media (max-width: 640px) {
+  .rb-btn.lg .rb-lbl { display: none; }
+  .rb-btn.lg { height: 36px; min-width: 36px; }
+  .tab { min-width: 48px; max-width: 130px; }
+}
