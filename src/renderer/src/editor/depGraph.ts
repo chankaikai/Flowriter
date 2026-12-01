@@ -179,3 +179,77 @@ export function openDepGraph(view: EditorView): void {
     run.disabled = false
   })
 }
+
+/* ------------------------------ 數字溯源 ------------------------------ */
+
+interface Step {
+  depth: number
+  text: string
+  pos: number
+}
+
+function sourceOf(t: DocTable): string {
+  if (t.kind !== 'univer') return ''
+  try {
+    return String(JSON.parse(t.node.textContent)?._source ?? '')
+  } catch {
+    return ''
+  }
+}
+
+/** 這個數字從哪來：綁定的表 → 寫入該表的代碼塊 → 這些代碼讀的表 →（遞迴）… 以及資料來源 */
+export function traceTable(view: EditorView, ref: string): Step[] {
+  const doc = view.state.doc
+  const g = buildGraph(view)
+  const start = findTable(doc, ref)
+  if (!start) return []
+  const tables = listTables(doc)
+  const byId = new Map(tables.map((t) => [`t${t.index}`, t]))
+  const steps: Step[] = []
+  const seen = new Set<string>()
+  const walk = (t: DocTable, depth: number) => {
+    const id = `t${t.index}`
+    if (seen.has(id) || depth > 6) return
+    seen.add(id)
+    steps.push({ depth, text: `${t.kind === 'univer' ? '試算表' : 'Markdown 表格'} ${id}${t.names[0] ? '「' + t.names[0] + '」' : ''}`, pos: t.pos })
+    const src = sourceOf(t)
+    if (src) steps.push({ depth: depth + 1, text: `資料來源：${src}`, pos: t.pos })
+    for (const e of g.edges.filter((x) => x.to === id)) {
+      const code = g.nodes.find((n) => n.id === e.from && n.kind === 'code')
+      if (!code) continue
+      steps.push({ depth: depth + 1, text: `由代碼塊 ${code.label} 寫入（@out）`, pos: code.pos })
+      for (const r of g.edges.filter((x) => x.to === code.id)) {
+        const up = byId.get(r.from)
+        if (up) walk(up, depth + 2)
+      }
+    }
+  }
+  walk(start, 0)
+  return steps
+}
+
+export function showProvenance(view: EditorView, ref: string, expr: string, value: string): void {
+  const steps = traceTable(view, ref)
+  const mask = document.createElement('div')
+  mask.className = 'univer-dialog-mask'
+  mask.innerHTML = `<div class="univer-dialog" style="height:auto;max-height:80vh;width:min(560px,94vw)"><div class="univer-dialog-head"><b>數字溯源</b><span><button data-k="close" class="primary">關閉</button></span></div><div class="audit-body"></div></div>`
+  document.body.appendChild(mask)
+  const body = mask.querySelector('.audit-body') as HTMLElement
+  const close = () => mask.remove()
+  mask.querySelector('[data-k=close]')!.addEventListener('click', close)
+  mask.addEventListener('mousedown', (e) => e.target === mask && close())
+  body.innerHTML =
+    `<p><b>${esc(value || '（空）')}</b>　<code>${esc(expr)}</code></p>` +
+    (steps.length
+      ? steps.map((s, i) => `<div class="audit-row" data-i="${i}" style="margin-left:${s.depth * 18}px">${s.depth ? '↳ ' : '來自 '}${esc(s.text)}</div>`).join('')
+      : '<p class="audit-ok">找不到這張表（可能被刪除或改名）。</p>')
+  body.querySelectorAll<HTMLElement>('[data-i]').forEach((el) =>
+    el.addEventListener('click', () => {
+      close()
+      const pos = steps[Number(el.dataset.i)].pos
+      if (view.isDestroyed) return
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(Math.min(pos + 1, view.state.doc.content.size)))).scrollIntoView())
+      view.focus()
+    })
+  )
+}

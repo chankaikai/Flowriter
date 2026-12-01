@@ -27,6 +27,7 @@ import { sourceBox } from '@/lib/inputBox'
 import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
 import { parseChartSpec, buildChartSvg } from '@/lib/chart'
 import { demoFor } from '@/lib/demos'
+import { showProvenance } from './depGraph'
 import { parseCaption, numberCaptions, labelMap, XREF_RE, type Caption } from '@/lib/captions'
 import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch, listTables, tableGridOf } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
@@ -1430,11 +1431,17 @@ export const univerPlugin = $prose(
 const bindKey = new PluginKey('inkwell-bindings')
 const bindCache = new WeakMap<object, DecorationSet>()
 
-function bindWidget(text: string, bad: boolean): HTMLElement {
+function bindWidget(text: string, bad: boolean, view: EditorView, ref: string, expr: string): HTMLElement {
   const el = document.createElement('span')
   el.className = bad ? 'bind-val bad' : 'bind-val'
   el.contentEditable = 'false'
   el.textContent = bad ? '⚠ 找不到' : '＝' + text
+  if (!bad) {
+    el.title = tr('點擊查看這個數字的來源')
+    el.style.cursor = 'pointer'
+    el.addEventListener('mousedown', (e) => e.preventDefault())
+    el.addEventListener('click', () => showProvenance(view, ref, expr, text))
+  }
   return el
 }
 
@@ -1464,7 +1471,8 @@ function buildBindings(doc: import('@milkdown/kit/prose/model').Node): Decoratio
       const from = pos + 1 + b.from
       const to = pos + 1 + b.to
       decos.push(Decoration.inline(from, to, { class: 'bind-token' }))
-      decos.push(Decoration.widget(to, () => bindWidget(v ?? '', v === null), { side: 1, key: `bind-${from}-${v}` }))
+      const expr = text.slice(b.from, b.to)
+      decos.push(Decoration.widget(to, (view) => bindWidget(v ?? '', v === null, view, b.table, expr), { side: 1, key: `bind-${from}-${v}` }))
     }
     return false
   })
