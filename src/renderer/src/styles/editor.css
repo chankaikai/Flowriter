@@ -424,3 +424,8 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .audit-row.changed, .audit-row.error { background: #e5484d1a }
 .audit-row small { opacity: .75 }
 .audit-ok { opacity: .7 }
+
+/* 正文綁定單元格 */
+.bind-token { background: #2f6fed1a; border-radius: 3px }
+.bind-val { margin-left: 4px; padding: 0 6px; border-radius: 4px; background: #2f6fed26; font-size: .92em; font-variant-numeric: tabular-nums }
+.bind-val.bad { background: #e5484d26 }

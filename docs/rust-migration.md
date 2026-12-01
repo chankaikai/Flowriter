@@ -76,3 +76,4 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 - ` ```sql ` 代碼塊可執行：文件內每張表（univer 塊與 Markdown 表格）以 `t1`、`t2`…（依出現順序）及標題／工作表名為表名，在 Rust 端記憶體 SQLite（rusqlite bundled）唯讀查詢；只允許 SELECT／WITH，5 秒逾時、5000 列上限；可用 `-- @out 名稱` 把結果寫回表。
 - `univer` 塊工具列「資料來源」：連結本機 csv／json／xlsx 或 http(s) 網址（csv／json，≤5 MB，Rust `sheet_fetch`）；來源記在區塊 JSON 的 `_source`，「重新整理」重新抓取並覆蓋表內容。
 - 命令面板「文件體檢」：① 數字一致性——正文數字與表格值差 ≤10% 卻不相等時標出（略過年份與個位整數序號，百分比會換算）；② 重跑所有 JS／SQL 代碼塊，對照上次記下的輸出（以「語言＋程式碼」為鍵，存 localStorage），標出結果變了的塊；Python／原生語言需手動執行（會跳確認），體檢略過。
+- 正文綁定單元格：`{{表名!B3}}`、`{{sum(表名!B2:B9)}}`（sum／avg／min／max／count）。編輯器內原文不變、後面即時顯示「＝值」；匯出（HTML／PDF／長圖／Word）前換成數值（`lib/bindings.ts`，純邏輯）。表名可用 `t1`、`#1`、上方標題或工作表名。

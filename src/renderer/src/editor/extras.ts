@@ -23,7 +23,8 @@ import { mountUniver, type UniverHandle } from '@/lib/univerSheet'
 import { gridToUniver, univerToGrid, type Grid } from '@/lib/sheetGrid'
 import { editGridDialog } from '@/lib/univerDialog'
 import { sourceBox } from '@/lib/inputBox'
-import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch } from './docTables'
+import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
+import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch, listTables, tableGridOf } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
@@ -1419,6 +1420,67 @@ export const univerPlugin = $prose(
     })
 )
 
+/* ------------------------------ 正文綁定單元格 {{表!B3}} ------------------------------ */
+// 只是裝飾：原文 `{{…}}` 不變，後面顯示即時算出的值；匯出時會換成數值。
+
+const bindKey = new PluginKey('inkwell-bindings')
+const bindCache = new WeakMap<object, DecorationSet>()
+
+function bindWidget(text: string, bad: boolean): HTMLElement {
+  const el = document.createElement('span')
+  el.className = bad ? 'bind-val bad' : 'bind-val'
+  el.contentEditable = 'false'
+  el.textContent = bad ? '⚠ 找不到' : '＝' + text
+  return el
+}
+
+function buildBindings(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
+  const hit = bindCache.get(doc)
+  if (hit) return hit
+  let any = false
+  doc.descendants((n) => {
+    if (n.isText && n.text!.includes('{{')) any = true
+    return !any
+  })
+  if (!any) {
+    bindCache.set(doc, DecorationSet.empty)
+    return DecorationSet.empty
+  }
+  const tables: TableRef[] = listTables(doc).map((t) => ({ index: t.index, names: t.names, grid: tableGridOf(t) }))
+  const decos: Decoration[] = []
+  doc.descendants((node, pos) => {
+    if (node.type.name === 'code_block') return false
+    if (!node.isTextblock) return undefined
+    const text = node.textContent
+    if (!text.includes('{{')) return false
+    // 只處理純文字（含行內樣式也可：textContent 與位置一一對應，行內 atom 節點除外）
+    if (node.childCount && Array.from({ length: node.childCount }, (_, i) => node.child(i)).some((c) => !c.isText)) return false
+    for (const b of parseBindings(text)) {
+      const v = evalBinding(b, tables)
+      const from = pos + 1 + b.from
+      const to = pos + 1 + b.to
+      decos.push(Decoration.inline(from, to, { class: 'bind-token' }))
+      decos.push(Decoration.widget(to, () => bindWidget(v ?? '', v === null), { side: 1, key: `bind-${from}-${v}` }))
+    }
+    return false
+  })
+  const set = DecorationSet.create(doc, decos)
+  bindCache.set(doc, set)
+  return set
+}
+
+export const bindingsPlugin = $prose(
+  () =>
+    new Plugin({
+      key: bindKey,
+      props: {
+        decorations(st) {
+          return buildBindings(st.doc)
+        }
+      }
+    })
+)
+
 /* ------------------------------ Markdown 表格 → 試算表編輯器 ------------------------------ */
 // 表格上方的「表格編輯器」按鈕：以 Univer 對話框編輯，完成後寫回成純 Markdown 表格（只存值，檔案仍是普通 .md）。
 
@@ -1714,6 +1776,7 @@ export const extraPlugins = [
   mermaidPlugin,
   univerPlugin,
   tableEditorPlugin,
+  bindingsPlugin,
   lockPlugin,
   levelPlugin,
   flashPlugin,

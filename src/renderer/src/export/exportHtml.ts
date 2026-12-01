@@ -11,6 +11,7 @@ import rehypeHighlight from 'rehype-highlight'
 import rehypeStringify from 'rehype-stringify'
 import { EXPORT_CSS, TOC_CSS, SYNTAX_CSS } from './exportStyles'
 import { renderMermaid } from '@/lib/mermaid'
+import { resolveBindingsInMarkdown } from '@/lib/bindings'
 import { toAbsolutePath } from '@/lib/path'
 import { applyInlineCalcs } from '@/lib/calc'
 import { applyInlineExtDom } from '@/lib/inlineExt'
@@ -30,6 +31,7 @@ function escapeHtml(s: string): string {
 export type MusicHidden = (lang: string, ordinal: number) => 'code' | 'score' | null
 
 export async function renderHtmlBody(md: string, docDir: string | null, musicHidden?: MusicHidden): Promise<string> {
+  md = resolveBindingsInMarkdown(md)
   const file = await unified()
     .use(remarkParse)
     .use(remarkFrontmatter, ['yaml'])
