@@ -81,6 +81,11 @@
 - 命令面板搜尋「依賴圖」：把文件裡的關聯畫成圖——表格（藍）→ 代碼塊（橘，`@data` 或 SQL 讀表、`@out` 寫表）→ 圖表（綠）／正文綁定（紫）；點節點跳到位置。
 - 「依序重跑全部」：按依賴順序（先寫入者先跑，成環時退回文件順序）重跑所有 JS／SQL 代碼塊，上游表格改了，下游代碼、圖表、正文數字隨之更新。Python／原生語言不參與（需手動執行）。實作：`editor/depGraph.ts`。
 
+### 8c. 語法說明與示範（含語言選單）
+- 命令面板搜尋「語法說明與示範」（也在選單裡）：左側列出 univer、chart、sql、JS／Python 的 `@data`／`@out`、正文綁定、題註、mermaid、abc、jianpu、tab、lilypond、gongche，右側是說明與範例，可「插入到文件」或「複製」；「插入完整示範」會一次插入含 Markdown 表格與所有範例的示範文件（共用名為「銷售」的表）。
+- 代碼塊的語言選單現在有 `univer`、`chart`、`lilypond`、`gongche`（原本只有 SQL 等內建語言）。在**空的**代碼塊把語言改成 univer／chart／sql／mermaid／abc／jianpu／tab／lilypond／gongche 時，會自動填入可直接運作的示範內容（語言沒變、或清空內容後不會再填）。實作：`lib/demos.ts`（資料）、`editor/syntaxHelp.ts`（對話框）、`editor/extras.ts` 的 `demoFillPlugin`。
+- 新增功能時請同步在 `lib/demos.ts` 加一筆說明＋範例，這樣說明對話框與完整示範會自動包含它。
+
 ### 9. 代碼塊執行與可下載工具鏈
 - JS／Python 在沙盒 Worker 內執行；C、C++、Rust、Go、Java、Ruby、PHP、Perl、Lua 由 Rust 端 `native_run` 在暫存資料夾執行（5 秒逾時、輸出上限、黑名單規則 fail-closed）。
 - 「設定 → 程式碼執行」可選「使用本機已安裝的編譯器」或「下載便攜工具鏈」（GitHub Release `toolchains`，共 8 個工具，逐檔 SHA-256 校驗，裝在應用資料夾 `toolchains/<id>/`），也可手動把整合包解壓到該資料夾。打包流程見 `scripts/toolchains/build.ps1` 與 `.github/workflows/toolchains.yml`。
@@ -111,5 +116,6 @@
 | 日期 | 版本 | 變更 |
 | --- | --- | --- |
 | 2026-12-01 | 0.6.0 | 以 Rust／Tauri 為主線（`main`）；發行版體積最佳化（NSIS 32.8 MB）；Univer 試算表、xlsx／csv 匯入匯出、表格編輯器、@data／@out、SQL、資料來源、正文綁定、圖表、文件體檢；新增本交接文件 |
+| 2026-12-02 | 0.6.0 | 語法說明與示範對話框、語言選單加入 univer／chart／lilypond／gongche、空代碼塊選語言自動填示範 |
 | 2026-12-01 | 0.6.0 | 依賴圖與依序重跑（命令面板「依賴圖」） |
 | 2026-12-01 | 0.6.0 | 題註與交叉引用自動編號（`{#tab:id}`／`{@tab:id}`） |

@@ -27,7 +27,7 @@ export function tableToGrid(node: PMNode): Grid {
 export function gridToTable(
   schema: Schema,
   grid: Grid,
-  old: PMNode
+  old?: PMNode
 ): PMNode | null {
   const N = schema.nodes
   const rows = grid.sheets[0]?.rows ?? []
@@ -39,7 +39,7 @@ export function gridToTable(
     return type.create(align ? { alignment: align } : null, para)
   }
   const aligns: unknown[] = []
-  old.firstChild?.forEach((c) => aligns.push(c.attrs?.alignment ?? null))
+  old?.firstChild?.forEach((c) => aligns.push(c.attrs?.alignment ?? null))
   const mk = (r: (string | number | boolean | null)[], head: boolean) => {
     const type = head && N.table_header ? N.table_header : N.table_cell
     const rowType = head && N.table_header_row ? N.table_header_row : N.table_row

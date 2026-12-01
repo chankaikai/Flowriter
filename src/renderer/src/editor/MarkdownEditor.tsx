@@ -42,6 +42,7 @@ import { TextSelection } from '@milkdown/kit/prose/state'
 import { runBlockAtCaret } from './runUi'
 import { openAudit } from './audit'
 import { openDepGraph } from './depGraph'
+import { openSyntaxHelp } from './syntaxHelp'
 import { languages } from '@codemirror/language-data'
 import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language'
 import { caretAnchor, setVoiceNotes, stopVoicePlayback, type VoiceBridge } from './voiceUi'
@@ -122,6 +123,7 @@ export interface EditorHandle {
   runAtCaret(): boolean
   audit(): void
   depGraph(): void
+  syntaxHelp(): void
   /** 游標的螢幕座標，沒有編輯器或找不到時回傳 null */
   caretRect(): { left: number; top: number; bottom: number } | null
 }
@@ -172,6 +174,12 @@ const TAB_LANG = LanguageDescription.of({
 /** 純文字：讓代碼塊也能寫一般文字（語言標籤 text / txt / plain） */
 const TEXT_LANG = LanguageDescription.of({ name: 'Text', alias: ['text', 'txt', 'plain', 'plaintext'], extensions: ['txt'], support: new LanguageSupport(StreamLanguage.define({ token: (stream) => (stream.skipToEnd(), null) })) })
 const MEI_LANG = LanguageDescription.of({ name: 'mei', alias: ['mei'], extensions: ['mei'], support: new LanguageSupport(StreamLanguage.define({ token: (stream) => (stream.skipToEnd(), null) })) })
+const plainLang = (name: string, alias: string[]) => LanguageDescription.of({ name, alias, extensions: [], support: new LanguageSupport(StreamLanguage.define({ token: (stream) => (stream.skipToEnd(), null) })) })
+/** 試算表／圖表塊：內容是 JSON／簡單鍵值，不上色 */
+const UNIVER_LANG = plainLang('univer', ['univer'])
+const CHART_LANG = plainLang('chart', ['chart'])
+const LILY_LANG = plainLang('lilypond', ['lilypond', 'ly'])
+const GONGCHE_LANG = plainLang('gongche', ['gongche'])
 const JIANPU_LANG = LanguageDescription.of({
   name: 'jianpu',
   alias: ['jianpu'],
@@ -210,7 +218,7 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
       featureConfigs: {
         [Crepe.Feature.Placeholder]: { text: '開始書寫…', mode: 'doc' },
         // 代碼塊的語言清單加入 Mermaid（內建清單沒有它），選了之後即時渲染成圖
-        [Crepe.Feature.CodeMirror]: { languages: [TEXT_LANG, ...languages, MERMAID_LANG, ABC_LANG, JIANPU_LANG, TAB_LANG, MEI_LANG] },
+        [Crepe.Feature.CodeMirror]: { languages: [TEXT_LANG, ...languages, MERMAID_LANG, ABC_LANG, JIANPU_LANG, TAB_LANG, MEI_LANG, UNIVER_LANG, CHART_LANG, LILY_LANG, GONGCHE_LANG] },
         [Crepe.Feature.ImageBlock]: {
           onUpload: (file: File) => propsRef.current.uploadImage(file),
           proxyDomURL: (url: string) => propsRef.current.resolveImageUrl(url)
@@ -584,6 +592,10 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
     depGraph() {
       const v = view()
       if (v) openDepGraph(v)
+    },
+    syntaxHelp() {
+      const v = view()
+      if (v) openSyntaxHelp(v)
     },
     setTask(index, checked) {
       const v = view()

@@ -1264,6 +1264,7 @@ export default function App() {
     },
     auditDoc: () => editorRef.current?.audit(),
     depGraph: () => editorRef.current?.depGraph(),
+    syntaxHelp: () => editorRef.current?.syntaxHelp(),
     inboxCapture: () => void window.api.inboxShow(),
     inboxOpen: () => void window.api.inboxPath().then((p) => openPath(p)),
     openPalette: (m) => setPalette(m),

@@ -10,6 +10,7 @@
 import { $inputRule, $node, $prose, $remark, $view } from '@milkdown/kit/utils'
 import { InputRule } from '@milkdown/kit/prose/inputrules'
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state'
+import { Mapping } from '@milkdown/kit/prose/transform'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import { calcTransform, calloutTransform, bilingualTransform, CALLOUT_TYPES } from '@/lib/mdTransforms'
@@ -25,6 +26,7 @@ import { editGridDialog } from '@/lib/univerDialog'
 import { sourceBox } from '@/lib/inputBox'
 import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
 import { parseChartSpec, buildChartSvg } from '@/lib/chart'
+import { demoFor } from '@/lib/demos'
 import { parseCaption, numberCaptions, labelMap, XREF_RE, type Caption } from '@/lib/captions'
 import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch, listTables, tableGridOf } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
@@ -1581,6 +1583,39 @@ function buildCaptions(doc: import('@milkdown/kit/prose/model').Node): Decoratio
 
 export const captionsPlugin = $prose(() => new Plugin({ key: capKey, props: { decorations: (st) => buildCaptions(st.doc) } }))
 
+/* ------------------------------ 選語言時自動填入示範 ------------------------------ */
+// 在「空的」代碼塊把語言改成 univer／chart／sql／mermaid／abc／jianpu／tab／lilypond／gongche 時，自動填入可直接運作的示範內容。
+const DEMO_FILL = new Set(['univer', 'chart', 'sql', 'mermaid', 'abc', 'jianpu', 'tab', 'lilypond', 'gongche'])
+
+export const demoFillPlugin = $prose(
+  () =>
+    new Plugin({
+      key: new PluginKey('inkwell-demo-fill'),
+      appendTransaction(trs, oldState, newState) {
+        if (!trs.some((t) => t.docChanged)) return null
+        const map = new Mapping()
+        trs.forEach((t) => map.appendMapping(t.mapping))
+        const inv = map.invert()
+        let tr = newState.tr
+        let hit = false
+        newState.doc.descendants((node, pos) => {
+          if (node.type.name !== 'code_block') return false
+          const lang = String(node.attrs.language ?? '').trim().toLowerCase()
+          if (!DEMO_FILL.has(lang) || node.content.size > 0) return false
+          const old = oldState.doc.nodeAt(Math.max(0, Math.min(oldState.doc.content.size, inv.map(pos))))
+          if (!old || old.type.name !== 'code_block') return false
+          if (String(old.attrs.language ?? '').trim().toLowerCase() === lang) return false // 語言沒變就不填（避免清空後又被填回）
+          const d = demoFor(lang)
+          if (!d) return false
+          tr = tr.insertText(d.sample(), pos + 1, pos + 1)
+          hit = true
+          return false
+        })
+        return hit ? tr : null
+      }
+    })
+)
+
 /* ------------------------------ Markdown 表格 → 試算表編輯器 ------------------------------ */
 // 表格上方的「表格編輯器」按鈕：以 Univer 對話框編輯，完成後寫回成純 Markdown 表格（只存值，檔案仍是普通 .md）。
 
@@ -1906,6 +1941,7 @@ export const extraPlugins = [
   bindingsPlugin,
   chartPlugin,
   captionsPlugin,
+  demoFillPlugin,
   lockPlugin,
   levelPlugin,
   flashPlugin,
