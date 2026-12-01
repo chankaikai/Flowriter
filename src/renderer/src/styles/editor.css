@@ -398,3 +398,7 @@ html[data-tone='dark'] .music-block[data-lang='lilypond'] .music-mount svg { fil
 /* 拖滑桿時停用所有視窗拖曳區，避免視窗被拖著跑 */
 body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .sp-box, .rb-drop, .pop, .xdetail { -webkit-app-region: no-drag; }
+
+/* Univer 試算表 */
+.univer-sheet { margin: 0.6em 0 1em; border: 1px solid var(--border, #8884); border-radius: 8px; overflow: hidden }
+.univer-host { height: 380px; position: relative }

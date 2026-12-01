@@ -19,6 +19,7 @@ import { collectVars, evaluate, formatNumber } from '@/lib/calc'
 import { inlineExtTransform, extKind, EMOJI } from '@/lib/inlineExt'
 import remarkFrontmatter from 'remark-frontmatter'
 import { renderMermaid } from '@/lib/mermaid'
+import { mountUniver, type UniverHandle } from '@/lib/univerSheet'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
@@ -1282,6 +1283,71 @@ export const mermaidPlugin = $prose(
     })
 )
 
+/* ------------------------------ Univer 試算表（```univer 代碼塊） ------------------------------ */
+// 代碼塊內容是試算表 JSON；塊後面插入可編輯的 Univer 表格，編輯結果（防抖）寫回代碼塊。
+// widget 以序號為 key，輸入時不會被重建；手動改 JSON 後切換模式即可重新載入。
+
+const univerKey = new PluginKey('inkwell-univer')
+const univerEls = new Map<number, HTMLElement>()
+
+function univerWidget(n: number, json: string, view: EditorView, getPos: () => number | undefined): HTMLElement {
+  const hit = univerEls.get(n)
+  if (hit) return hit
+  const el = document.createElement('div')
+  el.className = 'univer-sheet'
+  el.contentEditable = 'false'
+  const host = document.createElement('div')
+  host.className = 'univer-host'
+  el.appendChild(host)
+  host.textContent = '試算表載入中…'
+  univerEls.set(n, el)
+  let handle: UniverHandle | undefined
+  mountUniver(host, json, (next) => {
+    const end = getPos()
+    if (end === undefined) return
+    const nb = view.state.doc.resolve(end).nodeBefore
+    if (!nb || nb.type.name !== 'code_block') return
+    const from = end - nb.nodeSize + 1
+    const to = end - 1
+    view.dispatch(view.state.tr.replaceWith(from, to, view.state.schema.text(next)).setMeta('addToHistory', false))
+  })
+    .then((h) => ((host.firstChild as Text | null)?.nodeType === 3 && (host.textContent = ''), (handle = h)))
+    .catch((e: unknown) => {
+      host.textContent = '試算表載入失敗：' + String((e as Error)?.message ?? e).slice(0, 120)
+    })
+  ;(el as any)._dispose = () => handle?.dispose()
+  return el
+}
+
+function buildUniver(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
+  const decos: Decoration[] = []
+  let ordinal = 0
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'code_block') return
+    if (String(node.attrs.language ?? '').trim().toLowerCase() !== 'univer') return
+    const n = ordinal++
+    const code = node.textContent
+    decos.push(Decoration.widget(pos + node.nodeSize, (view, getPos) => univerWidget(n, code, view, getPos as () => number | undefined), { side: -1, key: `univer-${n}`, ignoreSelection: true, stopEvent: () => true }))
+  })
+  return DecorationSet.create(doc, decos)
+}
+
+export const univerPlugin = $prose(
+  () =>
+    new Plugin({
+      key: univerKey,
+      state: {
+        init: (_c, st) => buildUniver(st.doc),
+        apply: (tr, old) => (tr.docChanged ? buildUniver(tr.doc) : old)
+      },
+      props: {
+        decorations(st) {
+          return univerKey.getState(st)
+        }
+      }
+    })
+)
+
 /* ------------------------------ 選取時顯示層級 ------------------------------ */
 // 選取文字時，在該段落最前面（左側邊界）顯示它的層級：H1…H6、正文、列表、引用、代碼。只是裝飾，不進入文件。
 
@@ -1528,6 +1594,7 @@ export const extraPlugins = [
   biBlockNode,
   calloutPlugin,
   mermaidPlugin,
+  univerPlugin,
   lockPlugin,
   levelPlugin,
   flashPlugin,
