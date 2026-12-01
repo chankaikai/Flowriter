@@ -25,6 +25,7 @@ import { editGridDialog } from '@/lib/univerDialog'
 import { sourceBox } from '@/lib/inputBox'
 import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
 import { parseChartSpec, buildChartSvg } from '@/lib/chart'
+import { parseCaption, numberCaptions, labelMap, XREF_RE, type Caption } from '@/lib/captions'
 import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch, listTables, tableGridOf } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
@@ -1520,6 +1521,66 @@ function buildCharts(doc: import('@milkdown/kit/prose/model').Node): DecorationS
 
 export const chartPlugin = $prose(() => new Plugin({ key: chartKey, props: { decorations: (st) => buildCharts(st.doc) } }))
 
+/* ------------------------------ 題註與交叉引用編號 ------------------------------ */
+// 「表：說明 {#tab:id}」顯示成「表 1　說明」，{@tab:id} 顯示成「＝表 1」。只是裝飾，原文不變，匯出時才換成文字。
+
+const capKey = new PluginKey('inkwell-captions')
+const capCache = new WeakMap<object, DecorationSet>()
+
+function labelEl(text: string, cls: string): HTMLElement {
+  const el = document.createElement('span')
+  el.className = cls
+  el.contentEditable = 'false'
+  el.textContent = text
+  return el
+}
+
+function buildCaptions(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
+  const hit = capCache.get(doc)
+  if (hit) return hit
+  const caps: { pos: number; c: Caption }[] = []
+  const refs: { pos: number; text: string }[] = []
+  doc.descendants((node, pos) => {
+    const nm = node.type.name
+    if (nm === 'code_block') return false
+    if (nm !== 'paragraph') return undefined
+    const text = node.textContent
+    const plain = node.childCount === 0 || Array.from({ length: node.childCount }, (_, i) => node.child(i)).every((c) => c.isText)
+    if (!plain) return false
+    const c = parseCaption(text)
+    if (c) caps.push({ pos, c })
+    if (text.includes('{@')) refs.push({ pos, text })
+    return false
+  })
+  if (!caps.length && !refs.length) {
+    capCache.set(doc, DecorationSet.empty)
+    return DecorationSet.empty
+  }
+  const numbered = numberCaptions(caps.map((x) => x.c))
+  const labels = labelMap(numbered)
+  const decos: Decoration[] = []
+  numbered.forEach((c, k) => {
+    const start = caps[k].pos + 1
+    decos.push(Decoration.inline(start, start + c.prefixLen, { class: 'cap-hide' }))
+    decos.push(Decoration.widget(start, () => labelEl(`${c.word} ${c.n}　`, 'cap-label'), { side: -1, key: `cap-${start}-${c.word}${c.n}` }))
+    if (c.tagFrom >= 0) decos.push(Decoration.inline(start + c.tagFrom, start + c.tagFrom + c.tagLen, { class: 'cap-tag' }))
+  })
+  for (const r of refs) {
+    for (const m of r.text.matchAll(XREF_RE)) {
+      const from = r.pos + 1 + m.index!
+      const to = from + m[0].length
+      const label = labels.get(`${m[1]}:${m[2]}`)
+      decos.push(Decoration.inline(from, to, { class: 'bind-token' }))
+      decos.push(Decoration.widget(to, () => labelEl(label ? '＝' + label : '⚠ 找不到', label ? 'bind-val' : 'bind-val bad'), { side: 1, key: `xref-${from}-${label}` }))
+    }
+  }
+  const set = DecorationSet.create(doc, decos)
+  capCache.set(doc, set)
+  return set
+}
+
+export const captionsPlugin = $prose(() => new Plugin({ key: capKey, props: { decorations: (st) => buildCaptions(st.doc) } }))
+
 /* ------------------------------ Markdown 表格 → 試算表編輯器 ------------------------------ */
 // 表格上方的「表格編輯器」按鈕：以 Univer 對話框編輯，完成後寫回成純 Markdown 表格（只存值，檔案仍是普通 .md）。
 
@@ -1844,6 +1905,7 @@ export const extraPlugins = [
   tableEditorPlugin,
   bindingsPlugin,
   chartPlugin,
+  captionsPlugin,
   lockPlugin,
   levelPlugin,
   flashPlugin,

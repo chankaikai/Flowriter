@@ -1,4 +1,5 @@
 import { resolveBindingsInMarkdown } from '@/lib/bindings'
+import { resolveCaptionsInMarkdown } from '@/lib/captions'
 import {
   AlignmentType,
   BorderStyle,
@@ -347,7 +348,7 @@ async function prepareCodeImages(tree: Root, musicHidden?: (lang: string, ordina
 }
 
 export async function buildDocx(md: string, musicHidden?: (lang: string, ordinal: number) => 'code' | 'score' | null): Promise<Uint8Array> {
-  md = resolveBindingsInMarkdown(md)
+  md = resolveCaptionsInMarkdown(resolveBindingsInMarkdown(md))
   const tree = unified()
     .use(remarkParse)
     .use(remarkFrontmatter, ['yaml'])

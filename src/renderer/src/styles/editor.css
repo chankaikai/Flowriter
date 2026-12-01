@@ -434,3 +434,8 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .chart-preview { margin: .4em 0 1em; padding: 6px; border: 1px solid var(--border, #8884); border-radius: 8px; max-width: 680px }
 .chart-preview.err { color: #e5484d; font-size: 13px }
 figure.chart { margin: 1em 0; max-width: 680px }
+
+/* 題註 */
+.cap-hide { display: none }
+.cap-label { font-weight: 600 }
+.cap-tag { opacity: .35; font-size: .85em }

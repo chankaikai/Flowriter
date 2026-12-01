@@ -13,6 +13,7 @@ import { EXPORT_CSS, TOC_CSS, SYNTAX_CSS } from './exportStyles'
 import { renderMermaid } from '@/lib/mermaid'
 import { resolveBindingsInMarkdown, tablesFromMarkdown } from '@/lib/bindings'
 import { buildChartSvg, parseChartSpec } from '@/lib/chart'
+import { resolveCaptionsInMarkdown } from '@/lib/captions'
 import { toAbsolutePath } from '@/lib/path'
 import { applyInlineCalcs } from '@/lib/calc'
 import { applyInlineExtDom } from '@/lib/inlineExt'
@@ -32,7 +33,7 @@ function escapeHtml(s: string): string {
 export type MusicHidden = (lang: string, ordinal: number) => 'code' | 'score' | null
 
 export async function renderHtmlBody(md: string, docDir: string | null, musicHidden?: MusicHidden): Promise<string> {
-  md = resolveBindingsInMarkdown(md)
+  md = resolveCaptionsInMarkdown(resolveBindingsInMarkdown(md))
   const file = await unified()
     .use(remarkParse)
     .use(remarkFrontmatter, ['yaml'])
