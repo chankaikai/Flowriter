@@ -429,3 +429,8 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .bind-token { background: #2f6fed1a; border-radius: 3px }
 .bind-val { margin-left: 4px; padding: 0 6px; border-radius: 4px; background: #2f6fed26; font-size: .92em; font-variant-numeric: tabular-nums }
 .bind-val.bad { background: #e5484d26 }
+
+/* 圖表塊 */
+.chart-preview { margin: .4em 0 1em; padding: 6px; border: 1px solid var(--border, #8884); border-radius: 8px; max-width: 680px }
+.chart-preview.err { color: #e5484d; font-size: 13px }
+figure.chart { margin: 1em 0; max-width: 680px }

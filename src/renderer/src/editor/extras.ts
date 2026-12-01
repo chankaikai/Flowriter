@@ -24,6 +24,7 @@ import { gridToUniver, univerToGrid, type Grid } from '@/lib/sheetGrid'
 import { editGridDialog } from '@/lib/univerDialog'
 import { sourceBox } from '@/lib/inputBox'
 import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
+import { parseChartSpec, buildChartSvg } from '@/lib/chart'
 import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch, listTables, tableGridOf } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
@@ -1481,10 +1482,74 @@ export const bindingsPlugin = $prose(
     })
 )
 
+/* ------------------------------ ```chart 圖表（取自文件裡的表格） ------------------------------ */
+const chartKey = new PluginKey('inkwell-chart')
+const chartCache = new WeakMap<object, DecorationSet>()
+
+function chartWidget(code: string, tables: TableRef[]): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'chart-preview'
+  el.contentEditable = 'false'
+  const r = buildChartSvg(parseChartSpec(code), tables)
+  if ('error' in r) {
+    el.classList.add('err')
+    el.textContent = '圖表：' + r.error
+  } else el.innerHTML = r.svg
+  return el
+}
+
+function buildCharts(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
+  const hit = chartCache.get(doc)
+  if (hit) return hit
+  const decos: Decoration[] = []
+  let tables: TableRef[] | null = null
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'code_block') return undefined
+    if (String(node.attrs.language ?? '').trim().toLowerCase() === 'chart') {
+      tables ??= listTables(doc).map((t) => ({ index: t.index, names: t.names, grid: tableGridOf(t) }))
+      const code = node.textContent
+      const tb = tables
+      decos.push(Decoration.widget(pos + node.nodeSize, () => chartWidget(code, tb), { side: -1, key: `chart-${pos}-${code}-${tb.length}-${JSON.stringify(tb.map((t) => t.grid.sheets[0]?.rows)).length}`, ignoreSelection: true }))
+    }
+    return false
+  })
+  const set = DecorationSet.create(doc, decos)
+  chartCache.set(doc, set)
+  return set
+}
+
+export const chartPlugin = $prose(() => new Plugin({ key: chartKey, props: { decorations: (st) => buildCharts(st.doc) } }))
+
 /* ------------------------------ Markdown 表格 → 試算表編輯器 ------------------------------ */
 // 表格上方的「表格編輯器」按鈕：以 Univer 對話框編輯，完成後寫回成純 Markdown 表格（只存值，檔案仍是普通 .md）。
 
 const tblKey = new PluginKey('inkwell-table-editor')
+
+function chartBtn(view: EditorView, getPos: () => number | undefined): HTMLElement {
+  const b = document.createElement('button')
+  b.className = 'tbl-edit-btn'
+  b.contentEditable = 'false'
+  b.textContent = tr('插入圖表')
+  b.title = tr('在這張表下面插入一個 ```chart 圖表（可改 type: bar／line／pie）')
+  b.addEventListener('mousedown', (e) => e.preventDefault())
+  b.addEventListener('click', (e) => {
+    e.stopPropagation()
+    const pos = getPos()
+    if (pos === undefined) return
+    const node = view.state.doc.nodeAt(pos)
+    const t = listTables(view.state.doc).find((x) => x.pos === pos)
+    if (!node || !t) return
+    const g = tableToGrid(node).sheets[0]
+    const cols = Math.max(1, ...g.rows.map((r) => r.length))
+    let last = ''
+    for (let n = cols; n > 0; n = Math.floor((n - 1) / 26)) last = String.fromCharCode(65 + ((n - 1) % 26)) + last
+    const spec = `type: bar\ndata: t${t.index}!A1:${last}${g.rows.length}\ntitle: `
+    const cb = view.state.schema.nodes.code_block
+    if (!cb) return
+    view.dispatch(view.state.tr.insert(pos + node.nodeSize, cb.create({ language: 'chart' }, view.state.schema.text(spec))).scrollIntoView())
+  })
+  return b
+}
 
 function tableBtn(view: EditorView, getPos: () => number | undefined): HTMLElement {
   const b = document.createElement('button')
@@ -1519,7 +1584,8 @@ export const tableEditorPlugin = $prose(
           let n = 0
           st.doc.descendants((node, pos) => {
             if (node.type.name !== 'table') return
-            decos.push(Decoration.widget(pos, (view, getPos) => tableBtn(view, getPos as () => number | undefined), { side: -1, key: `tbl-edit-${n++}`, ignoreSelection: true }))
+            decos.push(Decoration.widget(pos, (view, getPos) => tableBtn(view, getPos as () => number | undefined), { side: -2, key: `tbl-edit-${n}`, ignoreSelection: true }))
+            decos.push(Decoration.widget(pos, (view, getPos) => chartBtn(view, getPos as () => number | undefined), { side: -1, key: `tbl-chart-${n++}`, ignoreSelection: true }))
             return false
           })
           return DecorationSet.create(st.doc, decos)
@@ -1777,6 +1843,7 @@ export const extraPlugins = [
   univerPlugin,
   tableEditorPlugin,
   bindingsPlugin,
+  chartPlugin,
   lockPlugin,
   levelPlugin,
   flashPlugin,

@@ -11,7 +11,8 @@ import rehypeHighlight from 'rehype-highlight'
 import rehypeStringify from 'rehype-stringify'
 import { EXPORT_CSS, TOC_CSS, SYNTAX_CSS } from './exportStyles'
 import { renderMermaid } from '@/lib/mermaid'
-import { resolveBindingsInMarkdown } from '@/lib/bindings'
+import { resolveBindingsInMarkdown, tablesFromMarkdown } from '@/lib/bindings'
+import { buildChartSvg, parseChartSpec } from '@/lib/chart'
 import { toAbsolutePath } from '@/lib/path'
 import { applyInlineCalcs } from '@/lib/calc'
 import { applyInlineExtDom } from '@/lib/inlineExt'
@@ -87,6 +88,20 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
         )
         .join('')
     p.replaceWith(nav)
+  }
+
+  // ```chart → 內嵌 SVG（資料取自文件裡的表格）
+  const charts = Array.from(dom.querySelectorAll('pre > code.language-chart'))
+  if (charts.length) {
+    const tables = tablesFromMarkdown(md)
+    for (const code of charts) {
+      const r = buildChartSvg(parseChartSpec(code.textContent || ''), tables)
+      if ('error' in r) continue
+      const fig = dom.createElement('figure')
+      fig.className = 'chart'
+      fig.innerHTML = r.svg
+      code.parentElement?.replaceWith(fig)
+    }
   }
 
   // Mermaid → 內嵌 SVG
