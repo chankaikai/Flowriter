@@ -6,7 +6,7 @@ describe('native languages', () => {
   it('maps labels to runnable kinds', () => {
     for (const l of ['c', 'cpp', 'c++', 'rust', 'rs', 'java', 'go', 'ruby', 'php', 'perl', 'lua']) expect(runKind(l)).toBe('native')
     expect(runKind('bash')).toBe(null)
-    expect(runKind('sql')).toBe(null)
+    expect(runKind('sql')).toBe('sql')
   })
   it('blocks destructive or escaping code before it reaches a compiler', () => {
     expect(preflight('c', '#include <stdlib.h>\nint main(){system("ls");}').runnable).toBe(false)

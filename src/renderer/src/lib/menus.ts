@@ -155,6 +155,7 @@ export const MENUS: MenuDef[] = [
       c('panel.reverse'),
       c('panel.kb'),
       c('panel.runner'),
+      c('doc.audit'),
       SEP,
       c('panel.clips'),
       c('panel.vault'),
