@@ -415,3 +415,12 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 .tbl-edit-btn { display: inline-block; font-size: 12px; padding: 1px 10px; margin: 0 0 4px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer; opacity: .55 }
 .tbl-edit-btn:hover { opacity: 1 }
 .univer-src { margin-left: auto; font-size: 12px; opacity: .6; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: center }
+
+/* 文件體檢 */
+.audit-body { padding: 10px 16px; overflow: auto; flex: 1 }
+.audit-body h4 { margin: 10px 0 6px }
+.audit-row { padding: 6px 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent }
+.audit-row:hover { border-color: var(--border, #8886) }
+.audit-row.changed, .audit-row.error { background: #e5484d1a }
+.audit-row small { opacity: .75 }
+.audit-ok { opacity: .7 }

@@ -1262,6 +1262,7 @@ export default function App() {
     runCode: () => {
       if (!editorRef.current?.runAtCaret()) showToast(tr('把游標放在可執行語言（JS、Python、C、C++、Rust、Java、Go…）的代碼塊裡，或直接點代碼塊右上角的「▶ 執行」'))
     },
+    auditDoc: () => editorRef.current?.audit(),
     inboxCapture: () => void window.api.inboxShow(),
     inboxOpen: () => void window.api.inboxPath().then((p) => openPath(p)),
     openPalette: (m) => setPalette(m),

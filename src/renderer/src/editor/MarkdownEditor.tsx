@@ -40,6 +40,7 @@ import {
 } from './plugins'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { runBlockAtCaret } from './runUi'
+import { openAudit } from './audit'
 import { languages } from '@codemirror/language-data'
 import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language'
 import { caretAnchor, setVoiceNotes, stopVoicePlayback, type VoiceBridge } from './voiceUi'
@@ -118,6 +119,7 @@ export interface EditorHandle {
   lockedAtCaret(): boolean
   /** 執行游標所在的代碼塊（支援 JavaScript／Python）；不在可執行的代碼塊內回傳 false */
   runAtCaret(): boolean
+  audit(): void
   /** 游標的螢幕座標，沒有編輯器或找不到時回傳 null */
   caretRect(): { left: number; top: number; bottom: number } | null
 }
@@ -572,6 +574,10 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
     runAtCaret() {
       const v = view()
       return v ? runBlockAtCaret(v) : false
+    },
+    audit() {
+      const v = view()
+      if (v) void openAudit(v)
     },
     setTask(index, checked) {
       const v = view()

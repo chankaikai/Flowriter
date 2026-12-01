@@ -337,3 +337,27 @@ export const runUiPlugin = $prose(() => {
     }
   })
 })
+
+
+/** 體檢用：執行單一代碼塊並等結果（只跑 JS／SQL，不會跳確認框）。回傳輸出文字；無法執行回 null。 */
+export async function runForAudit(view: EditorView, pos: number): Promise<{ text: string; status: string } | null> {
+  const node = view.state.doc.nodeAt(pos)
+  if (!node || node.type.name !== 'code_block') return null
+  const lang = String(node.attrs.language ?? '')
+  const kind = runKind(lang)
+  if (kind !== 'js' && kind !== 'sql') return null
+  const code = node.textContent
+  const pf = preflight(lang, code)
+  if (!pf.runnable || pf.warnings.length) return null
+  const k = cacheKey(lang, code)
+  // 清掉舊結果，確保真的重跑
+  setEntry(view, k, null)
+  await runBlock(view, pos)
+  for (let i = 0; i < 150; i++) {
+    const e = runKey.getState(view.state)?.get(k)
+    if (e?.status === 'done' && e.res) return { text: e.res.lines.map((l) => l.text).join('\n'), status: e.res.status }
+    if (e?.status === 'done' && e.note) return null
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  return { text: '', status: 'timeout' }
+}
