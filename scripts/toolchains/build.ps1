@@ -266,7 +266,8 @@ int main(int argc, char **argv) {
     Pop-Location
   }
   if (-not $ok) { throw 'rustc 所有連結參數都失敗，見上面的輸出' }
-  Set-Content (Join-Path $dir 'linker-args.txt') ($ok[1] -join "`n")
+  # 參數檔：每行一個參數；連結器路徑換成 {LINKER}，應用程式執行時再換回實際位置
+  Set-Content (Join-Path $dir 'linker-args.txt') (($ok[1] | ForEach-Object { $_.Replace($linker, '{LINKER}') }) -join "`n")
   Add-Tool 'rust' $ver
 }
 
