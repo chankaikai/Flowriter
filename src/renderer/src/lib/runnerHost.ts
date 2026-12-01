@@ -16,6 +16,7 @@ export interface RunHandle {
 
 /** 在一次性 Worker 中執行；逾時、停止或完成後一律 terminate，不留任何背景程序。 */
 export function runCode(kind: RunKind, code: string, onPhase?: (p: 'loading' | 'running') => void, lang = ''): RunHandle {
+  if (kind === 'sql') return { stop: () => undefined, done: Promise.resolve({ lines: [], status: 'error', error: 'SQL 由編輯器處理', truncated: false, ms: 0 }) }
   if (kind === 'native') return runNativeCode(lang, code)
   const url = URL.createObjectURL(new Blob([kind === 'py' ? pythonWorkerSource() : workerSource()], { type: 'text/javascript' }))
   const worker = new Worker(url)

@@ -7,7 +7,8 @@ import { preflight, runKind } from '@/lib/runner'
 import { confirmBox } from '@/lib/confirm'
 import { runCode, type RunHandle, type RunResult } from '@/lib/runnerHost'
 import { tr, trf } from '@/lib/i18n'
-import { findTable, gridFromOutput, parseDirectives, tableGridOf, withData, writeTableGrid } from './docTables'
+import { findTable, gridFromOutput, listTables, parseDirectives, tableGridOf, withData, writeTableGrid } from './docTables'
+import type { Grid } from '@/lib/sheetGrid'
 
 /**
  * 代碼塊直接執行：
@@ -101,6 +102,30 @@ async function runBlock(view: EditorView, pos: number): Promise<void> {
       return t ? tableGridOf(t) : { sheets: [{ name: ref, rows: [] }] }
     })
     runSrc = withData(lang, code, grids)
+  }
+  if (kind === 'sql') {
+    // SQL：文件裡的每張表以 t1、t2…（以及標題／工作表名）為表名，在 Rust 端的記憶體 SQLite 唯讀查詢
+    const tables = listTables(view.state.doc).map((t) => ({ names: [`t${t.index}`, ...t.names], rows: tableGridOf(t).sheets[0]?.rows ?? [] }))
+    const t0 = performance.now()
+    const sqlHandle: RunHandle = {
+      stop: () => undefined,
+      done: (window.api.sqlQuery ? window.api.sqlQuery(tables, code) : Promise.reject(new Error('目前版本不支援 SQL')))
+        .then((r): RunResult => {
+          const text = (v: unknown) => (v === null || v === undefined ? 'NULL' : String(v))
+          const lines = [r.columns.join(' | '), ...r.rows.map((row) => row.map(text).join(' | '))]
+          if (r.truncated) lines.push('…（結果過多，只顯示前 5000 列）')
+          if (dir.out) {
+            const t = findTable(view.state.doc, dir.out)
+            const g: Grid = { sheets: [{ name: 'Sheet1', rows: [r.columns, ...r.rows] }] }
+            if (t && !view.isDestroyed) writeTableGrid(view, t, g)
+          }
+          return { lines: lines.map((text) => ({ kind: 'log' as const, text })), status: 'ok', truncated: r.truncated, ms: Math.round(performance.now() - t0) }
+        })
+        .catch((e: unknown): RunResult => ({ lines: [], status: 'error', error: String((e as Error)?.message ?? e), truncated: false, ms: Math.round(performance.now() - t0) }))
+    }
+    setEntry(view, k, { status: 'running', handle: sqlHandle })
+    void sqlHandle.done.then((res) => setEntry(view, k, { status: 'done', res }))
+    return
   }
   const handle = runCode(kind, runSrc, (phase) => {
     if (view.isDestroyed) return

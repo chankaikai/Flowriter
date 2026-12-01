@@ -19,10 +19,11 @@ const JS_LANGS = new Set(['js', 'javascript', 'mjs', 'node'])
 const PY_LANGS = new Set(['py', 'python', 'python3', 'py3'])
 export const isJsLang = (lang: string): boolean => JS_LANGS.has(lang.trim().toLowerCase())
 export const isPyLang = (lang: string): boolean => PY_LANGS.has(lang.trim().toLowerCase())
-export type RunKind = 'js' | 'py' | 'native'
+export const isSqlLang = (lang: string): boolean => lang.trim().toLowerCase() === 'sql'
+export type RunKind = 'js' | 'py' | 'native' | 'sql'
 /** 這個語言能不能在代碼塊上直接執行；不能則回傳 null（不顯示執行按鈕） */
 export function runKind(lang: string): RunKind | null {
-  return isJsLang(lang) ? 'js' : isPyLang(lang) ? 'py' : nativeLang(lang) ? 'native' : null
+  return isJsLang(lang) ? 'js' : isPyLang(lang) ? 'py' : isSqlLang(lang) ? 'sql' : nativeLang(lang) ? 'native' : null
 }
 
 export interface Preflight {
@@ -73,6 +74,7 @@ export function preflight(lang: string, code: string): Preflight {
     if (blocked.length) return { runnable: false, reason: blocked[0], warnings: [], danger }
     return { runnable: true, warnings: PY_WARN.filter(([re]) => re.test(code)).map(([, m]) => m), danger }
   }
+  if (isSqlLang(lang)) return { runnable: true, warnings: [], danger }
   const nat = nativeLang(lang)
   if (nat) {
     const blocked = nativeBlocked(nat, code)

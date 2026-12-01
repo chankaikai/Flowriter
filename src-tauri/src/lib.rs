@@ -3,6 +3,7 @@
 
 mod export_render;
 mod sheet_io;
+mod sql_query;
 mod native_rules;
 mod native_run;
 mod toolchain;
@@ -2062,6 +2063,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            sql_query::sql_query,
             sheet_io::sheet_import,
             sheet_io::sheet_export,
             file_open,
