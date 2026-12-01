@@ -1,10 +1,10 @@
-name: Tauri (rust branch)
+name: Tauri (main)
 
 # rust 分支的驗證：跑核心單元測試，並在 Windows 上實際編譯整個 Tauri 殼、打出安裝檔。
 # 編譯錯誤會直接顯示在這個工作的日誌裡（本機沒有 Rust 環境時也能看到）。
 on:
   push:
-    branches: [rust]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
