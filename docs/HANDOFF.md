@@ -103,7 +103,7 @@
 - 歡迎畫面按鈕點擊（使用者回報點任何按鈕無反應，原因待查）、視窗外框、拖放、剪貼簿、各種匯出、原生語言執行、工具鏈下載、`LivePreview` 同步。
 - 本文件第三節第 1～8 點的新功能（Univer 相關）全部尚未實機驗證；Univer 套件版本（`@univerjs/presets >=0.24.0`、`@univerjs/preset-sheets-core ^0.24.0`）是否與 CI 相容要看 CI 結果。
 - 腳註：渲染模式切到源碼再切回後腳註變成純文字的根因未找到（待使用者提供截圖與步驟）；公式隱藏邏輯、Callout 文案需求待使用者重述。
-- 舊的 Electron `CI` 工作流在 `main` 上持續失敗（與 Rust 版無關），待刪除或改成 Tauri 檢查。
+- `CI` 工作流現在只跑前端單元測試（`npm test`）與型別檢查；舊 Electron 的 e2e（Playwright 啟動 Electron，逾時失敗）已停用。Tauri 的 e2e 尚未建立。
 - `flowriter.exe` 約 37.6 MB，比預期大，待分析前端打包內容並把可拆項目改成按需載入。
 
 ## 五、路線圖（依序進行）
