@@ -7,6 +7,7 @@ import { preflight, runKind } from '@/lib/runner'
 import { confirmBox } from '@/lib/confirm'
 import { runCode, type RunHandle, type RunResult } from '@/lib/runnerHost'
 import { tr, trf } from '@/lib/i18n'
+import { findTable, gridFromOutput, parseDirectives, tableGridOf, withData, writeTableGrid } from './docTables'
 
 /**
  * 代碼塊直接執行：
@@ -91,7 +92,17 @@ async function runBlock(view: EditorView, pos: number): Promise<void> {
   const again = view.isDestroyed ? null : view.state.doc.nodeAt(pos)
   if (!again || again.type.name !== 'code_block' || again.textContent !== code) return
 
-  const handle = runCode(kind, code, (phase) => {
+  // @data：把文件裡的表格作為 DATA／TABLE 變數注入（JS／Python）；@out：把輸出的 JSON 陣列寫回指定的表
+  const dir = parseDirectives(code)
+  let runSrc = code
+  if (dir.data.length && (kind === 'js' || kind === 'py')) {
+    const grids = dir.data.map((ref) => {
+      const t = findTable(view.state.doc, ref)
+      return t ? tableGridOf(t) : { sheets: [{ name: ref, rows: [] }] }
+    })
+    runSrc = withData(lang, code, grids)
+  }
+  const handle = runCode(kind, runSrc, (phase) => {
     if (view.isDestroyed) return
     const e = runKey.getState(view.state)?.get(k)
     if (e && e.status !== 'done') setEntry(view, k, { ...e, status: phase })
@@ -100,6 +111,11 @@ async function runBlock(view: EditorView, pos: number): Promise<void> {
   void handle.done.then((res) => {
     // 視圖可能已被銷毀（切換分頁／關閉），那就不用顯示了
     setEntry(view, k, { status: 'done', res })
+    if (dir.out && res.status === 'ok' && !view.isDestroyed) {
+      const g = gridFromOutput(res.lines.map((l) => l.text))
+      const t = g ? findTable(view.state.doc, dir.out) : null
+      if (g && t) writeTableGrid(view, t, g)
+    }
   })
 }
 

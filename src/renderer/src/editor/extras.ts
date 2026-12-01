@@ -22,6 +22,7 @@ import { renderMermaid } from '@/lib/mermaid'
 import { mountUniver, type UniverHandle } from '@/lib/univerSheet'
 import { gridToUniver, univerToGrid, type Grid } from '@/lib/sheetGrid'
 import { editGridDialog } from '@/lib/univerDialog'
+import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch } from './docTables'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
@@ -1289,9 +1290,6 @@ export const mermaidPlugin = $prose(
 // 代碼塊內容是試算表 JSON；塊後面插入可編輯的 Univer 表格，編輯結果（防抖）寫回代碼塊。
 // widget 以序號為 key，輸入時不會被重建；手動改 JSON 後切換模式即可重新載入。
 
-const univerKey = new PluginKey('inkwell-univer')
-const univerEls = new Map<number, HTMLElement>()
-const univerEpoch = new Map<number, number>() // 匯入後遞增，讓 widget 以新內容重建
 
 function univerWidget(n: number, json: string, view: EditorView, getPos: () => number | undefined): HTMLElement {
   const hit = univerEls.get(n)
@@ -1383,44 +1381,6 @@ export const univerPlugin = $prose(
 // 表格上方的「表格編輯器」按鈕：以 Univer 對話框編輯，完成後寫回成純 Markdown 表格（只存值，檔案仍是普通 .md）。
 
 const tblKey = new PluginKey('inkwell-table-editor')
-
-function tableToGrid(node: import('@milkdown/kit/prose/model').Node): Grid {
-  const rows: (string | number | null)[][] = []
-  node.forEach((row) => {
-    const cells: (string | number | null)[] = []
-    row.forEach((c) => {
-      const t = c.textContent
-      const n = t.trim() !== '' && /^-?\d+(\.\d+)?$/.test(t.trim()) && !/^0\d/.test(t.trim()) ? Number(t) : t === '' ? null : t
-      cells.push(n)
-    })
-    rows.push(cells)
-  })
-  return { sheets: [{ name: 'Sheet1', rows }] }
-}
-
-function gridToTable(
-  schema: import('@milkdown/kit/prose/model').Schema,
-  grid: Grid,
-  old: import('@milkdown/kit/prose/model').Node
-): import('@milkdown/kit/prose/model').Node | null {
-  const N = schema.nodes
-  const rows = grid.sheets[0]?.rows ?? []
-  const cols = Math.max(1, ...rows.map((r) => r.length))
-  if (!rows.length || !N.table || !N.table_row || !N.table_cell) return null
-  const cell = (type: import('@milkdown/kit/prose/model').NodeType, v: unknown, align: unknown) => {
-    const text = v === null || v === undefined ? '' : String(v).replace(/\n/g, ' ')
-    const para = N.paragraph.create(null, text ? schema.text(text) : undefined)
-    return type.create(align ? { alignment: align } : null, para)
-  }
-  const aligns: unknown[] = []
-  old.firstChild?.forEach((c) => aligns.push(c.attrs?.alignment ?? null))
-  const mk = (r: (string | number | boolean | null)[], head: boolean) => {
-    const type = head && N.table_header ? N.table_header : N.table_cell
-    const rowType = head && N.table_header_row ? N.table_header_row : N.table_row
-    return rowType.create(null, Array.from({ length: cols }, (_, i) => cell(type, r[i], aligns[i])))
-  }
-  return N.table.create(null, rows.map((r, i) => mk(r, i === 0)))
-}
 
 function tableBtn(view: EditorView, getPos: () => number | undefined): HTMLElement {
   const b = document.createElement('button')

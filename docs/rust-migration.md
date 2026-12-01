@@ -63,3 +63,13 @@ vite.web.config.mts       Tauri 用的前端建置（不經 electron-vite）
 | 剪貼簿：區域截圖（clip:capture／region）、寫入 PNG、剪貼簿收集 | 🟡 CDP 截圖＋clipboard-manager 外掛；待 CI 編譯 |
 | native:run／stop（原生語言執行） | 🟡 `src-tauri/src/native_run.rs`（規則表由 TS 產生，`fancy-regex`，規則編譯失敗就拒絕執行）；待 CI 編譯與測試 |
 | pathForFile（拖放檔案取路徑） | 🟡 WebView2 拿不到路徑：關掉 Tauri 原生拖放攔截（否則網頁內的拖放、拖入圖片都失效），拖入的 .md 改成以內容開成未命名文件；之後若要保留原路徑可走 WebView2 AdditionalObjects |
+
+
+## Univer 活文件（rust 分支）
+
+- ` ```univer ` 代碼塊 → 可編輯試算表（JSON 存在塊內）；工具列可匯入／匯出 xlsx、csv（Rust：calamine / rust_xlsxwriter）。
+- Markdown 表格上方「表格編輯器」：Univer 對話框編輯，寫回純 Markdown 表格。
+- 代碼塊指令（JS／Python）：
+  - `// @data 名稱` 或 `# @data #2`：注入 `DATA`（二維陣列）與 `TABLE`（以表頭為鍵的物件陣列）；多個 @data 依序為 `DATA`、`DATA2`…
+  - `// @out 名稱`：執行成功後，把輸出中最後一行 JSON 陣列（二維陣列或物件陣列）寫回該表。
+  - 名稱 = univer 第一張工作表名，或表格上方最近的標題文字；`#n` = 文件中第 n 張表。
