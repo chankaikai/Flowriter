@@ -230,8 +230,9 @@ int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     const char *a = argv[i];
     /* zig 自己提供 C 執行環境與 libgcc 的功能，這些函式庫它找不到，直接略過 */
-    if (!strcmp(a, "-lgcc_eh") || !strcmp(a, "-lgcc_s") || !strcmp(a, "-lgcc") || !strcmp(a, "-lmsvcrt") || !strcmp(a, "-lpthread") || !strcmp(a, "-l:libpthread.a")) continue;
+    if (!strcmp(a, "-lgcc_s") || !strcmp(a, "-lgcc") || !strcmp(a, "-lmsvcrt") || !strcmp(a, "-lpthread") || !strcmp(a, "-l:libpthread.a")) continue;
     if (!strcmp(a, "-lsynchronization")) a = "-lapi-ms-win-core-synch-l1-2-0";
+    if (!strcmp(a, "-lgcc_eh")) a = "-lunwind"; /* 例外處理的 _Unwind_* 由 zig 內建的 libunwind 提供 */
     if (n + 4 * strlen(a) + 8 >= cap) return 99;
     addq(cmd, &n, a);
   }
