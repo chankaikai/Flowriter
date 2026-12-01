@@ -20,6 +20,7 @@ import { inlineExtTransform, extKind, EMOJI } from '@/lib/inlineExt'
 import remarkFrontmatter from 'remark-frontmatter'
 import { renderMermaid } from '@/lib/mermaid'
 import { mountUniver, type UniverHandle } from '@/lib/univerSheet'
+import { gridToUniver, univerToGrid } from '@/lib/sheetGrid'
 import { findLineForLabel } from '@/lib/mermaidJump'
 import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
@@ -1289,6 +1290,7 @@ export const mermaidPlugin = $prose(
 
 const univerKey = new PluginKey('inkwell-univer')
 const univerEls = new Map<number, HTMLElement>()
+const univerEpoch = new Map<number, number>() // 匯入後遞增，讓 widget 以新內容重建
 
 function univerWidget(n: number, json: string, view: EditorView, getPos: () => number | undefined): HTMLElement {
   const hit = univerEls.get(n)
@@ -1296,21 +1298,49 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
   const el = document.createElement('div')
   el.className = 'univer-sheet'
   el.contentEditable = 'false'
+  let handle: UniverHandle | undefined
+  const writeBlock = (next: string) => {
+    const end = getPos()
+    if (end === undefined) return false
+    const nb = view.state.doc.resolve(end).nodeBefore
+    if (!nb || nb.type.name !== 'code_block') return false
+    const from = end - nb.nodeSize + 1
+    const to = end - 1
+    view.dispatch(view.state.tr.replaceWith(from, to, view.state.schema.text(next)).setMeta('addToHistory', false))
+    return true
+  }
+  const bar = document.createElement('div')
+  bar.className = 'univer-bar'
+  const btn = (label: string, run: () => Promise<void>) => {
+    const b = document.createElement('button')
+    b.textContent = tr(label)
+    b.addEventListener('mousedown', (e) => e.preventDefault())
+    b.addEventListener('click', (e) => {
+      e.stopPropagation()
+      void run().catch(() => undefined)
+    })
+    bar.appendChild(b)
+  }
+  btn('匯入 xlsx / csv', async () => {
+    const g = await window.api.sheetImport?.()
+    if (!g) return
+    handle?.dispose()
+    univerEls.delete(n)
+    univerEpoch.set(n, (univerEpoch.get(n) ?? 0) + 1)
+    writeBlock(JSON.stringify(gridToUniver(g)))
+    view.dispatch(view.state.tr.setMeta(univerKey, 'refresh').setMeta('addToHistory', false))
+  })
+  btn('匯出 xlsx / csv', async () => {
+    const snap = handle?.save()
+    if (snap) await window.api.sheetExport?.('table.xlsx', univerToGrid(snap))
+  })
+  el.appendChild(bar)
   const host = document.createElement('div')
   host.className = 'univer-host'
   el.appendChild(host)
   host.textContent = '試算表載入中…'
   univerEls.set(n, el)
-  let handle: UniverHandle | undefined
-  mountUniver(host, json, (next) => {
-    const end = getPos()
-    if (end === undefined) return
-    const nb = view.state.doc.resolve(end).nodeBefore
-    if (!nb || nb.type.name !== 'code_block') return
-    const from = end - nb.nodeSize + 1
-    const to = end - 1
-    view.dispatch(view.state.tr.replaceWith(from, to, view.state.schema.text(next)).setMeta('addToHistory', false))
-  })
+  mountUniver(host, json, writeBlock)
     .then((h) => ((host.firstChild as Text | null)?.nodeType === 3 && (host.textContent = ''), (handle = h)))
     .catch((e: unknown) => {
       host.textContent = '試算表載入失敗：' + String((e as Error)?.message ?? e).slice(0, 120)
@@ -1327,7 +1357,7 @@ function buildUniver(doc: import('@milkdown/kit/prose/model').Node): DecorationS
     if (String(node.attrs.language ?? '').trim().toLowerCase() !== 'univer') return
     const n = ordinal++
     const code = node.textContent
-    decos.push(Decoration.widget(pos + node.nodeSize, (view, getPos) => univerWidget(n, code, view, getPos as () => number | undefined), { side: -1, key: `univer-${n}`, ignoreSelection: true, stopEvent: () => true }))
+    decos.push(Decoration.widget(pos + node.nodeSize, (view, getPos) => univerWidget(n, code, view, getPos as () => number | undefined), { side: -1, key: `univer-${n}-${univerEpoch.get(n) ?? 0}`, ignoreSelection: true, stopEvent: () => true }))
   })
   return DecorationSet.create(doc, decos)
 }
@@ -1338,7 +1368,7 @@ export const univerPlugin = $prose(
       key: univerKey,
       state: {
         init: (_c, st) => buildUniver(st.doc),
-        apply: (tr, old) => (tr.docChanged ? buildUniver(tr.doc) : old)
+        apply: (tr, old) => (tr.docChanged || tr.getMeta(univerKey) === 'refresh' ? buildUniver(tr.doc) : old)
       },
       props: {
         decorations(st) {

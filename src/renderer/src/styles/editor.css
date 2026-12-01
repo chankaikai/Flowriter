@@ -402,3 +402,5 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 /* Univer 試算表 */
 .univer-sheet { margin: 0.6em 0 1em; border: 1px solid var(--border, #8884); border-radius: 8px; overflow: hidden }
 .univer-host { height: 380px; position: relative }
+.univer-bar { display: flex; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--border, #8884) }
+.univer-bar button { font-size: 12px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer }

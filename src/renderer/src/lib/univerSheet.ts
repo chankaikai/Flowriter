@@ -1,5 +1,7 @@
 // Univer 試算表：延遲載入（體積大），掛到指定容器；內容變動時回呼 JSON 字串。
 export interface UniverHandle {
+  /** 目前工作簿快照（匯出用） */
+  save(): any
   dispose(): void
 }
 
@@ -44,6 +46,7 @@ export async function mountUniver(
     }, 600)
   })
   return {
+    save: () => univerAPI.getActiveWorkbook()?.save(),
     dispose() {
       window.clearTimeout(timer)
       try {

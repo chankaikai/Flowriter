@@ -2,6 +2,7 @@
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
 mod export_render;
+mod sheet_io;
 mod native_rules;
 mod native_run;
 mod toolchain;
@@ -2061,6 +2062,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            sheet_io::sheet_import,
+            sheet_io::sheet_export,
             file_open,
             file_read,
             file_save,

@@ -96,6 +96,8 @@ export interface InkwellApi {
     filterName: string
     data: Uint8Array | string
   }): Promise<string | null>
+  sheetImport?(path?: string): Promise<{ sheets: { name: string; rows: (string | number | boolean | null)[][] }[] } | null>
+  sheetExport?(suggested: string, grid: { sheets: { name: string; rows: (string | number | boolean | null)[][] }[] }): Promise<string | null>
   exportPdf(opts: { name: string; html: string; header?: string; footer?: string }): Promise<string | null>
   exportPrint(opts: { html: string }): Promise<{ ok: boolean; reason: string }>
   getLaunchFile(): Promise<string | null>

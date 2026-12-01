@@ -106,6 +106,8 @@ export function createTauriApi(): InkwellApi {
     inboxClose: () => void invoke('inbox_close'),
     graphBuild: (folder) => invoke('graph_build', { folder }),
     exportFile: (o) => invoke('export_save', { name: o.name, ext: o.ext, filterName: o.filterName, data: typeof o.data === 'string' ? o.data : Array.from(o.data) }),
+    sheetImport: (path) => invoke('sheet_import', { path: path ?? null }),
+    sheetExport: (suggested, grid) => invoke('sheet_export', { suggested, grid }),
     exportPdf: (o) => invoke('export_pdf', { name: o.name, html: o.html, header: o.header, footer: o.footer }),
     exportPrint: (o) => invoke('export_print', { html: o.html }).catch((e) => ({ ok: false, reason: String(e) })),
     exportImage: (o) => invoke('export_image', { name: o.name, html: o.html, width: o.width }),
