@@ -52,6 +52,7 @@ export interface Actions {
   toggleLock(): void
   runCode(): void
   auditDoc(): void
+  depGraph(): void
   inboxCapture(): void
   inboxOpen(): void
   openPanel(p: PanelName): void
@@ -131,6 +132,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'panel.reverse', title: '逆向大綱與重複段落（AI）', group: '面板', keys: ['Mod+Alt+S'], run: () => a.openPanel('reverse') },
     { id: 'panel.refs', title: '參考資料抽屜', group: '面板', keys: ['Mod+Alt+U'], run: () => a.openPanel('refs') },
     { id: 'doc.audit', title: '文件體檢：數字一致性＋重跑代碼塊', group: '面板', keys: [], editorOnly: true, run: a.auditDoc },
+    { id: 'doc.depgraph', title: '依賴圖：表格、代碼、圖表的關聯與依序重跑', group: '面板', keys: [], editorOnly: true, run: a.depGraph },
     { id: 'panel.runner', title: '執行游標所在的代碼塊（JavaScript／Python）', group: '面板', keys: ['Mod+Alt+E'], editorOnly: true, run: a.runCode },
     { id: 'panel.resumes', title: '接續列表', group: '面板', run: () => a.openPanel('resumes') },
     { id: 'panel.notes', title: '頁邊便條', group: '面板', keys: ['Mod+Alt+N'], run: () => a.openPanel('notes') },

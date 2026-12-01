@@ -41,6 +41,7 @@ import {
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { runBlockAtCaret } from './runUi'
 import { openAudit } from './audit'
+import { openDepGraph } from './depGraph'
 import { languages } from '@codemirror/language-data'
 import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language'
 import { caretAnchor, setVoiceNotes, stopVoicePlayback, type VoiceBridge } from './voiceUi'
@@ -120,6 +121,7 @@ export interface EditorHandle {
   /** 執行游標所在的代碼塊（支援 JavaScript／Python）；不在可執行的代碼塊內回傳 false */
   runAtCaret(): boolean
   audit(): void
+  depGraph(): void
   /** 游標的螢幕座標，沒有編輯器或找不到時回傳 null */
   caretRect(): { left: number; top: number; bottom: number } | null
 }
@@ -578,6 +580,10 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
     audit() {
       const v = view()
       if (v) void openAudit(v)
+    },
+    depGraph() {
+      const v = view()
+      if (v) openDepGraph(v)
     },
     setTask(index, checked) {
       const v = view()
