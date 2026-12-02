@@ -188,6 +188,30 @@ export const footnoteTextRemark = $remark('inkwellFootnoteText', () => () => (tr
     }
     node.children = out
   }
+  // 先把「段落開頭是 [^名稱]:」的文字補回腳註定義：空定義（[^1]:）或內容被零寬空格撐在下一行時，
+  // remark 不會把它當定義，整段就變成普通文字；這裡不管 remark 認不認得都救回來。
+  const DEF = /^\[\^([^\]\s]{1,30})\]:[ \t\u200b]*/
+  const blank = (n: any) =>
+    n?.type === 'paragraph' && (n.children ?? []).every((c: any) => c.type === 'text' && /^[\s\u200b]*$/.test(String(c.value ?? '')))
+  if (Array.isArray(tree.children)) {
+    const out: any[] = []
+    const kids: any[] = tree.children
+    for (let i = 0; i < kids.length; i++) {
+      const n = kids[i]
+      const first = n?.type === 'paragraph' ? n.children?.[0] : null
+      const m = first && first.type === 'text' && typeof first.value === 'string' ? DEF.exec(first.value) : null
+      if (!m) {
+        out.push(n)
+        continue
+      }
+      const rest = first.value.slice(m[0].length)
+      const body = [...(rest ? [{ type: 'text', value: rest }] : []), ...n.children.slice(1)]
+      const content = body.length ? [{ type: 'paragraph', children: body }] : []
+      if (!body.length && blank(kids[i + 1])) i++ // 零寬空格落在下一段：一起吃掉
+      out.push({ type: 'footnoteDefinition', identifier: m[1], label: m[1], children: content })
+    }
+    tree.children = out
+  }
   walk(tree)
 })
 
