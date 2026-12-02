@@ -192,6 +192,8 @@ export interface InkwellApi {
   inboxClose(): void
   refsRead(docPath: string): Promise<string>
   refsWrite(docPath: string, json: string): Promise<boolean>
+  sealRead(docPath: string): Promise<string>
+  sealWrite(docPath: string, json: string): Promise<boolean>
   replayRead(docPath: string): Promise<string>
   replayWrite(docPath: string, json: string): Promise<boolean>
   /** 截取視窗某區域，回傳 PNG 位元組 */

@@ -4,6 +4,8 @@ import { Recorder } from '@/lib/replay'
 import { fwRuntime, APP_CSS } from '@/export/appRuntime'
 import { openReplay } from '@/editor/replayUi'
 import { openAsk } from '@/components/AskDialog'
+import { showSealResult } from '@/components/SealDialog'
+import { makeSeal, parseSeal, verifySeal } from '@/lib/seal'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
 import { LivePreview, type SplitSide } from './components/LivePreview'
@@ -1296,6 +1298,33 @@ export default function App() {
     auditDoc: () => editorRef.current?.audit(),
     depGraph: () => editorRef.current?.depGraph(),
     syntaxHelp: () => editorRef.current?.syntaxHelp(),
+    sealDoc: async () => {
+      const d = docRef.current
+      if (!d.path) return showToast(tr('先儲存文件，封存檔才有地方放'))
+      syncFromEditor()
+      showToast(tr('正在重跑代碼並封存…'))
+      const blocks = (await editorRef.current?.sealBlocks()) ?? []
+      const seal = await makeSeal(mdRef.current, blocks)
+      const ok = await window.api.sealWrite(d.path, JSON.stringify(seal))
+      setToast(null)
+      showSealResult(tr('執行封存'), [
+        ok ? tr('已封存，簽名存在文件旁的 .inkwell/seal.json。') : tr('封存檔寫入失敗。'),
+        `${tr('文件指紋')}：${seal.docHash.slice(0, 16)}…　${tr('代碼塊')}：${seal.blocks.length}　${tr('已重跑取得輸出')}：${seal.blocks.filter((b) => b.outHash !== null).length}`,
+        tr('之後用「驗證封存」就能確認文件與計算結果有沒有被改過。這是防竄改證明，不證明簽名者是誰。')
+      ])
+    },
+    verifyDoc: async () => {
+      const d = docRef.current
+      if (!d.path) return showToast(tr('先儲存文件'))
+      const seal = parseSeal(await window.api.sealRead(d.path))
+      if (!seal) return showToast(tr('這份文件還沒有封存（先用「封存目前文件」）'))
+      syncFromEditor()
+      showToast(tr('正在重跑並驗證…'))
+      const blocks = (await editorRef.current?.sealBlocks()) ?? []
+      const r = await verifySeal(seal, mdRef.current, blocks)
+      setToast(null)
+      showSealResult(tr('驗證封存'), [`${tr('封存時間')}：${new Date(seal.at).toLocaleString('zh-TW', { hour12: false })}`, r.ok ? tr('全部一致：文件、代碼與重跑結果都沒有被改動。') : tr('有不一致的地方，請看下面標示。')], r)
+    },
     askDocs: () => {
       if (!folder) return showToast(tr('先打開一個資料夾，才能在裡面找'))
       openAsk(folder, (p, q, ctx) => void openPath(p, q, ctx))

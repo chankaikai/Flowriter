@@ -123,6 +123,7 @@
 
 | 日期 | 版本 | 變更 |
 | --- | --- | --- |
+| 2026-12-03 | 0.6.0 | 新增「執行封存」：文件與各代碼塊（含重跑輸出）取 SHA-256，ECDSA 簽名存 `.inkwell/seal.json`；「驗證封存」逐項比對（docs/seal.md）；Rust 新增 seal_read/seal_write |
 | 2026-12-03 | 0.6.0 | 新增「問本機文件」：一句白話在資料夾裡找最相關段落（本機 BM25，中文雙字詞，不連網）；Rust `core::ask`＋`folder_ask`（docs/ask.md） |
 | 2026-12-03 | 0.6.0 | Word 匯出：`chart` 圖表轉成圖片、`univer` 試算表轉成 Word 表格；流程圖／圖表／試算表遵守「隱藏渲染」（收起渲染＝保留代碼文字） |
 | 2026-12-02 | 0.6.0 | 新增「打包成互動網頁」：單一 html，表格可改、綁定數字與圖表即時重算、JS 代碼塊可執行（docs/interactive-export.md） |
@@ -171,3 +172,8 @@
 ## 問本機文件
 
 見 [ask.md](ask.md)。工具選單「問本機文件」：問句去掉疑問詞 → 關鍵詞 → 對資料夾所有段落 BM25 排名，點結果跳到該段。
+
+
+## 執行封存／驗證
+
+見 [seal.md](seal.md)。`lib/seal.ts`（WebCrypto：SHA-256＋ECDSA P-256，金鑰在 localStorage）、`audit.ts: sealCollect`（重跑 JS/SQL 取輸出）、`components/SealDialog.ts`。

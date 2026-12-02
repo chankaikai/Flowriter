@@ -180,3 +180,23 @@ export async function openAudit(view: EditorView): Promise<void> {
     body.insertAdjacentHTML('beforeend', `<p>重跑失敗：${esc(String((e as Error)?.message ?? e))}</p>`)
   }
 }
+
+/** 封存／驗證用：依序收集所有代碼塊，JS／SQL 會真的重跑取得輸出，其他語言 out 為 null。 */
+export async function sealCollect(view: EditorView): Promise<{ lang: string; code: string; out: string | null }[]> {
+  const blocks: { pos: number; lang: string; code: string }[] = []
+  view.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'code_block') blocks.push({ pos, lang: String(node.attrs.language ?? ''), code: node.textContent })
+    return false
+  })
+  const out: { lang: string; code: string; out: string | null }[] = []
+  for (const b of blocks) {
+    const kind = runKind(b.lang)
+    let text: string | null = null
+    if (kind === 'js' || kind === 'sql') {
+      const r = await runForAudit(view, b.pos)
+      text = r && r.status === 'ok' ? r.text : null
+    }
+    out.push({ lang: b.lang, code: b.code, out: text })
+  }
+  return out
+}

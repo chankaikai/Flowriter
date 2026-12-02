@@ -40,7 +40,7 @@ import {
 } from './plugins'
 import { TextSelection } from '@milkdown/kit/prose/state'
 import { runBlockAtCaret } from './runUi'
-import { openAudit } from './audit'
+import { openAudit, sealCollect } from './audit'
 import { openDepGraph } from './depGraph'
 import { openSyntaxHelp } from './syntaxHelp'
 import { languages } from '@codemirror/language-data'
@@ -123,6 +123,7 @@ export interface EditorHandle {
   runAtCaret(): boolean
   audit(): void
   depGraph(): void
+  sealBlocks(): Promise<{ lang: string; code: string; out: string | null }[]>
   syntaxHelp(): void
   /** 游標的螢幕座標，沒有編輯器或找不到時回傳 null */
   caretRect(): { left: number; top: number; bottom: number } | null
@@ -589,6 +590,10 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
     audit() {
       const v = view()
       if (v) void openAudit(v)
+    },
+    async sealBlocks() {
+      const v = view()
+      return v ? sealCollect(v) : []
     },
     depGraph() {
       const v = view()

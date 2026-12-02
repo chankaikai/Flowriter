@@ -184,6 +184,7 @@ pub fn sidecar_limit(name: &str) -> Option<usize> {
         "notes" | "locks" => Some(2_000_000),
         "refs" | "voice" => Some(4_000_000),
         "replay" => Some(8_000_000),
+        "seal" => Some(1_000_000),
         _ => None,
     }
 }
