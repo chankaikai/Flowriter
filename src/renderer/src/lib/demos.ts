@@ -110,6 +110,17 @@ export const DEMOS: Demo[] = [
     sample: () => 'graph LR\n  A[資料表] --> B[代碼塊]\n  B --> C[圖表]\n  B --> D[正文數字]'
   },
   {
+    id: 'sonify',
+    title: '數據旋律 sonify',
+    lang: 'sonify',
+    intro: [
+      '把表格裡的一欄數字變成旋律：數字越大音越高，點「播放」就能聽，也能複製成 abc 譜看五線譜。',
+      'data：表名!範圍，如 銷售!B2:B5；scale：pentatonic（預設）、major、minor、blues、chromatic；range：最低-最高音，如 C4-C6；key：主音；tempo：每分鐘幾拍。',
+      '空白或不是數字的格子會變成休止。範例需要文件裡有名為「銷售」的表。'
+    ],
+    sample: () => 'data: 銷售!B2:B5\nscale: pentatonic\nrange: C4-C6\ntempo: 100\ntitle: 全年銷售旋律'
+  },
+  {
     id: 'abc',
     title: '五線譜 abc',
     lang: 'abc',

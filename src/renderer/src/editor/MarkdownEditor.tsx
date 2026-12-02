@@ -178,6 +178,7 @@ const plainLang = (name: string, alias: string[]) => LanguageDescription.of({ na
 /** 試算表／圖表塊：內容是 JSON／簡單鍵值，不上色 */
 const UNIVER_LANG = plainLang('univer', ['univer'])
 const CHART_LANG = plainLang('chart', ['chart'])
+const SONIFY_LANG = plainLang('sonify', ['sonify'])
 const LILY_LANG = plainLang('lilypond', ['lilypond', 'ly'])
 const GONGCHE_LANG = plainLang('gongche', ['gongche'])
 const JIANPU_LANG = LanguageDescription.of({
@@ -218,7 +219,7 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
       featureConfigs: {
         [Crepe.Feature.Placeholder]: { text: '開始書寫…', mode: 'doc' },
         // 代碼塊的語言清單加入 Mermaid（內建清單沒有它），選了之後即時渲染成圖
-        [Crepe.Feature.CodeMirror]: { languages: [TEXT_LANG, ...languages, MERMAID_LANG, ABC_LANG, JIANPU_LANG, TAB_LANG, MEI_LANG, UNIVER_LANG, CHART_LANG, LILY_LANG, GONGCHE_LANG] },
+        [Crepe.Feature.CodeMirror]: { languages: [TEXT_LANG, ...languages, MERMAID_LANG, ABC_LANG, JIANPU_LANG, TAB_LANG, MEI_LANG, UNIVER_LANG, CHART_LANG, SONIFY_LANG, LILY_LANG, GONGCHE_LANG] },
         [Crepe.Feature.ImageBlock]: {
           onUpload: (file: File) => propsRef.current.uploadImage(file),
           proxyDomURL: (url: string) => propsRef.current.resolveImageUrl(url)

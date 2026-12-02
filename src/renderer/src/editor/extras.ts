@@ -27,6 +27,7 @@ import { sourceBox } from '@/lib/inputBox'
 import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
 import { parseChartSpec, buildChartSvg } from '@/lib/chart'
 import { demoFor } from '@/lib/demos'
+import { buildSonify, midiToAbc, parseSonifySpec } from '@/lib/sonify'
 import { blockTools, getHide, setHide, type HideState } from './blockTools'
 import { showProvenance } from './depGraph'
 import { parseCaption, numberCaptions, labelMap, XREF_RE, type Caption } from '@/lib/captions'
@@ -1619,6 +1620,147 @@ function buildCharts(doc: import('@milkdown/kit/prose/model').Node): DecorationS
 
 export const chartPlugin = $prose(() => new Plugin({ key: chartKey, props: { decorations: (st) => buildCharts(st.doc) } }))
 
+/* ------------------------------ sonify：表格數字 → 旋律 ------------------------------ */
+
+const sonKey = new PluginKey('inkwell-sonify')
+let sonCache = new WeakMap<object, DecorationSet>()
+let sonPlayer: import('@/lib/music/player').NotePlayer | null = null
+let sonStop: (() => void) | null = null
+
+function stopSonify(): void {
+  sonPlayer?.stop()
+  sonPlayer = null
+  sonStop?.()
+  sonStop = null
+}
+
+function sonifyWidget(code: string, tables: TableRef[]): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'sonify-preview'
+  el.contentEditable = 'false'
+  const r = buildSonify(code, tables)
+  if ('error' in r) {
+    el.classList.add('err')
+    el.textContent = '數據旋律：' + r.error
+    return el
+  }
+  const play = document.createElement('button')
+  play.type = 'button'
+  play.className = 'sonify-play'
+  play.textContent = '▶ 播放'
+  const bars = document.createElement('div')
+  bars.className = 'sonify-bars'
+  const ok = r.midis.filter((m): m is number => m !== null)
+  const lo = Math.min(...ok)
+  const hi = Math.max(...ok)
+  const cells: HTMLElement[] = r.midis.map((m) => {
+    const b = document.createElement('i')
+    b.style.height = m === null ? '2px' : `${8 + ((m - lo) / Math.max(1, hi - lo)) * 34}px`
+    b.title = m === null ? '休止' : midiToAbc(m)
+    bars.appendChild(b)
+    return b
+  })
+  const status = document.createElement('span')
+  status.className = 'sonify-status'
+  status.textContent = `${r.values.length} 個數字`
+  const reset = () => {
+    play.textContent = '▶ 播放'
+    cells.forEach((c) => c.classList.remove('on'))
+  }
+  play.addEventListener('mousedown', (e) => e.preventDefault())
+  play.addEventListener('click', async () => {
+    if (sonPlayer && play.textContent?.startsWith('■')) return stopSonify()
+    stopSonify()
+    const { NotePlayer } = await import('@/lib/music/player')
+    const beat = 60 / parseSonifySpec(code).tempo
+    const pl = new NotePlayer(r.events, {
+      onInfo: (i) => {
+        if (i.status === 'ended' || i.status === 'idle') {
+          reset()
+          if (sonPlayer === pl) sonPlayer = null
+        }
+      },
+      onActive: (act) => {
+        const idx = new Set(act.map((a) => Math.round(a.t / beat)))
+        cells.forEach((c, i) => c.classList.toggle('on', idx.has(i)))
+      }
+    })
+    sonPlayer = pl
+    sonStop = reset
+    play.textContent = '■ 停止'
+    await pl.play()
+  })
+  const head = document.createElement('div')
+  head.className = 'sonify-head'
+  head.append(play, status)
+  el.append(head, bars)
+  return el
+}
+
+function sonifyBar(n: number, code: string, view: EditorView, tables: TableRef[]): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'block-bar'
+  row.contentEditable = 'false'
+  row.appendChild(
+    blockTools({
+      copy: { title: tr('複製這個區塊的 Markdown 文字'), text: () => '```sonify\n' + code + '\n```' },
+      actions: [
+        {
+          label: '複製 abc 譜',
+          title: '把旋律複製成 abc 記譜，貼到 abc 代碼塊就能看五線譜',
+          enabled: () => getHide('sonify', n) !== 'render',
+          run: async () => {
+            const r = buildSonify(code, tables)
+            if ('error' in r) return false
+            await navigator.clipboard.writeText(r.abc)
+            return true
+          }
+        }
+      ],
+      hide: {
+        get: () => getHide('sonify', n),
+        set: (s) => {
+          setHide('sonify', n, s)
+          sonCache = new WeakMap()
+          view.dispatch(view.state.tr.setMeta(sonKey, 'refresh').setMeta('addToHistory', false))
+        },
+        codeLabel: tr('代碼'),
+        renderLabel: tr('旋律')
+      }
+    })
+  )
+  return row
+}
+
+function buildSonifyDecos(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
+  const hit = sonCache.get(doc)
+  if (hit) return hit
+  const decos: Decoration[] = []
+  let tables: TableRef[] | null = null
+  let ordinal = 0
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'code_block') return undefined
+    if (String(node.attrs.language ?? '').trim().toLowerCase() === 'sonify') {
+      const n = ordinal++
+      const st = getHide('sonify', n)
+      tables ??= listTables(doc).map((t) => ({ index: t.index, names: t.names, grid: tableGridOf(t) }))
+      const code = node.textContent
+      const tb = tables
+      if (st === 'code') decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'mm-code-hidden' }))
+      decos.push(Decoration.widget(pos + node.nodeSize, (view) => sonifyBar(n, code, view, tb), { side: -2, key: `sonbar-${n}-${st ?? 'x'}-${code.length}`, ignoreSelection: true }))
+      if (st !== 'render') {
+        decos.push(Decoration.widget(pos + node.nodeSize, () => sonifyWidget(code, tb), { side: -1, key: `son-${pos}-${code}-${JSON.stringify(tb.map((t) => t.grid.sheets[0]?.rows)).length}`, ignoreSelection: true }))
+      }
+    }
+    return false
+  })
+  const set = DecorationSet.create(doc, decos)
+  sonCache.set(doc, set)
+  return set
+}
+
+export const sonifyPlugin = $prose(() => new Plugin({ key: sonKey, props: { decorations: (st) => buildSonifyDecos(st.doc) }, view: () => ({ destroy: stopSonify }) }))
+
 /* ------------------------------ 題註與交叉引用編號 ------------------------------ */
 // 「表：說明 {#tab:id}」顯示成「表 1　說明」，{@tab:id} 顯示成「＝表 1」。只是裝飾，原文不變，匯出時才換成文字。
 
@@ -2145,6 +2287,7 @@ export const extraPlugins = [
   tableEditorPlugin,
   bindingsPlugin,
   chartPlugin,
+  sonifyPlugin,
   captionsPlugin,
   imageToolsPlugin,
   demoFillPlugin,

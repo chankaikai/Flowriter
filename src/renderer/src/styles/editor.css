@@ -484,3 +484,13 @@ figure.chart { margin: 1em 0; max-width: 680px }
 .music-block { overflow: visible !important; }
 .music-stage { overflow: hidden; border-radius: 6px; }
 .univer-host { overscroll-behavior: contain; }
+/* 數據旋律 */
+.sonify-preview { margin: .4em 0 1em; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; max-width: 680px; background: var(--block-bg); }
+.sonify-preview.err { color: #e5484d; font-size: 13px; }
+.sonify-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.sonify-play { padding: 6px 14px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--fg) 9%, var(--bg)); color: var(--fg); font: 600 12.5px/1 var(--font-ui, system-ui); cursor: pointer; }
+.sonify-play:hover { background: color-mix(in srgb, var(--fg) 15%, var(--bg)); }
+.sonify-status { font-size: 12px; color: var(--fg-muted); }
+.sonify-bars { display: flex; align-items: flex-end; gap: 3px; height: 48px; }
+.sonify-bars i { flex: 1; min-width: 3px; max-width: 28px; border-radius: 2px; background: var(--accent); opacity: .45; transition: opacity .08s; }
+.sonify-bars i.on { opacity: 1; }
