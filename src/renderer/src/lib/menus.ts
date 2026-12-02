@@ -157,6 +157,7 @@ export const MENUS: MenuDef[] = [
       c('panel.runner'),
       c('doc.audit'),
       c('doc.depgraph'),
+      c('doc.replay'),
       c('doc.syntaxhelp'),
       SEP,
       c('panel.clips'),

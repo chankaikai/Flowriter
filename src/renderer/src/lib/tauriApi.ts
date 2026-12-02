@@ -179,6 +179,8 @@ export function createTauriApi(): InkwellApi {
     notesWrite: (docPath, json) => invoke('notes_write', { docPath, json }),
     refsRead: (docPath) => invoke('refs_read', { docPath }),
     refsWrite: (docPath, json) => invoke('refs_write', { docPath, json }),
+    replayRead: (docPath) => invoke('replay_read', { docPath }),
+    replayWrite: (docPath, json) => invoke('replay_write', { docPath, json }),
     locksRead: (docPath) => invoke('locks_read', { docPath }),
     locksWrite: (docPath, json) => invoke('locks_write', { docPath, json }),
     voiceRead: (docPath) => invoke('voice_read', { docPath }),

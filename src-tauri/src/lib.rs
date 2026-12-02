@@ -353,6 +353,14 @@ fn refs_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
     sidecar_write(&c, &doc_path, "refs", &json)
 }
 #[tauri::command(rename_all = "camelCase")]
+fn replay_read(c: tauri::State<Gcm>, doc_path: String) -> String {
+    sidecar_read(&c, &doc_path, "replay")
+}
+#[tauri::command(rename_all = "camelCase")]
+fn replay_write(c: tauri::State<Gcm>, doc_path: String, json: String) -> bool {
+    sidecar_write(&c, &doc_path, "replay", &json)
+}
+#[tauri::command(rename_all = "camelCase")]
 fn voice_read(c: tauri::State<Gcm>, doc_path: String) -> String {
     sidecar_read(&c, &doc_path, "voice")
 }
@@ -2103,6 +2111,8 @@ pub fn run() {
             notes_write,
             refs_read,
             refs_write,
+            replay_read,
+            replay_write,
             locks_read,
             locks_write,
             voice_read,

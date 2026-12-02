@@ -1,5 +1,7 @@
 import type { MaterialSupport } from '../../shared/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Recorder } from '@/lib/replay'
+import { openReplay } from '@/editor/replayUi'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
 import { LivePreview, type SplitSide } from './components/LivePreview'
@@ -334,6 +336,20 @@ export default function App() {
     [publishTabs]
   )
 
+  /** 書寫回放：文件穩定後記一筆差異（只記有路徑的文件） */
+  const recorder = useRef<Recorder | null>(null)
+  if (!recorder.current) recorder.current = new Recorder({ read: (p) => window.api.replayRead(p), write: (p, j) => window.api.replayWrite(p, j) })
+  useEffect(() => {
+    const flush = () => void recorder.current?.flush()
+    const vis = () => document.visibilityState === 'hidden' && flush()
+    window.addEventListener('beforeunload', flush)
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      window.removeEventListener('beforeunload', flush)
+      document.removeEventListener('visibilitychange', vis)
+    }
+  }, [])
+
   /** 把所見即所得編輯器的最新內容同步到 mdRef（避免防抖延遲造成遺漏）。 */
   const syncFromEditor = useCallback(() => {
     if (modeRef.current === 'wysiwyg' && editorRef.current) {
@@ -356,6 +372,7 @@ export default function App() {
       const md = mdRef.current
       lastLen.current = md.length
       markDirty(md !== savedRef.current)
+      void recorder.current?.record(docRef.current.path, md)
       setStats(computeStats(md))
       setOutline(parseOutline(md))
     }, delay)
@@ -1271,6 +1288,17 @@ export default function App() {
     auditDoc: () => editorRef.current?.audit(),
     depGraph: () => editorRef.current?.depGraph(),
     syntaxHelp: () => editorRef.current?.syntaxHelp(),
+    replay: async () => {
+      const d = docRef.current
+      if (!d.path) return showToast(tr('先儲存文件，之後的每次編輯才會被記下來'))
+      syncFromEditor()
+      const data = await recorder.current!.get(d.path, mdRef.current)
+      openReplay(data, d.name, (text) => {
+        if (modeRef.current === 'wysiwyg') editorRef.current?.setMarkdown(text)
+        else sourceRef.current?.setValue(text)
+        refreshDerived()
+      })
+    },
     inboxCapture: () => void window.api.inboxShow(),
     inboxOpen: () => void window.api.inboxPath().then((p) => openPath(p)),
     openPalette: (m) => setPalette(m),

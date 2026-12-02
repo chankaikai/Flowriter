@@ -181,6 +181,8 @@ export interface InkwellApi {
   inboxClose(): void
   refsRead(docPath: string): Promise<string>
   refsWrite(docPath: string, json: string): Promise<boolean>
+  replayRead(docPath: string): Promise<string>
+  replayWrite(docPath: string, json: string): Promise<boolean>
   /** 截取視窗某區域，回傳 PNG 位元組 */
   captureRegion(r: { x: number; y: number; width: number; height: number }): Promise<ArrayBuffer | null>
   /** 把 PNG 位元組放進剪貼簿（透明底保留） */
