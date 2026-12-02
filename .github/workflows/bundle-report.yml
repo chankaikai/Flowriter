@@ -15,7 +15,6 @@ jobs:
       - name: inspect lilypond-wasm
         run: |
           d=node_modules/@sightread/lilypond-wasm
-          cat $d/package.json | head -50
-          find $d -type f -not -path "*/node_modules/*" | head -40
-          echo ======= index; cat $d/src/index.mjs | head -250
-          echo ======= runtime; grep -n "fetch\|new URL\|import.meta\|\.wasm\|\.data\|baseUrl\|assetUrl" $d/src/*.mjs | head -60
+          cat $d/src/runtime.mjs
+          echo ===== worker-body; cat $d/src/worker-body.mjs | head -80
+          echo ===== distfiles; cat $d/src/dist-files.mjs | head -20; ls -la $d/dist
