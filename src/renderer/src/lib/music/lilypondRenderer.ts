@@ -2,6 +2,7 @@ import { lilypondEvents } from './lilypondEvents'
 import type { Transport } from './player'
 import type { MusicRenderer } from './types'
 import { MusicError } from './abcRenderer'
+import { EasyError, toLilySource } from './lilypondEasy'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -133,10 +134,17 @@ export function createLilypondRenderer(): MusicRenderer & { transport(): Promise
   return {
     async render(source, target) {
       mount = target
-      src = source
       const my = ++gen
-      const text = source.replace(/^﻿/, '')
-      if (!text.trim()) throw new MusicError('這個 lilypond 圍欄是空的')
+      const raw = source.replace(/^﻿/, '')
+      if (!raw.trim()) throw new MusicError('這個 lilypond 圍欄是空的')
+      let text: string
+      try {
+        text = toLilySource(raw) // 簡易語法（右手: C D E…）先轉成正式 LilyPond
+      } catch (e) {
+        if (e instanceof EasyError) throw new MusicError(e.message)
+        throw e
+      }
+      src = text
 
       const key = hashText(text)
       const hit = cacheGet(key)

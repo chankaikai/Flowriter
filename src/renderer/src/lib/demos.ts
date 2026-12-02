@@ -134,8 +134,12 @@ export const DEMOS: Demo[] = [
     id: 'lilypond',
     title: 'LilyPond',
     lang: 'lilypond',
-    intro: ['需下載排版引擎（約 38 MB，首次使用時）。內容就是 LilyPond 原始碼。', '詳見 docs/lilypond.md。'],
-    sample: () => '\\version "2.24.0"\n\\score {\n  \\new PianoStaff <<\n    \\new Staff { \\clef treble \\key g \\major \\time 3/4 ( d\'4 g\' b\' ) }\n    \\new Staff { \\clef bass \\key g \\major g,2 d }\n  >>\n}'
+    intro: [
+      '簡易寫法（像 abc）：一行一個聲部，「右手:」「左手:」「標題:」「調:」「拍:」「速度:」「詞:」。',
+      '音名 C D E F G A B，小寫高八度，\' 再升、, 降八度；2 是兩倍長、/2 是一半；z 休止；[CEG] 和弦；- 連音線。',
+      '需下載排版引擎（約 38 MB，首次使用時）。想用完整 LilyPond 語法，含反斜線或大括號就會原樣排版。詳見 docs/lilypond.md。'
+    ],
+    sample: () => '標題: 小星星\n調: C\n拍: 4/4\n速度: 100\n右手: C C G G | A A G2 | F F E E | D D C2 |\n左手: C,2 E,2 | F,2 C,2 | A,,2 C,2 | G,,2 C,2 |'
   },
   {
     id: 'gongche',
