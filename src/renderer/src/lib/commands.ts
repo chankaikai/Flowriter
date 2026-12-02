@@ -55,6 +55,7 @@ export interface Actions {
   depGraph(): void
   syntaxHelp(): void
   replay(): void
+  askDocs(): void
   inboxCapture(): void
   inboxOpen(): void
   openPanel(p: PanelName): void
@@ -135,6 +136,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'panel.reverse', title: '逆向大綱與重複段落（AI）', group: '面板', keys: ['Mod+Alt+S'], run: () => a.openPanel('reverse') },
     { id: 'panel.refs', title: '參考資料抽屜', group: '面板', keys: ['Mod+Alt+U'], run: () => a.openPanel('refs') },
     { id: 'doc.audit', title: '文件體檢：數字一致性＋重跑代碼塊', group: '面板', keys: [], editorOnly: true, run: a.auditDoc },
+    { id: 'doc.ask', title: '問本機文件（用一句話找資料夾裡的段落）', group: '文件', keys: [], run: a.askDocs },
     { id: 'doc.replay', title: '書寫回放（看這份文件怎麼寫出來的）', group: '文件', keys: [], run: a.replay },
     { id: 'doc.syntaxhelp', title: '語法說明與示範（univer、chart、sql、@data、綁定、題註、樂譜…）', group: '面板', keys: [], editorOnly: true, run: a.syntaxHelp },
     { id: 'doc.depgraph', title: '依賴圖：表格、代碼、圖表的關聯與依序重跑', group: '面板', keys: [], editorOnly: true, run: a.depGraph },

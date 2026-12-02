@@ -123,6 +123,26 @@ fn folder_list_all(root: String) -> Vec<FileListItem> {
         .collect()
 }
 
+#[derive(serde::Serialize)]
+struct AskHit {
+    path: String,
+    name: String,
+    heading: String,
+    line: usize,
+    score: f64,
+    text: String,
+    terms: Vec<String>,
+}
+
+/// 用白話問資料夾裡的文件（本機 BM25，不連網）
+#[tauri::command]
+fn folder_ask(root: String, question: String) -> Vec<AskHit> {
+    core::ask::ask_folder(&root, &question, 12)
+        .into_iter()
+        .map(|p| AskHit { path: p.path, name: p.name, heading: p.heading, line: p.line, score: p.score, text: p.text, terms: p.terms })
+        .collect()
+}
+
 #[tauri::command]
 fn folder_search(root: String, query: String) -> Vec<SearchHit> {
     core::search_folder(&root, &query)
@@ -2088,6 +2108,7 @@ pub fn run() {
             path_trash,
             folder_list_all,
             folder_search,
+            folder_ask,
             image_save,
             file_data_url,
             history_save,

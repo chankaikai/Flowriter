@@ -140,6 +140,11 @@ pub fn rename_path(p: &str, new_name: &str) -> Option<String> {
     Some(s(&target))
 }
 
+/// 供 ask 等模組沿用同一套檔案過濾規則
+pub fn walk_markdown(dir: &Path, out: &mut Vec<PathBuf>, limit: usize) {
+    walk(dir, out, limit)
+}
+
 fn walk(dir: &Path, out: &mut Vec<PathBuf>, limit: usize) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     let mut ents: Vec<_> = rd.flatten().collect();

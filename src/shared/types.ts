@@ -15,6 +15,16 @@ export interface FileListItem {
   rel: string
 }
 
+export interface AskHit {
+  path: string
+  name: string
+  heading: string
+  line: number
+  score: number
+  text: string
+  terms: string[]
+}
+
 export interface SearchHit {
   path: string
   name: string
@@ -81,6 +91,7 @@ export interface InkwellApi {
   trashPath(path: string): Promise<boolean>
   listAll(root: string): Promise<FileListItem[]>
   searchFolder(root: string, query: string): Promise<SearchHit[]>
+  askFolder(root: string, question: string): Promise<AskHit[]>
   saveImage(docPath: string, fileName: string, data: ArrayBuffer): Promise<string | null>
   graphBuild(folder: string): Promise<LinkGraph & { files: number }>
   gitStatus(dir: string): Promise<GitStatus>

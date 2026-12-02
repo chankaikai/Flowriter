@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Recorder } from '@/lib/replay'
 import { fwRuntime, APP_CSS } from '@/export/appRuntime'
 import { openReplay } from '@/editor/replayUi'
+import { openAsk } from '@/components/AskDialog'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
 import { LivePreview, type SplitSide } from './components/LivePreview'
@@ -1295,6 +1296,10 @@ export default function App() {
     auditDoc: () => editorRef.current?.audit(),
     depGraph: () => editorRef.current?.depGraph(),
     syntaxHelp: () => editorRef.current?.syntaxHelp(),
+    askDocs: () => {
+      if (!folder) return showToast(tr('先打開一個資料夾，才能在裡面找'))
+      openAsk(folder, (p, q, ctx) => void openPath(p, q, ctx))
+    },
     replay: async () => {
       const d = docRef.current
       if (!d.path) return showToast(tr('先儲存文件，之後的每次編輯才會被記下來'))

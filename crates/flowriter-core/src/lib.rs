@@ -5,6 +5,7 @@
 //! Tauri 外殼（`src-tauri`）只負責把這些函式包成 command。
 
 pub mod ai;
+pub mod ask;
 pub mod backup;
 pub mod base64;
 pub mod cache;

@@ -25,6 +25,7 @@ const api: InkwellApi = {
   trashPath: (p) => inv('path:trash', p),
   listAll: (r) => inv('folder:listAll', r),
   searchFolder: (r, q) => inv('folder:search', r, q),
+  askFolder: () => Promise.resolve([]),
   saveImage: (d, n, data) => inv('image:save', d, n, data),
   graphBuild: (f) => inv('graph:build', f),
   gitStatus: (d) => inv('git:status', d),

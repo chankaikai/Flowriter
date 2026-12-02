@@ -123,6 +123,7 @@
 
 | 日期 | 版本 | 變更 |
 | --- | --- | --- |
+| 2026-12-03 | 0.6.0 | 新增「問本機文件」：一句白話在資料夾裡找最相關段落（本機 BM25，中文雙字詞，不連網）；Rust `core::ask`＋`folder_ask`（docs/ask.md） |
 | 2026-12-03 | 0.6.0 | Word 匯出：`chart` 圖表轉成圖片、`univer` 試算表轉成 Word 表格；流程圖／圖表／試算表遵守「隱藏渲染」（收起渲染＝保留代碼文字） |
 | 2026-12-02 | 0.6.0 | 新增「打包成互動網頁」：單一 html，表格可改、綁定數字與圖表即時重算、JS 代碼塊可執行（docs/interactive-export.md） |
 | 2026-12-02 | 0.6.0 | 新增書寫回放：自動記錄每次編輯差異，工具選單「書寫回放」可拖時間軸／播放（docs/replay.md）；Rust 新增 replay_read/replay_write |
@@ -165,3 +166,8 @@
 ## 打包成互動網頁
 
 見 [interactive-export.md](interactive-export.md)。匯出 → 互動網頁：單檔 HTML，內嵌 `fwRuntime`（`export/appRuntime.ts`，自包含、用 toString 序列化）。表格標 `data-fw-names`，綁定留成 `<span data-fw-bind>`，圖表留成 `<figure data-fw-chart>`。
+
+
+## 問本機文件
+
+見 [ask.md](ask.md)。工具選單「問本機文件」：問句去掉疑問詞 → 關鍵詞 → 對資料夾所有段落 BM25 排名，點結果跳到該段。

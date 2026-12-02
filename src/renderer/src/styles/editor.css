@@ -502,3 +502,17 @@ figure.chart { margin: 1em 0; max-width: 680px }
 .replay-range { flex: 1; }
 .replay-info { font-size: 12px; color: var(--fg-muted); white-space: nowrap; }
 .tp-solo { width: 34px; height: 30px; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--fg) 9%, var(--bg)); color: var(--fg); cursor: pointer; font-weight: 700; }
+/* 問本機文件 */
+.ask-dialog { display: flex; flex-direction: column; }
+.ask-input { display: flex; gap: 8px; padding: 12px 14px 4px; }
+.ask-input input { flex: 1; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--fg); font: 14px var(--font-ui, system-ui); }
+.ask-input .tp-solo { width: auto; padding: 0 16px; }
+.ask-note { padding: 2px 16px 8px; font-size: 12px; color: var(--fg-muted); }
+.ask-list { flex: 1; overflow: auto; padding: 0 14px 14px; color: var(--fg-muted); font-size: 13px; }
+.ask-hit { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; color: var(--fg); }
+.ask-hit:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.ask-meta { font-size: 12px; color: var(--fg-muted); margin-bottom: 4px; display: flex; gap: 6px; align-items: baseline; }
+.ask-meta b { color: var(--fg); }
+.ask-meta span { margin-left: auto; }
+.ask-text { font-size: 13.5px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+.ask-text mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 3px; }

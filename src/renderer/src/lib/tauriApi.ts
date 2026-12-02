@@ -62,6 +62,7 @@ export function createTauriApi(): InkwellApi {
     trashPath: (path) => invoke('path_trash', { path }),
     listAll: (root) => invoke('folder_list_all', { root }),
     searchFolder: (root, query) => invoke('folder_search', { root, query }),
+    askFolder: (root, question) => invoke('folder_ask', { root, question }),
     saveImage: (docPath, fileName, data) =>
       invoke('image_save', { docPath, fileName, data: Array.from(new Uint8Array(data as ArrayBuffer)) }),
     readDataUrl: (path) => invoke('file_data_url', { path }),
