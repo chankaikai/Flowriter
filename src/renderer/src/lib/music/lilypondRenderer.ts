@@ -213,6 +213,15 @@ function draw(target: HTMLElement, svgs: string[]): void {
   // LilyPond 輸出整張紙；量出實際內容範圍把四周空白裁掉，寬度 100%
   for (const svg of made) {
     try {
+      // 先拿掉整頁大小的白底矩形（它會讓內容範圍變成整張紙，下方留下大片空白）
+      const vb = svg.viewBox?.baseVal
+      if (vb && vb.width > 0) {
+        svg.querySelectorAll('rect').forEach((r) => {
+          const w = parseFloat(r.getAttribute('width') ?? '0')
+          const h = parseFloat(r.getAttribute('height') ?? '0')
+          if (w >= vb.width * 0.8 && h >= vb.height * 0.8) r.remove()
+        })
+      }
       const b = svg.getBBox()
       if (b.width > 0 && b.height > 0) {
         const pad = Math.max(b.width, b.height) * 0.01

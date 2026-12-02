@@ -1405,6 +1405,8 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
   el.appendChild(bar)
   const host = document.createElement('div')
   host.className = 'univer-host'
+  // 試算表自己處理滾輪；不讓外層文件跟著捲（Ctrl+滾輪縮放照舊）
+  host.addEventListener('wheel', (e) => { if (!e.ctrlKey) e.preventDefault() }, { passive: false })
   el.appendChild(host)
   host.textContent = '試算表載入中…'
   univerEls.set(n, el)

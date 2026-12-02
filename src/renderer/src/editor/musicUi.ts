@@ -18,6 +18,7 @@ import { svgFileName } from '@/lib/music/svgExport'
 import { svgToPng } from '@/lib/svgPng'
 import { tabEdit, type TabTool } from '@/lib/music/tabEdit'
 import { getLang, tr } from '@/lib/i18n'
+import { standaloneSvg } from '@/lib/music/svgExport'
 import { blockTools, getHide, setHide, hiddenModeFor } from './blockTools'
 
 /**
@@ -281,6 +282,23 @@ function create(lang: MusicLang, source: string, key: string, reg: Reg): Block {
             return false
           }
           return await copyElementPng(first as unknown as HTMLElement)
+        }
+      },
+      {
+        label: '複製 SVG',
+        title: '複製 SVG 向量原始碼（可貼進其他軟體）',
+        enabled: () => getHide(hl, hn) !== 'render',
+        run: async () => {
+          const first = mount.querySelector('svg')
+          if (!first) {
+            err.textContent = tr('還沒有可複製的譜面')
+            return false
+          }
+          const c = first.cloneNode(true) as SVGSVGElement
+          const r = first.getBoundingClientRect()
+          if (!c.getAttribute('viewBox') && r.width > 0) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`)
+          await navigator.clipboard.writeText(standaloneSvg(new XMLSerializer().serializeToString(c)))
+          return true
         }
       },
       {

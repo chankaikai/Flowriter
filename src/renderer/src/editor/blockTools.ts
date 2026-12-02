@@ -51,11 +51,19 @@ export function blockTools(o: BlockToolsOpts): BlockTools {
   const pill = document.createElement('div') as BlockTools
   pill.className = 'tool-pill'
   pill.contentEditable = 'false'
-  const mk = (label: string, title?: string) => {
+  const ICON = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2a1.8 1.8 0 0 0-1.8-1.8H3.8A1.8 1.8 0 0 0 2 3.3v4.9a1.8 1.8 0 0 0 1.8 1.8h.2"/></svg>'
+  const paintLabel = (b: HTMLButtonElement, label: string, icon?: boolean) => {
+    if (icon) b.innerHTML = ICON + '<span></span>'
+    else b.textContent = ''
+    if (icon) (b.lastElementChild as HTMLElement).textContent = label
+    else b.textContent = label
+  }
+  const mk = (label: string, title?: string, icon?: boolean) => {
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'tp-btn'
-    b.textContent = label
+    ;(b as any)._icon = !!icon
+    paintLabel(b, label, icon)
     if (title) b.title = title
     b.addEventListener('mousedown', (e) => e.preventDefault())
     pill.appendChild(b)
@@ -63,15 +71,16 @@ export function blockTools(o: BlockToolsOpts): BlockTools {
   }
   const flash = (b: HTMLButtonElement, label: string, ok: boolean | void, done: string) => {
     if (ok === undefined) return
-    b.textContent = ok ? done : tr('失敗')
-    window.setTimeout(() => (b.textContent = label), 1400)
+    const ic = !!(b as any)._icon
+    paintLabel(b, ok ? done : tr('失敗'), ic)
+    window.setTimeout(() => paintLabel(b, label, ic), 1400)
   }
   const painters: (() => void)[] = []
 
   if (o.copy) {
     const c = o.copy
     const label = tr('複製')
-    const b = mk(label, c.title ?? tr('複製這個區塊的 Markdown 文字'))
+    const b = mk(label, c.title ?? tr('複製這個區塊的 Markdown 文字'), true)
     b.addEventListener('click', async (e) => {
       e.stopPropagation()
       let ok = true

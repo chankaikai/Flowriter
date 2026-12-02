@@ -452,13 +452,13 @@ figure.chart { margin: 1em 0; max-width: 680px }
 
 /* ---------- 統一的區塊工具藥丸：圓角矩形＋豎線分隔（同代碼塊的 Copy 外觀） ---------- */
 .block-bar { display: flex; justify-content: flex-end; margin: 4px 0 2px; -webkit-app-region: no-drag; }
-.tool-pill { position: relative; display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--elev, var(--bg)) 88%, transparent); font: 500 12px/1 var(--font-ui, system-ui); user-select: none; }
-.tool-pill > .tp-btn { padding: 5px 11px; border: 0; background: transparent; color: var(--fg-muted, var(--fg)); cursor: pointer; white-space: nowrap; }
-.tool-pill > .tp-btn + .tp-btn { border-left: 1px solid var(--line); }
-.tool-pill > .tp-btn:first-child { border-radius: 7px 0 0 7px; }
-.tool-pill > .tp-btn:last-of-type { border-radius: 0 7px 7px 0; }
-.tool-pill > .tp-btn:only-of-type { border-radius: 7px; }
-.tool-pill > .tp-btn:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+.tool-pill { position: relative; display: inline-flex; align-items: stretch; border: 0; border-radius: 9px; background: color-mix(in srgb, var(--fg) 9%, var(--bg)); font: 600 12.5px/1 var(--font-ui, system-ui); user-select: none; }
+.tool-pill > .tp-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; background: transparent; color: var(--fg); cursor: pointer; white-space: nowrap; font: inherit; }
+.tool-pill > .tp-btn + .tp-btn { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--fg) 16%, transparent); }
+.tool-pill > .tp-btn:first-child { border-radius: 9px 0 0 9px; }
+.tool-pill > .tp-btn:last-of-type { border-radius: 0 9px 9px 0; }
+.tool-pill > .tp-btn:only-of-type { border-radius: 9px; }
+.tool-pill > .tp-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 8%, transparent); }
 .tool-pill > .tp-btn:disabled { opacity: .4; cursor: not-allowed; }
 .tp-menu { display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 130px; padding: 5px; flex-direction: column; gap: 2px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--elev, var(--bg)) 94%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .35); }
 .tp-menu.open { display: flex; }
@@ -479,3 +479,8 @@ figure.chart { margin: 1em 0; max-width: 680px }
 /* 舊的 hover 按鈕樣式已由統一藥丸取代 */
 .mermaid-copy, .music-hoverbtns, .mm-bar { display: none !important; }
 .music-tools > .tool-pill { margin: 0; }
+
+/* 樂譜工具藥丸不能被區塊裁掉；譜面自己裁 */
+.music-block { overflow: visible !important; }
+.music-stage { overflow: hidden; border-radius: 6px; }
+.univer-host { overscroll-behavior: contain; }
