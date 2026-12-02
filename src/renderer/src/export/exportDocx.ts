@@ -1,4 +1,7 @@
-import { resolveBindingsInMarkdown } from '@/lib/bindings'
+import { parseSheetJson } from '@/lib/univerSheet'
+import { univerToGrid } from '@/lib/sheetGrid'
+import { buildChartSvg, parseChartSpec } from '@/lib/chart'
+import { resolveBindingsInMarkdown, tablesFromMarkdown } from '@/lib/bindings'
 import { resolveCaptionsInMarkdown } from '@/lib/captions'
 import {
   AlignmentType,
@@ -312,21 +315,51 @@ function numberingLevels(format: (typeof LevelFormat)[keyof typeof LevelFormat],
   }))
 }
 
-async function prepareCodeImages(tree: Root, musicHidden?: (lang: string, ordinal: number) => 'code' | 'score' | null): Promise<CodeImages> {
+async function prepareCodeImages(tree: Root, mdText: string, musicHidden?: (lang: string, ordinal: number) => 'code' | 'score' | null): Promise<CodeImages> {
   const map: CodeImages = new Map()
   const ord: Record<string, number> = {}
   const codes: { lang: string; value: string; node: object }[] = []
   const walk = (ns: RootContent[]) => {
-    for (const n of ns) {
-      if (n.type === 'code') codes.push({ lang: (n.lang ?? '').toLowerCase(), value: n.value, node: n })
-      else if ('children' in n) walk(n.children as RootContent[])
+    for (let i = 0; i < ns.length; i++) {
+      const n = ns[i]
+      if (n.type === 'code') {
+        const lang = (n.lang ?? '').toLowerCase()
+        if (lang === 'univer') {
+          // 試算表 → Word 表格（收起渲染時維持 JSON 代碼文字）
+          const un = (ord.univer = (ord.univer ?? -1) + 1)
+          if (musicHidden?.('univer', un) === 'score') continue
+          const rows = univerToGrid(parseSheetJson(n.value)).sheets[0]?.rows ?? []
+          if (!rows.length) continue
+          const w = Math.max(...rows.map((r) => r.length))
+          ns[i] = {
+            type: 'table',
+            children: rows.map((r) => ({ type: 'tableRow', children: Array.from({ length: w }, (_, c) => ({ type: 'tableCell', children: [{ type: 'text', value: r[c] === null || r[c] === undefined ? '' : String(r[c]) }] })) }))
+          } as RootContent
+          continue
+        }
+        codes.push({ lang, value: n.value, node: n })
+      } else if ('children' in n) walk(n.children as RootContent[])
     }
   }
   walk(tree.children)
+  const docTables = tablesFromMarkdown(mdText)
   for (const c of codes) {
     try {
       if (c.lang === 'mermaid') {
+        const mn = (ord.mermaid = (ord.mermaid ?? -1) + 1)
+        const mmode = musicHidden?.('mermaid', mn) ?? null
+        if (mmode === 'score') continue
         const png = await svgToPng(await renderMermaid(c.value, false))
+        if (png) map.set(c.node, { images: [png], mode: 'code' })
+        continue
+      }
+      if (c.lang === 'chart') {
+        const cn = (ord.chart = (ord.chart ?? -1) + 1)
+        const cmode = musicHidden?.('chart', cn) ?? null
+        if (cmode === 'score') continue
+        const r = buildChartSvg(parseChartSpec(c.value), docTables)
+        if ('error' in r) continue
+        const png = await svgToPng(r.svg.replace('width="100%"', 'width="640" height="360"').replace(/currentColor/g, '#222'))
         if (png) map.set(c.node, { images: [png], mode: 'code' })
         continue
       }
@@ -356,7 +389,7 @@ export async function buildDocx(md: string, musicHidden?: (lang: string, ordinal
     .use(remarkMath)
     .parse(md) as Root
 
-  CODE_IMAGES = await prepareCodeImages(tree, musicHidden)
+  CODE_IMAGES = await prepareCodeImages(tree, md, musicHidden)
   const children = blocks(tree.children, { quote: 0, listLevel: 0, nextInstance: { n: 1 } })
 
   const doc = new Document({
