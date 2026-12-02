@@ -12,9 +12,10 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build:web
       - run: node scripts/bundle-report.mjs
-      - name: find hyphenation source
+      - name: inspect lilypond-wasm
         run: |
-          grep -rl "de-ch-1901" node_modules --include=*.js --include=*.mjs --include=*.json 2>/dev/null | grep -v "/\.vite/" | head -20 || true
-          echo ---
-          for p in hyphen hyphenation hypher; do ls -d node_modules/$p 2>/dev/null; done
-          npm ls hyphen 2>/dev/null | head -20 || true
+          d=node_modules/@sightread/lilypond-wasm
+          cat $d/package.json | head -50
+          find $d -type f -not -path "*/node_modules/*" | head -40
+          echo ======= index; cat $d/src/index.mjs | head -250
+          echo ======= runtime; grep -n "fetch\|new URL\|import.meta\|\.wasm\|\.data\|baseUrl\|assetUrl" $d/src/*.mjs | head -60
