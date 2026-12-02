@@ -1823,7 +1823,7 @@ export const captionsPlugin = $prose(() => new Plugin({ key: capKey, props: { de
 
 /* ------------------------------ 選語言時自動填入示範 ------------------------------ */
 // 在「空的」代碼塊把語言改成 univer／chart／sql／mermaid／abc／jianpu／tab／lilypond／gongche 時，自動填入可直接運作的示範內容。
-const DEMO_FILL = new Set(['univer', 'chart', 'sql', 'mermaid', 'abc', 'jianpu', 'tab', 'lilypond', 'gongche'])
+const DEMO_FILL = new Set(['univer', 'chart', 'sonify', 'sql', 'mermaid', 'abc', 'jianpu', 'tab', 'lilypond', 'gongche'])
 
 export const demoFillPlugin = $prose(
   () =>

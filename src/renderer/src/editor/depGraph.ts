@@ -6,6 +6,7 @@ import { runForAudit } from './runUi'
 import { runKind } from '@/lib/runner'
 import { parseBindings } from '@/lib/bindings'
 import { parseChartSpec } from '@/lib/chart'
+import { parseSonifySpec } from '@/lib/sonify'
 
 export interface GNode {
   id: string
@@ -43,6 +44,14 @@ export function buildGraph(view: EditorView): { nodes: GNode[]; edges: GEdge[] }
         const ref = parseChartSpec(code).data.split('!')[0]?.trim()
         const t = ref ? findTable(doc, ref) : null
         nodes.push({ id, kind: 'chart', label: `圖表 ${parseChartSpec(code).title || ref || ''}`.trim(), pos })
+        if (t) add(tid(t), id)
+        return false
+      }
+      if (lang === 'sonify') {
+        const sp = parseSonifySpec(code)
+        const ref = sp.data.split('!')[0]?.trim()
+        const t = ref ? findTable(doc, ref) : null
+        nodes.push({ id, kind: 'chart', label: `旋律 ${sp.title || ref || ''}`.trim(), pos })
         if (t) add(tid(t), id)
         return false
       }
