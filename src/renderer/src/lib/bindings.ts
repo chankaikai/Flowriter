@@ -115,7 +115,7 @@ export function tablesFromMarkdown(md: string): TableRef[] {
 }
 
 /** 匯出前把正文裡的 `{{…}}` 換成數值（代碼區塊內不處理）；找不到的保留原樣。 */
-export function resolveBindingsInMarkdown(md: string): string {
+export function resolveBindingsInMarkdown(md: string, live = false): string {
   if (!md.includes('{{')) return md
   const tables = tablesFromMarkdown(md)
   const parts = md.split(/(^\s*(?:`{3,}|~{3,})[\s\S]*?^\s*(?:`{3,}|~{3,})\s*$)/m)
@@ -128,7 +128,10 @@ export function resolveBindingsInMarkdown(md: string): string {
       let at = 0
       for (const b of bs) {
         const v = evalBinding(b, tables)
-        o += p.slice(at, b.from) + (v ?? p.slice(b.from, b.to))
+        const shown = v ?? p.slice(b.from, b.to)
+        // live：留成 <span>，匯出的互動網頁裡改了表格就能重算
+        const wrap = live && v !== null ? `<span data-fw-bind="${encodeURIComponent(JSON.stringify({ fn: b.fn, table: b.table, a: b.a, b: b.b }))}">${shown}</span>` : shown
+        o += p.slice(at, b.from) + wrap
         at = b.to
       }
       return o + p.slice(at)

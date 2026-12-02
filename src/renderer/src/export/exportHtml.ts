@@ -34,8 +34,8 @@ function escapeHtml(s: string): string {
 /** 譜面收起狀態：由編輯器提供，沒給就視為「代碼與譜都輸出」 */
 export type MusicHidden = (lang: string, ordinal: number) => 'code' | 'score' | null
 
-export async function renderHtmlBody(md: string, docDir: string | null, musicHidden?: MusicHidden): Promise<string> {
-  md = resolveCaptionsInMarkdown(resolveBindingsInMarkdown(md))
+export async function renderHtmlBody(md: string, docDir: string | null, musicHidden?: MusicHidden, live = false): Promise<string> {
+  md = resolveCaptionsInMarkdown(resolveBindingsInMarkdown(md, live))
   const file = await unified()
     .use(remarkParse)
     .use(remarkFrontmatter, ['yaml'])
@@ -105,6 +105,7 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
       if ('error' in r) continue
       const fig = dom.createElement('figure')
       fig.className = 'chart'
+      if (live) fig.setAttribute('data-fw-chart', encodeURIComponent(JSON.stringify(parseChartSpec(code.textContent || ''))))
       fig.innerHTML = r.svg
       code.parentElement?.replaceWith(fig)
     }
@@ -206,6 +207,12 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
     host.insertBefore(n, host.firstChild)
   }
 
+  // 互動網頁：每張表標上名稱（執行環境用來找表、綁定、圖表與代碼塊的 @data）
+  if (live) {
+    const refs = tablesFromMarkdown(md)
+    Array.from(dom.querySelectorAll('table')).forEach((t, i) => t.setAttribute('data-fw-names', JSON.stringify(refs[i]?.names ?? [])))
+  }
+
   // 本機圖片 → data URL，使匯出檔可獨立開啟
   const imgs = Array.from(dom.querySelectorAll('img'))
   await Promise.all(
@@ -220,7 +227,7 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
   return dom.body.innerHTML
 }
 
-export function buildHtmlDocument(title: string, body: string, extraCss = ''): string {
+export function buildHtmlDocument(title: string, body: string, extraCss = '', script = ''): string {
   return `<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -231,6 +238,7 @@ export function buildHtmlDocument(title: string, body: string, extraCss = ''): s
 </head>
 <body>
 ${body}
+${script ? `<script>${script.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
 </body>
 </html>
 `

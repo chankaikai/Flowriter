@@ -2,7 +2,7 @@ import type { FormatName } from '@/editor/MarkdownEditor'
 import type { SidebarTab, ThemeName } from './settings'
 import { THEMES } from './themes'
 
-export type ExportKind = 'html' | 'pdf' | 'docx' | 'md' | 'png' | 'print'
+export type ExportKind = 'html' | 'pdf' | 'docx' | 'md' | 'png' | 'print' | 'app'
 export type PanelName = 'history' | 'dashboard' | 'focus' | 'ai' | 'links' | 'tasks' | 'vault' | 'diag' | 'clips' | 'notes' | 'radar' | 'refs' | 'reverse' | 'kb' | 'fn' | 'about' | 'resumes' | 'ambient'
 
 export interface Actions {
@@ -92,6 +92,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'file.print', title: '列印…', group: '檔案', run: () => a.exportAs('print') },
     { id: 'export.pdf', title: '匯出為 PDF…', group: '匯出', run: () => a.exportAs('pdf') },
     { id: 'export.docx', title: '匯出為 Word…', group: '匯出', run: () => a.exportAs('docx') },
+    { id: 'export.app', title: '打包成互動網頁（表格可改、圖表與數字即時更新）…', group: '匯出', run: () => a.exportAs('app') },
     { id: 'export.png', title: '匯出為分享長圖…', group: '匯出', run: () => a.exportAs('png') },
     { id: 'export.cards', title: '匯出為輪播圖 3:4（ZIP）…', group: '匯出', run: () => a.exportCards('3:4', 'zip') },
     { id: 'export.cards45', title: '匯出為輪播圖 4:5（ZIP）…', group: '匯出', run: () => a.exportCards('4:5', 'zip') },

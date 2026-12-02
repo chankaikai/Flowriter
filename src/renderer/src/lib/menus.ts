@@ -38,7 +38,7 @@ export const MENUS: MenuDef[] = [
       c('file.print'),
       c('image.uploadAll'),
       c('file.git'),
-      { sub: '匯出', items: [c('export.pdf'), c('export.docx'), c('export.html'), c('export.png'), c('export.cards'), c('export.cards45'), c('export.cardsPng'), c('export.md')] },
+      { sub: '匯出', items: [c('export.pdf'), c('export.docx'), c('export.html'), c('export.app'), c('export.png'), c('export.cards'), c('export.cards45'), c('export.cardsPng'), c('export.md')] },
       SEP,
       c('tab.close'),
       c('app.quit')
@@ -524,6 +524,7 @@ export const RIBBON: RibbonTab[] = [
           r('export.pdf', 'PDF', { glyph: 'PDF', lg: true }),
           r('export.docx', 'Word', { glyph: 'DOC', lg: true }),
           r('export.html', 'HTML', { glyph: '</>', lg: true }),
+          r('export.app', '互動網頁', { glyph: 'APP', lg: true }),
           r('export.png', '長圖', { icon: 'image', lg: true }),
           r('export.cards', '輪播圖', {
             icon: 'image',

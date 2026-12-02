@@ -123,6 +123,7 @@
 
 | 日期 | 版本 | 變更 |
 | --- | --- | --- |
+| 2026-12-02 | 0.6.0 | 新增「打包成互動網頁」：單一 html，表格可改、綁定數字與圖表即時重算、JS 代碼塊可執行（docs/interactive-export.md） |
 | 2026-12-02 | 0.6.0 | 新增書寫回放：自動記錄每次編輯差異，工具選單「書寫回放」可拖時間軸／播放（docs/replay.md）；Rust 新增 replay_read/replay_write |
 | 2026-12-02 | 0.6.0 | 新增 ```sonify 數據旋律：表格數字 → 旋律，可播放、可複製成 abc 譜（docs/sonify.md） |
 | 2026-12-02 | 0.6.0 | LilyPond 簡易寫法（`右手: C D E`，像 abc，自動轉正式 LilyPond）；語法文件 docs/lilypond.md 重寫；修選單被裁、脚註往返、Univer 版本鎖定、譜子工具 |
@@ -158,3 +159,8 @@
 ## 書寫回放
 
 見 [replay.md](replay.md)。有路徑的文件每次穩定後記一筆差異到 `.inkwell/replay.json`；「書寫回放」視窗可播放、拖時間軸、複製或還原某一版。
+
+
+## 打包成互動網頁
+
+見 [interactive-export.md](interactive-export.md)。匯出 → 互動網頁：單檔 HTML，內嵌 `fwRuntime`（`export/appRuntime.ts`，自包含、用 toString 序列化）。表格標 `data-fw-names`，綁定留成 `<span data-fw-bind>`，圖表留成 `<figure data-fw-chart>`。

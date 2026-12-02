@@ -1,6 +1,7 @@
 import type { MaterialSupport } from '../../shared/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Recorder } from '@/lib/replay'
+import { fwRuntime, APP_CSS } from '@/export/appRuntime'
 import { openReplay } from '@/editor/replayUi'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
@@ -991,6 +992,12 @@ export default function App() {
         let out: string | null = null
         if (kind === 'md') {
           out = await window.api.exportFile({ name: base, ext: 'md', filterName: 'Markdown', data: md })
+        } else if (kind === 'app') {
+          showToast(tr('正在打包成互動網頁…'))
+          const body = await renderHtmlBody(md, dir, musicHiddenMode, true)
+          const look = readAppLook()
+          const html = buildHtmlDocument(base, body, optionsCss(loadExportOpts(), 'html', look) + APP_CSS, `(${fwRuntime.toString()})()`)
+          out = await window.api.exportFile({ name: base + '-app', ext: 'html', filterName: 'HTML', data: html })
         } else if (kind === 'png') {
           showToast(tr('正在繪製長圖…'))
           const body = await renderHtmlBody(md, dir, musicHiddenMode)
