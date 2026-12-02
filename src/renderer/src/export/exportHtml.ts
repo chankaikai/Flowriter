@@ -14,6 +14,8 @@ import { renderMermaid } from '@/lib/mermaid'
 import { resolveBindingsInMarkdown, tablesFromMarkdown } from '@/lib/bindings'
 import { buildChartSvg, parseChartSpec } from '@/lib/chart'
 import { resolveCaptionsInMarkdown } from '@/lib/captions'
+import { univerToGrid } from '@/lib/sheetGrid'
+import { parseSheetJson } from '@/lib/univerSheet'
 import { toAbsolutePath } from '@/lib/path'
 import { applyInlineCalcs } from '@/lib/calc'
 import { applyInlineExtDom } from '@/lib/inlineExt'
@@ -95,7 +97,10 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
   const charts = Array.from(dom.querySelectorAll('pre > code.language-chart'))
   if (charts.length) {
     const tables = tablesFromMarkdown(md)
+    let cn = -1
     for (const code of charts) {
+      cn++
+      if (musicHidden?.('chart', cn) === 'score') continue // 渲染收起：只留代碼
       const r = buildChartSvg(parseChartSpec(code.textContent || ''), tables)
       if ('error' in r) continue
       const fig = dom.createElement('figure')
@@ -105,9 +110,35 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
     }
   }
 
+  // ```univer → HTML 表格（渲染收起時只留 JSON 代碼；預設收起代碼）
+  {
+    let un = -1
+    for (const code of Array.from(dom.querySelectorAll('pre > code.language-univer'))) {
+      un++
+      if (musicHidden?.('univer', un) === 'score') continue
+      const rows = univerToGrid(parseSheetJson(code.textContent || '')).sheets[0]?.rows ?? []
+      if (!rows.length) continue
+      const tb = dom.createElement('table')
+      rows.forEach((r, i) => {
+        const tr = dom.createElement('tr')
+        const w = Math.max(...rows.map((x) => x.length))
+        for (let c = 0; c < w; c++) {
+          const cell = dom.createElement(i === 0 ? 'th' : 'td')
+          cell.textContent = r[c] === null || r[c] === undefined ? '' : String(r[c])
+          tr.appendChild(cell)
+        }
+        tb.appendChild(tr)
+      })
+      code.parentElement?.replaceWith(tb)
+    }
+  }
+
   // Mermaid → 內嵌 SVG
   const blocks = Array.from(dom.querySelectorAll('pre > code.language-mermaid'))
+  let mn = -1
   for (const code of blocks) {
+    mn++
+    if (musicHidden?.('mermaid', mn) === 'score') continue // 圖表收起：只留代碼
     try {
       const svg = await renderMermaid(code.textContent || '', false)
       const holder = dom.createElement('div')

@@ -27,6 +27,7 @@ import { sourceBox } from '@/lib/inputBox'
 import { parseBindings, evalBinding, type TableRef } from '@/lib/bindings'
 import { parseChartSpec, buildChartSvg } from '@/lib/chart'
 import { demoFor } from '@/lib/demos'
+import { blockTools, getHide, setHide, type HideState } from './blockTools'
 import { showProvenance } from './depGraph'
 import { parseCaption, numberCaptions, labelMap, XREF_RE, type Caption } from '@/lib/captions'
 import { tableToGrid, gridToTable, univerKey, univerEls, univerEpoch, listTables, tableGridOf } from './docTables'
@@ -1198,24 +1199,6 @@ function mermaidWidget(code: string, view: EditorView, getPos: () => number | un
       renderMermaid(code, dark)
         .then((svg) => {
           el.innerHTML = svg
-          const cp = document.createElement('button')
-          cp.className = 'mermaid-copy'
-          cp.textContent = tr('複製 PNG')
-          cp.title = tr('透明底、貼齊圖形外緣的 PNG')
-          cp.addEventListener('mousedown', (e) => e.preventDefault())
-          cp.addEventListener('click', async (e) => {
-            e.stopPropagation()
-            const s = el.querySelector('svg')
-            let ok = false
-            try {
-              ok = !!s && (await copyElementPng(s as unknown as HTMLElement))
-            } catch {
-              ok = false
-            }
-            cp.textContent = ok ? tr('已複製') : tr('複製失敗')
-            window.setTimeout(() => (cp.textContent = tr('複製 PNG')), 1400)
-          })
-          el.appendChild(cp)
         })
         .catch((e: unknown) => {
           el.classList.add('err')
@@ -1235,28 +1218,36 @@ export function isMermaidBlock(lang: string, code: string): boolean {
 
 const mermaidKey = new PluginKey('inkwell-mermaid')
 /** 每個圖表塊（依出現順序）目前收起的是哪一邊：code＝只看圖、graph＝只看代碼；二選一，不能兩邊都收。 */
-const mermaidHidden = new Map<number, 'code' | 'graph'>()
-
-function mermaidBar(n: number, state: 'code' | 'graph' | undefined, view: EditorView): HTMLElement {
-  const bar = document.createElement('div')
-  bar.className = 'mm-bar'
-  bar.contentEditable = 'false'
-  const mk = (label: string, tip: string, side: 'code' | 'graph') => {
-    const b = document.createElement('button')
-    b.textContent = tr(label)
-    b.title = tr(tip)
-    b.addEventListener('mousedown', (e) => e.preventDefault())
-    b.addEventListener('click', (e) => {
-      e.stopPropagation()
-      if (mermaidHidden.get(n) === side) mermaidHidden.delete(n)
-      else mermaidHidden.set(n, side)
-      view.dispatch(view.state.tr.setMeta(mermaidKey, 'refresh').setMeta('addToHistory', false))
+function mermaidBar(n: number, code: string, view: EditorView): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'block-bar'
+  row.contentEditable = 'false'
+  row.appendChild(
+    blockTools({
+      copy: { title: tr('複製這個流程圖的 Markdown 文字'), text: () => '```mermaid\n' + code + '\n```' },
+      actions: [
+        {
+          label: '複製 PNG',
+          title: '透明底、貼齊圖形外緣的 PNG',
+          enabled: () => getHide('mermaid', n) !== 'render',
+          run: async () => {
+            const svg = (row.nextElementSibling as HTMLElement | null)?.querySelector('svg')
+            return !!svg && (await copyElementPng(svg as unknown as HTMLElement))
+          }
+        }
+      ],
+      hide: {
+        get: () => getHide('mermaid', n),
+        set: (s) => {
+          setHide('mermaid', n, s)
+          view.dispatch(view.state.tr.setMeta(mermaidKey, 'refresh').setMeta('addToHistory', false))
+        },
+        codeLabel: tr('代碼'),
+        renderLabel: tr('圖表')
+      }
     })
-    return b
-  }
-  bar.appendChild(mk(state === 'code' ? '顯示代碼' : '隱藏代碼', '只留圖、收起代碼（不影響 Markdown 內容）', 'code'))
-  bar.appendChild(mk(state === 'graph' ? '顯示圖表' : '隱藏圖表', '只留代碼、收起圖表', 'graph'))
-  return bar
+  )
+  return row
 }
 
 function buildMermaid(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
@@ -1267,10 +1258,10 @@ function buildMermaid(doc: import('@milkdown/kit/prose/model').Node): Decoration
     const code = node.textContent
     if (!code.trim() || !isMermaidBlock(String(node.attrs.language ?? ''), code)) return
     const n = ordinal++
-    const st = mermaidHidden.get(n)
+    const st = getHide('mermaid', n)
     if (st === 'code') decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'mm-code-hidden' }))
-    decos.push(Decoration.widget(pos + node.nodeSize, (view) => mermaidBar(n, st, view), { side: -2, key: `mmbar-${n}-${st ?? 'x'}`, ignoreSelection: true }))
-    if (st !== 'graph') {
+    decos.push(Decoration.widget(pos + node.nodeSize, (view) => mermaidBar(n, code, view), { side: -2, key: `mmbar-${n}-${st ?? 'x'}-${code.length}`, ignoreSelection: true }))
+    if (st !== 'render') {
       decos.push(Decoration.widget(pos + node.nodeSize, (view, getPos) => mermaidWidget(code, view, getPos as () => number | undefined), { side: -1, key: `mmd-${code.length}-${code.slice(0, 40)}-${document.documentElement.dataset.tone}`, ignoreSelection: true }))
     }
   })
@@ -1331,18 +1322,6 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
     view.dispatch(view.state.tr.replaceWith(from, to, view.state.schema.text(next)).setMeta('addToHistory', false))
     return true
   }
-  const bar = document.createElement('div')
-  bar.className = 'univer-bar'
-  const btn = (label: string, run: () => Promise<void>) => {
-    const b = document.createElement('button')
-    b.textContent = tr(label)
-    b.addEventListener('mousedown', (e) => e.preventDefault())
-    b.addEventListener('click', (e) => {
-      e.stopPropagation()
-      void run().catch(() => undefined)
-    })
-    bar.appendChild(b)
-  }
   const replaceGrid = (g: Grid) => {
     handle?.dispose()
     univerEls.delete(n)
@@ -1350,37 +1329,79 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
     writeBlock(JSON.stringify(gridToUniver(g)))
     view.dispatch(view.state.tr.setMeta(univerKey, 'refresh').setMeta('addToHistory', false))
   }
-  btn('匯入 xlsx / csv', async () => {
-    const g = await window.api.sheetImport?.()
-    if (g) replaceGrid(g)
-  })
-  btn('資料來源', async () => {
-    const v = await sourceBox(source, () => window.api.sheetPickPath?.() ?? Promise.resolve(null))
-    if (v === null) return
-    source = v
-    if (!source) {
-      const snap = handle?.save()
-      if (snap) writeBlock(JSON.stringify(snap))
-      return
+  const bar = document.createElement('div')
+  bar.className = 'block-bar'
+  const tools = blockTools({
+    copy: { title: tr('複製這張試算表的 Markdown 文字（JSON）'), text: () => '```univer\n' + (handle?.save() ? JSON.stringify(handle.save()) : json) + '\n```' },
+    actions: [
+      {
+        label: '匯入',
+        title: '匯入 xlsx / csv（替換這張表）',
+        run: async () => {
+          const g = await window.api.sheetImport?.()
+          if (g) replaceGrid(g)
+        }
+      },
+      {
+        label: '匯出',
+        title: '匯出成 xlsx 或 csv',
+        doneLabel: '已匯出',
+        run: async () => {
+          const snap = handle?.save()
+          if (!snap) return false
+          return !!(await window.api.sheetExport?.('table.xlsx', univerToGrid(snap)))
+        }
+      },
+      {
+        label: '資料來源',
+        title: '連結本機檔案或網址作為資料來源',
+        run: async () => {
+          const v = await sourceBox(source, () => window.api.sheetPickPath?.() ?? Promise.resolve(null))
+          if (v === null) return
+          source = v
+          if (!source) {
+            const snap = handle?.save()
+            if (snap) writeBlock(JSON.stringify(snap))
+            return
+          }
+          const g = await window.api.sheetFetch?.(source)
+          if (g) replaceGrid(g)
+        }
+      },
+      ...(source
+        ? [
+            {
+              label: '重新整理',
+              title: '重新抓取資料來源並覆蓋表內容',
+              run: async () => {
+                const g = await window.api.sheetFetch?.(source)
+                if (g) replaceGrid(g)
+              }
+            }
+          ]
+        : [])
+    ],
+    hide: {
+      get: () => getHide('univer', n),
+      set: (st: HideState | undefined) => {
+        setHide('univer', n, st)
+        el.classList.toggle('render-off', st === 'render')
+        if (st !== 'render') window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60) // 重新量測被收起過的畫布
+        view.dispatch(view.state.tr.setMeta(univerKey, 'refresh').setMeta('addToHistory', false))
+      },
+      codeLabel: tr('代碼'),
+      renderLabel: tr('試算表')
     }
-    const g = await window.api.sheetFetch?.(source)
-    if (g) replaceGrid(g)
   })
+  bar.appendChild(tools)
   if (source) {
-    btn('重新整理', async () => {
-      const g = await window.api.sheetFetch?.(source)
-      if (g) replaceGrid(g)
-    })
     const tag = document.createElement('span')
     tag.className = 'univer-src'
     tag.textContent = '⟳ ' + source
     tag.title = source
-    bar.appendChild(tag)
+    bar.prepend(tag)
   }
-  btn('匯出 xlsx / csv', async () => {
-    const snap = handle?.save()
-    if (snap) await window.api.sheetExport?.('table.xlsx', univerToGrid(snap))
-  })
+  el.classList.toggle('render-off', getHide('univer', n) === 'render')
   el.appendChild(bar)
   const host = document.createElement('div')
   host.className = 'univer-host'
@@ -1404,6 +1425,7 @@ function buildUniver(doc: import('@milkdown/kit/prose/model').Node): DecorationS
     if (String(node.attrs.language ?? '').trim().toLowerCase() !== 'univer') return
     const n = ordinal++
     const code = node.textContent
+    if (getHide('univer', n) === 'code') decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'mm-code-hidden' }))
     decos.push(Decoration.widget(pos + node.nodeSize, (view, getPos) => univerWidget(n, code, view, getPos as () => number | undefined), { side: -1, key: `univer-${n}-${univerEpoch.get(n) ?? 0}`, ignoreSelection: true, stopEvent: () => true }))
   })
   return DecorationSet.create(doc, decos)
@@ -1495,7 +1517,7 @@ export const bindingsPlugin = $prose(
 
 /* ------------------------------ ```chart 圖表（取自文件裡的表格） ------------------------------ */
 const chartKey = new PluginKey('inkwell-chart')
-const chartCache = new WeakMap<object, DecorationSet>()
+let chartCache = new WeakMap<object, DecorationSet>()
 
 function chartWidget(code: string, tables: TableRef[]): HTMLElement {
   const el = document.createElement('div')
@@ -1509,18 +1531,58 @@ function chartWidget(code: string, tables: TableRef[]): HTMLElement {
   return el
 }
 
+function chartBar(n: number, code: string, view: EditorView): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'block-bar'
+  row.contentEditable = 'false'
+  row.appendChild(
+    blockTools({
+      copy: { title: tr('複製這個圖表的 Markdown 文字'), text: () => '```chart\n' + code + '\n```' },
+      actions: [
+        {
+          label: '複製 PNG',
+          title: '透明底的圖表 PNG',
+          enabled: () => getHide('chart', n) !== 'render',
+          run: async () => {
+            const svg = (row.nextElementSibling as HTMLElement | null)?.querySelector('svg')
+            return !!svg && (await copyElementPng(svg as unknown as HTMLElement))
+          }
+        }
+      ],
+      hide: {
+        get: () => getHide('chart', n),
+        set: (s) => {
+          setHide('chart', n, s)
+          chartCache = new WeakMap()
+          view.dispatch(view.state.tr.setMeta(chartKey, 'refresh').setMeta('addToHistory', false))
+        },
+        codeLabel: tr('代碼'),
+        renderLabel: tr('圖表')
+      }
+    })
+  )
+  return row
+}
+
 function buildCharts(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
   const hit = chartCache.get(doc)
   if (hit) return hit
   const decos: Decoration[] = []
   let tables: TableRef[] | null = null
+  let ordinal = 0
   doc.descendants((node, pos) => {
     if (node.type.name !== 'code_block') return undefined
     if (String(node.attrs.language ?? '').trim().toLowerCase() === 'chart') {
+      const n = ordinal++
+      const st = getHide('chart', n)
       tables ??= listTables(doc).map((t) => ({ index: t.index, names: t.names, grid: tableGridOf(t) }))
       const code = node.textContent
       const tb = tables
-      decos.push(Decoration.widget(pos + node.nodeSize, () => chartWidget(code, tb), { side: -1, key: `chart-${pos}-${code}-${tb.length}-${JSON.stringify(tb.map((t) => t.grid.sheets[0]?.rows)).length}`, ignoreSelection: true }))
+      if (st === 'code') decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'mm-code-hidden' }))
+      decos.push(Decoration.widget(pos + node.nodeSize, (view) => chartBar(n, code, view), { side: -2, key: `chartbar-${n}-${st ?? 'x'}-${code.length}`, ignoreSelection: true }))
+      if (st !== 'render') {
+        decos.push(Decoration.widget(pos + node.nodeSize, () => chartWidget(code, tb), { side: -1, key: `chart-${pos}-${code}-${tb.length}-${JSON.stringify(tb.map((t) => t.grid.sheets[0]?.rows)).length}`, ignoreSelection: true }))
+      }
     }
     return false
   })
@@ -1620,6 +1682,115 @@ export const demoFillPlugin = $prose(
           return false
         })
         return hit ? tr : null
+      }
+    })
+)
+
+/* ------------------------------ 圖片：複製／隱藏（代碼＝![]() 原文、渲染＝圖片本身） ------------------------------ */
+// 預設只顯示圖片（代碼收起）。藥丸：[複製 | 複製 PNG | 隱藏▾]；「顯示」後在圖片下面多出一行 Markdown 原文；
+// 「隱藏渲染」則只剩原文。只處理獨立成塊的圖片（image-block）；行內小圖不加工具。
+
+const imgKey = new PluginKey('inkwell-image-tools')
+
+function imageSource(node: import('@milkdown/kit/prose/model').Node): string {
+  const alt = String(node.attrs.caption ?? node.attrs.alt ?? '')
+  return `![${alt}](${String(node.attrs.src ?? '')})`
+}
+
+async function imgToPng(img: HTMLImageElement): Promise<boolean> {
+  const w = img.naturalWidth
+  const h = img.naturalHeight
+  if (!w || !h) return false
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  c.getContext('2d')!.drawImage(img, 0, 0)
+  const blob: Blob | null = await new Promise((res) => c.toBlob(res, 'image/png'))
+  return !!blob && (await window.api.clipboardPng(await blob.arrayBuffer()))
+}
+
+function imageBar(n: number, node: import('@milkdown/kit/prose/model').Node, view: EditorView, getPos: () => number | undefined): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'block-bar img-bar'
+  row.contentEditable = 'false'
+  const src = imageSource(node)
+  const size = node.nodeSize
+  const st0 = getHide('image', n)
+  if (st0 !== 'code') row.classList.add('pinned') // 有東西被切換過（顯示了代碼或收起了圖片）：工具常駐
+  row.appendChild(
+    blockTools({
+      copy: { title: tr('複製這張圖片的 Markdown 文字'), text: () => src },
+      actions: [
+        {
+          label: '複製 PNG',
+          title: '把圖片複製到剪貼簿',
+          enabled: () => getHide('image', n) !== 'render',
+          run: async () => {
+            const end = getPos()
+            if (end === undefined) return false
+            const dom = view.nodeDOM(end - size) as HTMLElement | null
+            const img = dom?.querySelector('img')
+            return !!img && (await imgToPng(img))
+          }
+        }
+      ],
+      hide: {
+        get: () => getHide('image', n),
+        set: (s) => {
+          setHide('image', n, s)
+          view.dispatch(view.state.tr.setMeta(imgKey, 'refresh').setMeta('addToHistory', false))
+        },
+        codeLabel: tr('代碼'),
+        renderLabel: tr('圖片')
+      }
+    })
+  )
+  return row
+}
+
+function buildImages(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {
+  const decos: Decoration[] = []
+  let n = 0
+  doc.descendants((node, pos) => {
+    if (node.type.name !== 'image-block') return undefined
+    const i = n++
+    const st = getHide('image', i)
+    const end = pos + node.nodeSize
+    if (st === 'render') decos.push(Decoration.node(pos, end, { class: 'img-render-off' }))
+    decos.push(Decoration.widget(end, (view, getPos) => imageBar(i, node, view, getPos as () => number | undefined), { side: -2, key: `imgbar-${i}-${st ?? 'x'}-${String(node.attrs.src ?? '').length}`, ignoreSelection: true }))
+    if (st !== 'code') {
+      const text = imageSource(node)
+      decos.push(
+        Decoration.widget(
+          end,
+          () => {
+            const pre = document.createElement('pre')
+            pre.className = 'img-src'
+            pre.contentEditable = 'false'
+            pre.textContent = text
+            return pre
+          },
+          { side: -1, key: `imgsrc-${i}-${text}`, ignoreSelection: true }
+        )
+      )
+    }
+    return false
+  })
+  return DecorationSet.create(doc, decos)
+}
+
+export const imageToolsPlugin = $prose(
+  () =>
+    new Plugin({
+      key: imgKey,
+      state: {
+        init: (_c, st) => buildImages(st.doc),
+        apply: (tr, old) => (tr.docChanged || tr.getMeta(imgKey) === 'refresh' ? buildImages(tr.doc) : old)
+      },
+      props: {
+        decorations(st) {
+          return imgKey.getState(st)
+        }
       }
     })
 )
@@ -1949,6 +2120,7 @@ export const extraPlugins = [
   bindingsPlugin,
   chartPlugin,
   captionsPlugin,
+  imageToolsPlugin,
   demoFillPlugin,
   lockPlugin,
   levelPlugin,

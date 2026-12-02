@@ -62,12 +62,8 @@ interface Reg {
   live: Set<string>
   view: EditorView | null
 }
-/** 只顯示譜、隱藏代碼的圍欄（跨編輯器重建保留，純 UI 狀態，不寫進 md） */
-/** 每個圍欄只能收起「代碼」或「譜面」其中一個（兩個都收起就什麼都看不到） */
-const hidden = new Map<string, 'code' | 'score'>()
-const keyOf = (lang: string, ordinal: number) => `music-${lang}-${ordinal}`
-/** 匯出時查詢：第 ordinal 個該語言的譜目前收起了什麼（null＝兩者都顯示） */
-export const musicHiddenMode = (lang: string, ordinal: number): 'code' | 'score' | null => hidden.get(keyOf(lang, ordinal)) ?? null
+/** 隱藏狀態走共用登錄表（editor/blockTools.ts）：每個圍欄只能收起「代碼」或「譜面」其中一個；匯出時查詢也是同一份 */
+export const musicHiddenMode = (lang: string, ordinal: number): 'code' | 'score' | null => hiddenModeFor(lang, ordinal)
 
 function schedule(b: Block, immediate = false): void {
   window.clearTimeout(b.timer)
@@ -259,122 +255,88 @@ function create(lang: MusicLang, source: string, key: string, reg: Reg): Block {
   const select = document.createElement('select')
   select.className = 'music-part'
   select.title = tr('聲部')
-  /* ---- 右上角工具：Copy（複製譜的 Markdown 文字）＋ Hide（二級選單：隱藏代碼／隱藏譜面，兩者不能同時隱藏） ---- */
+  /* ---- 右上角工具藥丸：[複製 | 複製 PNG | 下載 PNG | 隱藏▾]（同代碼塊 Copy 的外觀；隱藏二級選單：代碼／譜面只能收一個） ---- */
+  const kk = /^music-(.+)-(\d+)$/.exec(key)
+  const hl = kk?.[1] ?? lang
+  const hn = kk ? +kk[2] : 0
   const tools = document.createElement('div')
   tools.className = 'music-tools'
-  const copyBtn = document.createElement('button')
-  copyBtn.textContent = tr('複製')
-  copyBtn.title = tr('複製這份譜的 Markdown 文字')
-  const hideBtn = document.createElement('button')
-  const menu = document.createElement('div')
-  menu.className = 'music-hide-menu'
-  const itemCode = document.createElement('button')
-  const itemScore = document.createElement('button')
-  menu.append(itemCode, itemScore)
-  tools.append(copyBtn, hideBtn, menu)
   const paintHide = () => {
-    const m = hidden.get(key)
-    hideBtn.textContent = m ? tr('顯示') : tr('隱藏')
-    hideBtn.title = tr('隱藏代碼或譜面（不影響 Markdown 內容；匯出時以目前看到的為準）')
-    itemCode.textContent = m === 'code' ? tr('顯示代碼') : tr('隱藏代碼')
-    itemScore.textContent = m === 'score' ? tr('顯示譜面') : tr('隱藏譜面')
-    // 一邊收起時，另一邊的「隱藏」不能按（避免兩個都看不到）；已收起的那一邊按了是「顯示」
-    itemCode.disabled = m === 'score'
-    itemScore.disabled = m === 'code'
-    el.classList.toggle('score-hidden', m === 'score')
+    const m = getHide(hl, hn)
+    el.classList.toggle('score-hidden', m === 'render')
     el.classList.toggle('code-off', m === 'code')
   }
-  const toggle = (what: 'code' | 'score') => {
-    const cur = hidden.get(key)
-    if (cur && cur !== what) return
-    if (cur === what) hidden.delete(key)
-    else hidden.set(key, what)
-    paintHide()
-    menu.classList.remove('open')
-    const v = reg.view
-    if (v && !v.isDestroyed) v.dispatch(v.state.tr.setMeta(musicKey, 'rebuild'))
-  }
-  for (const btn of [copyBtn, hideBtn, itemCode, itemScore]) btn.addEventListener('mousedown', (e) => e.preventDefault())
-  itemCode.addEventListener('click', () => toggle('code'))
-  itemScore.addEventListener('click', () => toggle('score'))
-  copyBtn.addEventListener('click', async () => {
-    let ok = true
-    try {
-      await navigator.clipboard.writeText(b.source)
-    } catch {
-      ok = false
+  const pill = blockTools({
+    copy: { title: tr('複製這份譜的 Markdown 文字'), text: () => b.source },
+    actions: [
+      {
+        label: '複製 PNG',
+        title: '透明底、貼齊譜面外緣的 PNG',
+        enabled: () => getHide(hl, hn) !== 'render',
+        run: async () => {
+          const first = mount.querySelector('svg')
+          if (!first) {
+            err.textContent = tr('還沒有可複製的譜面')
+            return false
+          }
+          return await copyElementPng(first as unknown as HTMLElement)
+        }
+      },
+      {
+        label: '下載 PNG',
+        title: '把這塊譜存成 PNG 檔（不含代碼）',
+        doneLabel: '已下載',
+        enabled: () => getHide(hl, hn) !== 'render',
+        run: async () => {
+          const svgs = [...mount.querySelectorAll('svg')]
+          if (!svgs.length) {
+            err.textContent = tr('還沒有可下載的譜面')
+            return false
+          }
+          for (let i = 0; i < svgs.length; i++) {
+            const c = svgs[i].cloneNode(true) as SVGSVGElement
+            const r = svgs[i].getBoundingClientRect()
+            if (!c.getAttribute('viewBox') && r.width > 0) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`)
+            const png = await svgToPng(new XMLSerializer().serializeToString(c), 3)
+            if (!png) continue
+            const a = document.createElement('a')
+            a.href = URL.createObjectURL(new Blob([png.data as BlobPart], { type: 'image/png' }))
+            a.download = svgFileName(lang, i, svgs.length).replace(/\.svg$/i, '.png')
+            document.body.appendChild(a)
+            a.click()
+            a.remove()
+            window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+            await new Promise((res) => window.setTimeout(res, 250)) // 多頁時錯開，避免被當成連續彈出而擋掉
+          }
+          return true
+        }
+      }
+    ],
+    hide: {
+      get: () => getHide(hl, hn),
+      set: (st) => {
+        setHide(hl, hn, st)
+        paintHide()
+        const v = reg.view
+        if (v && !v.isDestroyed) v.dispatch(v.state.tr.setMeta(musicKey, 'rebuild'))
+      },
+      codeLabel: tr('代碼'),
+      renderLabel: tr('譜面')
     }
-    copyBtn.textContent = ok ? tr('已複製') : tr('複製失敗')
-    window.setTimeout(() => (copyBtn.textContent = tr('複製')), 1400)
   })
-  hideBtn.addEventListener('click', () => {
-    const m = hidden.get(key)
-    if (m) toggle(m) // 已經有東西收起：直接還原
-    else menu.classList.toggle('open')
-  })
-  document.addEventListener('mousedown', (e) => {
-    if (!tools.contains(e.target as Node)) menu.classList.remove('open')
-  })
+  tools.append(pill)
   if (lang === 'abc' || lang === 'mei' || lang === 'xml') bar.append(select)
   const tp = makeTransport()
   bar.append(tp.wrap)
 
-  /* ---- 滑到譜面上才出現：複製 PNG／下載 PNG（譜面被隱藏時整個不出現） ---- */
   const stage = document.createElement('div')
   stage.className = 'music-stage'
-  const hover = document.createElement('div')
-  hover.className = 'music-hoverbtns'
-  const pngBtn = document.createElement('button')
-  pngBtn.textContent = tr('複製 PNG')
-  pngBtn.title = tr('透明底、貼齊譜面外緣的 PNG')
-  const dlBtn = document.createElement('button')
-  dlBtn.textContent = tr('下載 PNG')
-  dlBtn.title = tr('把這塊譜存成 PNG 檔（不含代碼）')
-  hover.append(pngBtn, dlBtn)
-  for (const x of [pngBtn, dlBtn]) x.addEventListener('mousedown', (e) => e.preventDefault())
-  pngBtn.addEventListener('click', async () => {
-    const first = mount.querySelector('svg')
-    if (!first) {
-      err.textContent = tr('還沒有可複製的譜面')
-      return
-    }
-    let ok = false
-    try {
-      ok = await copyElementPng(first as unknown as HTMLElement)
-    } catch {
-      ok = false
-    }
-    pngBtn.textContent = ok ? tr('已複製') : tr('複製失敗')
-    window.setTimeout(() => (pngBtn.textContent = tr('複製 PNG')), 1400)
-  })
-  dlBtn.addEventListener('click', async () => {
-    const svgs = [...mount.querySelectorAll('svg')]
-    if (!svgs.length) {
-      err.textContent = tr('還沒有可下載的譜面')
-      return
-    }
-    for (let i = 0; i < svgs.length; i++) {
-      const c = svgs[i].cloneNode(true) as SVGSVGElement
-      const r = svgs[i].getBoundingClientRect()
-      if (!c.getAttribute('viewBox') && r.width > 0) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`)
-      const png = await svgToPng(new XMLSerializer().serializeToString(c), 3)
-      if (!png) continue
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([png.data as BlobPart], { type: 'image/png' }))
-      a.download = svgFileName(lang, i, svgs.length).replace(/\.svg$/i, '.png')
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-      await new Promise((res) => window.setTimeout(res, 250)) // 多頁時錯開，避免被當成連續彈出而擋掉
-    }
-  })
   paintHide()
   const mount = document.createElement('div')
   mount.className = 'music-mount'
   const err = document.createElement('div')
   err.className = 'music-err'
-  stage.append(hover, mount)
+  stage.append(mount)
   el.append(tools, bar, stage, err)
   const b: Block = { lang, el, mount, err, bar, select, tp, player: null, transport: null, lit: [], litKey: '', ranges: [], base: 0, loading: false, engine: createEngine(lang), part: 'all', source, timer: 0, seq: 0, dead: false }
   select.addEventListener('change', () => {
@@ -421,7 +383,7 @@ function build(doc: PMNode, reg: Reg): DecorationSet {
     // xml 圍欄很常是普通的 XML 範例；不是 MusicXML 的就維持一般代碼塊，不顯示譜面也不報錯
     if (lang === 'xml' && !/<score-(partwise|timewise)[\s>]/.test(node.textContent)) return
     const n = (counts[lang] = (counts[lang] ?? -1) + 1)
-    const key = keyOf(lang, n)
+    const key = `music-${lang}-${n}`
     alive.add(key)
     const code = node.textContent
     const existing = reg.blocks.get(key)
@@ -434,7 +396,7 @@ function build(doc: PMNode, reg: Reg): DecorationSet {
       syncParts(existing)
       schedule(existing)
     }
-    decos.push(Decoration.node(pos, pos + node.nodeSize, { class: hidden.get(key) === 'code' ? 'music-code-hidden' : 'music-joined' }))
+    decos.push(Decoration.node(pos, pos + node.nodeSize, { class: getHide(lang, n) === 'code' ? 'music-code-hidden' : 'music-joined' }))
     decos.push(
       Decoration.widget(
         pos + node.nodeSize,

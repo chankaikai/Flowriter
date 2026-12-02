@@ -402,8 +402,6 @@ body.sp-dragging * { -webkit-app-region: no-drag !important; }
 /* Univer 試算表 */
 .univer-sheet { margin: 0.6em 0 1em; border: 1px solid var(--border, #8884); border-radius: 8px; overflow: hidden }
 .univer-host { height: 380px; position: relative }
-.univer-bar { display: flex; gap: 6px; padding: 4px 8px; border-bottom: 1px solid var(--border, #8884) }
-.univer-bar button { font-size: 12px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer }
 
 /* 表格編輯器對話框 / 表格上的入口按鈕 */
 .univer-dialog-mask { position: fixed; inset: 0; z-index: 9999; background: #0008; display: flex; align-items: center; justify-content: center }
@@ -451,3 +449,33 @@ figure.chart { margin: 1em 0; max-width: 680px }
 .help-sample-head { display: flex; justify-content: space-between; align-items: center; margin-top: 14px }
 .help-sample-head button { margin-left: 6px; font-size: 12px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--border, #8886); background: transparent; color: inherit; cursor: pointer }
 .help-sample { margin: 6px 0; padding: 10px 12px; border-radius: 8px; background: #8881; overflow: auto; white-space: pre-wrap; word-break: break-all; font-size: 13px }
+
+/* ---------- 統一的區塊工具藥丸：圓角矩形＋豎線分隔（同代碼塊的 Copy 外觀） ---------- */
+.block-bar { display: flex; justify-content: flex-end; margin: 4px 0 2px; -webkit-app-region: no-drag; }
+.tool-pill { position: relative; display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--elev, var(--bg)) 88%, transparent); font: 500 12px/1 var(--font-ui, system-ui); user-select: none; }
+.tool-pill > .tp-btn { padding: 5px 11px; border: 0; background: transparent; color: var(--fg-muted, var(--fg)); cursor: pointer; white-space: nowrap; }
+.tool-pill > .tp-btn + .tp-btn { border-left: 1px solid var(--line); }
+.tool-pill > .tp-btn:first-child { border-radius: 7px 0 0 7px; }
+.tool-pill > .tp-btn:last-of-type { border-radius: 0 7px 7px 0; }
+.tool-pill > .tp-btn:only-of-type { border-radius: 7px; }
+.tool-pill > .tp-btn:hover:not(:disabled) { color: var(--fg); background: var(--hover); }
+.tool-pill > .tp-btn:disabled { opacity: .4; cursor: not-allowed; }
+.tp-menu { display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 130px; padding: 5px; flex-direction: column; gap: 2px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--elev, var(--bg)) 94%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .35); }
+.tp-menu.open { display: flex; }
+.tp-menu button { text-align: left; font: 500 12.5px/1.2 var(--font-ui, system-ui); padding: 7px 10px; border-radius: 7px; border: 0; background: transparent; color: var(--fg); cursor: pointer; }
+.tp-menu button:hover:not(:disabled) { background: var(--hover); }
+.tp-menu button:disabled { opacity: .4; cursor: not-allowed; }
+.univer-sheet .block-bar { padding: 4px 8px; border-bottom: 1px solid var(--border, #8884); margin: 0; align-items: center; gap: 8px }
+.univer-sheet.render-off .univer-host { display: none }
+.univer-sheet.render-off .block-bar { border-bottom: 0 }
+/* 圖片工具：預設滑過才出現，貼在圖片右上角；有切換過就常駐 */
+.img-bar { position: relative; height: 0; margin: 0; padding-right: 8px; overflow: visible; opacity: 0; transition: opacity .15s; z-index: 6; }
+.img-bar .tool-pill { transform: translateY(-38px); }
+.milkdown-image-block:hover + .img-bar, .img-bar:hover, .img-bar.pinned { opacity: 1; }
+.img-bar.pinned { height: auto; margin: 4px 0 2px; }
+.img-bar.pinned .tool-pill { transform: none; }
+.img-render-off { display: none !important; }
+.img-src { margin: 2px 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--block-bg); border: 1px solid var(--line); font: 12.5px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; color: var(--fg-muted); }
+/* 舊的 hover 按鈕樣式已由統一藥丸取代 */
+.mermaid-copy, .music-hoverbtns, .mm-bar { display: none !important; }
+.music-tools > .tool-pill { margin: 0; }
