@@ -1298,7 +1298,16 @@ export default function App() {
       setPanel('about')
       void window.api.updateCheck()
     },
-    format: (name: FormatName) => editorRef.current?.format(name),
+    format: (name: FormatName) => {
+      const ed = editorRef.current
+      if (!ed) return showToast(tr('編輯器尚未就緒，請先點一下文件內容'))
+      try {
+        ed.format(name)
+      } catch (e) {
+        console.error('[format]', name, e)
+        showToast(tr('指令執行失敗：') + String((e as Error)?.message ?? e).slice(0, 80))
+      }
+    },
     zoom: (d) => update({ fontSize: Math.max(13, Math.min(26, settings.fontSize + d)) }),
     fullscreen: () => window.api.toggleFullscreen(),
     closeTab: () => void closeTab(activeIdRef.current),

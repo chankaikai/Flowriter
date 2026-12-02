@@ -449,7 +449,7 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
 
     format(name) {
       const c = crepeRef.current
-      if (!c) return
+      if (!c) throw new Error('編輯器尚未建立')
       const run = (key: Parameters<typeof callCommand>[0], payload?: unknown) =>
         c.editor.action(callCommand(key as never, payload as never))
       switch (name) {
