@@ -12,9 +12,3 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build:web
       - run: node scripts/bundle-report.mjs
-      - name: inspect lilypond-wasm
-        run: |
-          d=node_modules/@sightread/lilypond-wasm
-          cat $d/src/runtime.mjs
-          echo ===== worker-body; cat $d/src/worker-body.mjs | head -80
-          echo ===== distfiles; cat $d/src/dist-files.mjs | head -20; ls -la $d/dist

@@ -78,3 +78,7 @@
 ## 三、MEI／MusicXML 為什麼還是 XML
 
 `mei`、`xml` 圍欄是**交換格式**：給從 MuseScore、Sibelius 等軟體匯出的檔案貼進來顯示用，不是手寫的。新手請用 `abc`（五線譜）、`lilypond` 簡易寫法、`jianpu`（簡譜）、`tab`（六線譜）、`gongche`（工尺譜）。各自語法見 docs 目錄的對應文件。
+
+## 引擎下載（首次使用）
+
+LilyPond 引擎（wasm 約 15 MB＋runtime 資料約 15.5 MB）**不在安裝包內**。第一次渲染 lilypond 譜時，程式會從 jsDelivr（`cdn.jsdelivr.net/npm/@sightread/lilypond-wasm`）下載，顯示進度；下載後以 SHA-256 驗證並永久快取，之後離線可用。第一次若無網路，譜子會顯示下載失敗的提示，連上網後再編輯一下即可重試。實作：`vite.web.config.mts` 的 `lilyRemote` 外掛（同時掛在 worker 外掛清單）。
