@@ -18,6 +18,7 @@ import { svgFileName } from '@/lib/music/svgExport'
 import { svgToPng } from '@/lib/svgPng'
 import { tabEdit, type TabTool } from '@/lib/music/tabEdit'
 import { getLang, tr } from '@/lib/i18n'
+import { blockTools, getHide, setHide, hiddenModeFor } from './blockTools'
 
 /**
  * 樂譜預覽：語言命中（目前只有 abc）的圍欄代碼塊，下面畫一個唯讀的 widget。
