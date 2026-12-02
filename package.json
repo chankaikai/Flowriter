@@ -24,8 +24,8 @@
     "verovio": "^6.4.1",
     "@sightread/lilypond-wasm": "^0.2.0",
     "electron-updater": "^6.6.2",
-    "@univerjs/presets": ">=0.24.0",
-    "@univerjs/preset-sheets-core": "^0.24.0"
+    "@univerjs/presets": "0.24.0",
+    "@univerjs/preset-sheets-core": "0.24.0"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.8.0",

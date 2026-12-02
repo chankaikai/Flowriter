@@ -17,6 +17,28 @@ export function parseSheetJson(text: string): Record<string, unknown> {
   return EMPTY
 }
 
+// Univer 會把焦點留在自己的輸入層；點到試算表以外的地方（功能區、選單…）時主動釋放，
+// 否則編輯器指令收不到焦點，功能區按鈕看起來「點了沒反應」。
+let guardOn = false
+function installFocusGuard(): void {
+  if (guardOn) return
+  guardOn = true
+  document.addEventListener(
+    'mousedown',
+    (e) => {
+      const a = document.activeElement as HTMLElement | null
+      if (!a || !a.closest?.('.univer-host')) return
+      if ((e.target as HTMLElement | null)?.closest?.('.univer-host')) return
+      try {
+        a.blur()
+      } catch {
+        /* ignore */
+      }
+    },
+    true
+  )
+}
+
 export async function mountUniver(
   container: HTMLElement,
   json: string,
@@ -28,13 +50,29 @@ export async function mountUniver(
     import('@univerjs/preset-sheets-core/locales/zh-TW'),
     import('@univerjs/preset-sheets-core/lib/index.css')
   ])
-  const { univer, univerAPI } = createUniver({
-    locale: LocaleType.ZH_TW,
-    locales: { [LocaleType.ZH_TW]: mergeLocales(zhTW.default) },
-    darkMode: document.documentElement.dataset.tone === 'dark',
-    presets: [UniverSheetsCorePreset({ container })]
-  })
-  univerAPI.createWorkbook(parseSheetJson(json) as any)
+  installFocusGuard()
+  let created: ReturnType<typeof createUniver>
+  try {
+    created = createUniver({
+      locale: LocaleType.ZH_TW,
+      locales: { [LocaleType.ZH_TW]: mergeLocales((zhTW as any).default ?? zhTW) },
+      darkMode: document.documentElement.dataset.tone === 'dark',
+      presets: [UniverSheetsCorePreset({ container })]
+    })
+  } catch (e) {
+    throw new Error(String((e as Error)?.message ?? e) + '（請確認 @univerjs/presets 與 preset-sheets-core 為同一版本，重新 npm install）')
+  }
+  const { univer, univerAPI } = created
+  try {
+    univerAPI.createWorkbook(parseSheetJson(json) as any)
+  } catch (e) {
+    try {
+      univer.dispose()
+    } catch {
+      /* ignore */
+    }
+    throw e
+  }
   let timer = 0
   const sub = univerAPI.addEvent(univerAPI.Event.CommandExecuted, (e: { type?: number }) => {
     // 只處理會改資料的指令（mutation），避免選取、捲動也觸發儲存
