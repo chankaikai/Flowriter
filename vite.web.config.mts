@@ -12,7 +12,7 @@ const slim = (): Plugin => ({
   transform(code, id) {
     const f = id.split('?')[0].replace(/\\/g, '/')
     const m = /@univerjs\/engine-render\/lib\/es\/([a-z0-9-]+)-[\w-]{8}\.js$/.exec(f)
-    if (m && /^(?:[a-z]{2,3}(?:-[a-z0-9]+)*)$/.test(m[1]) && m[1] !== 'index' && code.length > 20000) {
+    if (m && /^(?:[a-z]{2,3}(?:-[a-z0-9]+)*)$/.test(m[1]) && m[1] !== 'index' && m[1] !== 'en-us' && /^const \w+=\["/.test(code.trimStart())) {
       return { code: 'export default []\n', map: null }
     }
     return null

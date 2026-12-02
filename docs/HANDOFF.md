@@ -137,7 +137,7 @@
 | 2026-12-02 | 0.6.0 | 語法說明與示範對話框、語言選單加入 univer／chart／lilypond／gongche、空代碼塊選語言自動填示範 |
 | 2026-12-01 | 0.6.0 | 依賴圖與依序重跑（命令面板「依賴圖」） |
 | 2026-12-01 | 0.6.0 | 題註與交叉引用自動編號（`{#tab:id}`／`{@tab:id}`） |
-| 2026-12-03 | 0.6.0 | 前端瘦身：`vite.web.config.mts` 的 slim 插件把 Univer 的 65 個多語斷字詞典換成空模組（約 4MB）、不輸出 ttf/woff 重複字型（僅留 woff2）；新增 `scripts/bundle-report.mjs` 與手動工作流 bundle-report 做體積分析 |
+| 2026-12-03 | 0.6.0 | 前端瘦身：`vite.web.config.mts` 的 slim 插件（僅替換以字串陣列開頭的詞典檔，保留 en-us 等真實模組）把 Univer 的 65 個多語斷字詞典換成空模組（約 4MB）、不輸出 ttf/woff 重複字型（僅留 woff2）；新增 `scripts/bundle-report.mjs` 與手動工作流 bundle-report 做體積分析 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
