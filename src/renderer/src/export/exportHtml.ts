@@ -48,7 +48,7 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
     })
     .use(rehypeRaw)
     .use(rehypeSlug)
-    .use(rehypeKatex, { output: 'mathml', throwOnError: false })
+    .use(rehypeKatex, { output: 'mathml' as const, throwOnError: false })
     .use(rehypeHighlight, { detect: false, ignoreMissing: true, plainText: ['mermaid'] })
     .use(rehypeStringify)
     .process(applyInlineCalcs(md))

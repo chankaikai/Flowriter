@@ -340,7 +340,7 @@ function FolderSearch({
 }: {
   root: string | null
   focusSignal: number
-  onOpen(path: string, query: string): void
+  onOpen(path: string, query: string, context?: string): void
 }) {
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<SearchHit[]>([])
