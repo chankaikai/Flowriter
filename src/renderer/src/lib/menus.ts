@@ -161,6 +161,7 @@ export const MENUS: MenuDef[] = [
       c('doc.collab'),
       c('doc.seal'),
       c('doc.verifyseal'),
+      c('doc.perf'),
       c('doc.replay'),
       c('doc.syntaxhelp'),
       SEP,

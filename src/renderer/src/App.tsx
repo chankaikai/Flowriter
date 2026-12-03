@@ -1408,6 +1408,28 @@ export default function App() {
         stop: stopCollab
       })
     },
+    perfCheck: async () => {
+      syncFromEditor()
+      const md = mdRef.current
+      const time = (f: () => unknown, n = 3) => {
+        const t0 = performance.now()
+        for (let i = 0; i < n; i++) f()
+        return (performance.now() - t0) / n
+      }
+      const ms = (v: number) => `${v.toFixed(1)} ms`
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+      const rows = [
+        `${tr('文件大小')}：${md.length.toLocaleString()} ${tr('字元')}，${md.split('\n').length.toLocaleString()} ${tr('行')}`,
+        nav ? `${tr('視窗載入到前端就緒')}：${ms(nav.domContentLoadedEventEnd)}（${tr('載入完成')} ${ms(nav.loadEventEnd)}）` : '',
+        `${tr('序列化整份文件（編輯器→Markdown）')}：${ms(time(() => editorRef.current?.getMarkdown()))}`,
+        `${tr('字數統計')}：${ms(time(() => computeStats(md)))}`,
+        `${tr('大綱解析')}：${ms(time(() => parseOutline(md)))}`,
+        `${tr('Rust 命令往返（statFile）')}：${ms(await (async () => { const t0 = performance.now(); for (let i = 0; i < 5; i++) await window.api.statFile('.'); return (performance.now() - t0) / 5 })())}`,
+        `${tr('JS 堆積記憶體')}：${((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) ? (((performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize) / 1048576).toFixed(0) + ' MB' : tr('（此環境不提供）')}`,
+        `${tr('頁面 DOM 節點數')}：${document.getElementsByTagName('*').length.toLocaleString()}`
+      ].filter(Boolean)
+      showSealResult(tr('效能自檢'), [...rows, tr('把這些數字貼給開發者，就能看出哪裡慢。數值是幾次測量的平均。')])
+    },
     askDocs: () => {
       if (!folder) return showToast(tr('先打開一個資料夾，才能在裡面找'))
       openAsk(folder, (p, q, ctx) => void openPath(p, q, ctx))

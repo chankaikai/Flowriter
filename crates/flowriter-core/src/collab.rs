@@ -62,20 +62,37 @@ pub fn join_blocks(blocks: &[String], trailing_newline: bool) -> String {
     out
 }
 
-/// LCS 對齊：回傳 a 的每個索引對應到 b 的哪個索引
+/// LCS 對齊：回傳 a 的每個索引對應到 b 的哪個索引。
+/// 先剝掉相同的頭尾（一般編輯只動一小塊），只對中間做 O(n·m) 的 DP；
+/// 中間還是太大（超過 400 萬格）就放棄對齊，交給呼叫端當成整塊變動。
 fn lcs_map(a: &[String], b: &[String]) -> Vec<Option<usize>> {
+    let mut map = vec![None; a.len()];
+    let mut head = 0;
+    while head < a.len() && head < b.len() && a[head] == b[head] {
+        map[head] = Some(head);
+        head += 1;
+    }
+    let (mut ta, mut tb) = (a.len(), b.len());
+    while ta > head && tb > head && a[ta - 1] == b[tb - 1] {
+        ta -= 1;
+        tb -= 1;
+        map[ta] = Some(tb);
+    }
+    let (a, b) = (&a[head..ta], &b[head..tb]);
     let (la, lb) = (a.len(), b.len());
+    if la == 0 || lb == 0 || la.saturating_mul(lb) > 4_000_000 {
+        return map;
+    }
     let mut dp = vec![vec![0u32; lb + 1]; la + 1];
     for i in (0..la).rev() {
         for j in (0..lb).rev() {
             dp[i][j] = if a[i] == b[j] { dp[i + 1][j + 1] + 1 } else { dp[i + 1][j].max(dp[i][j + 1]) };
         }
     }
-    let mut map = vec![None; la];
     let (mut i, mut j) = (0, 0);
     while i < la && j < lb {
         if a[i] == b[j] {
-            map[i] = Some(j);
+            map[head + i] = Some(head + j);
             i += 1;
             j += 1;
         } else if dp[i + 1][j] >= dp[i][j + 1] {

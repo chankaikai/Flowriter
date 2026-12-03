@@ -59,6 +59,7 @@ export interface Actions {
   collab(): void
   sealDoc(): void
   verifyDoc(): void
+  perfCheck(): void
   inboxCapture(): void
   inboxOpen(): void
   openPanel(p: PanelName): void
@@ -140,6 +141,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'panel.refs', title: '參考資料抽屜', group: '面板', keys: ['Mod+Alt+U'], run: () => a.openPanel('refs') },
     { id: 'doc.audit', title: '文件體檢：數字一致性＋重跑代碼塊', group: '面板', keys: [], editorOnly: true, run: a.auditDoc },
     { id: 'doc.seal', title: '封存目前文件（重跑代碼並簽名）', group: '文件', keys: [], run: a.sealDoc },
+    { id: 'doc.perf', title: '效能自檢（量一下這份文件各步驟花多久）', group: '文件', keys: [], run: a.perfCheck },
     { id: 'doc.verifyseal', title: '驗證封存（文件與計算結果有沒有被改過）', group: '文件', keys: [], run: a.verifyDoc },
     { id: 'doc.collab', title: '區域網路協作（同一個 Wi-Fi 一起編輯，不經雲端）', group: '文件', keys: [], run: a.collab },
     { id: 'doc.ask', title: '問本機文件（用一句話找資料夾裡的段落）', group: '文件', keys: [], run: a.askDocs },
