@@ -23,7 +23,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: npm install
+      - run: npm ci
       - run: npx tauri build --ci
       - name: 產生 latest.yml（給舊版 electron-updater 讀）
         shell: pwsh
