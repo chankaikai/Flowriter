@@ -22,4 +22,3 @@ jobs:
       # 型別檢查尚未在乾淨環境跑過，先不擋合併；穩定後移除 continue-on-error
       - run: npm run typecheck
         continue-on-error: true
-  # 舊 Electron 的 e2e（Playwright 啟動 Electron）已隨 Rust/Tauri 改版停用；Tauri 的編譯與打包在 tauri.yml

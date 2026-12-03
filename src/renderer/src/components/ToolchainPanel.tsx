@@ -29,7 +29,7 @@ export function ToolchainPanel() {
   }, [api, refresh])
 
   if (!api.toolchainStatus) {
-    return <div className="hist-hint">{tr('這個版本的程式碼執行使用本機已安裝的編譯器／解釋器（Electron 版）。免安裝工具包只在新版（Tauri）提供。')}</div>
+    return <div className="hist-hint">{tr('這個版本的程式碼執行使用本機已安裝的編譯器／解釋器。')}</div>
   }
 
   const setSource = (lang: string, v: NativeSource) => {

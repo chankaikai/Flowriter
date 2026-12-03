@@ -24,7 +24,6 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm install
-      - run: npm install --no-save @tauri-apps/cli@^2
       - run: npx tauri build --ci
       - name: 產生 latest.yml（給舊版 electron-updater 讀）
         shell: pwsh

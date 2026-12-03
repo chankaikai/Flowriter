@@ -1,6 +1,6 @@
 # Flowriter 用戶手冊
 
-所見即所得的 Markdown 桌面編輯器（Electron + React + Milkdown / ProseMirror），玻璃質感介面，檔案永遠是標準 Markdown。
+所見即所得的 Markdown 桌面編輯器（Rust + Tauri 2 + React + Milkdown / ProseMirror），玻璃質感介面，檔案永遠是標準 Markdown。
 前身為 Inkwell；為了讓你的設定與歷史版本不會消失，程式沿用舊的使用者資料夾，內部的 `inkwell://` 圖片協議與資料鍵名也沒有更動。
 
 > 目前版本：0.6.0（Rust／Tauri）。開發者交接與各功能用法見 [docs/HANDOFF.md](docs/HANDOFF.md)。回饋信箱：kaikai122148@163.com（「說明 → 關於」可一鍵寫信）。
@@ -145,17 +145,17 @@ JavaScript、Python 可在隔離環境執行；C、C++、Rust、Java、Go、Ruby
 
 ```bash
 npm install
-npm run dev        # 開發（固定綁 127.0.0.1:38417）
-npm run build      # 建置
-npm run dist       # 打包安裝檔（electron-builder，需在對應系統上建置）
+npm run dev        # 開發（tauri dev；需要 Rust 工具鏈）
+npm run build      # 打包安裝檔（tauri build，Windows 產生 NSIS 安裝程式）
+npm run dev:web    # 只跑前端（瀏覽器，沒有原生功能）
 npm test           # vitest 單元測試
-npm run test:e2e   # Playwright 啟動 Electron 的冒煙測試（Linux 需 xvfb-run）
+npm run test:rust  # Rust 核心（crates/flowriter-core）單元測試
 ```
 
 ```
-src/main        Electron 主進程：檔案系統、對話框、匯出／列印、音樂庫、Git、圖床、連結圖
-src/preload     contextBridge 暴露的安全 API
-src/shared      主進程與渲染進程共用型別與純函式
+src-tauri       Tauri 外殼（Rust）：視窗、命令（invoke）、更新、打包設定
+crates/flowriter-core  純 Rust 核心（僅標準庫）：檔案、加密側車、搜尋、更新、協作、匯出相關…
+src/shared      前後端共用型別與純函式
 src/renderer/src
   editor/       MarkdownEditor（Milkdown Crepe）、plugins、樂譜 UI、SourceEditor（CodeMirror 6）
   components/   側欄、面板、匯出／Git／關係圖對話框、設定…
@@ -165,6 +165,5 @@ src/renderer/src
 ```
 
 - 設計原則：不污染 `.md` 原始碼、編輯只走 ProseMirror transaction、儲存時維持標準 Markdown、重運算一律防抖。
-- 發佈：把 `package.json` 的 `version` 調高，提交後推 `v版本號` 標籤，GitHub Actions 會在三個系統建置，更新來源是 GitHub Releases（`chankaikai/Flowriter`）。
-- 在 Windows 若出現 `listen EACCES ... :5173`，開發伺服器已固定使用 `127.0.0.1:38417`。
+- 發佈：把 `package.json` 的 `version` 調高，提交後推 `v版本號` 標籤，GitHub Actions（release.yml）用 Tauri 在 Windows 打包並上傳，更新來源是 GitHub Releases（`chankaikai/Flowriter`）。
 - 開發時若看到 `Failed to fetch dynamically imported module …/App.tsx`，真正的錯誤是終端裡的第一條 `Pre-transform error`。

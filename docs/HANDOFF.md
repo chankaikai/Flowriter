@@ -141,6 +141,7 @@
 | 2026-12-03 | 0.6.0 | LilyPond 引擎（約 30MB）改為首次使用時從 jsDelivr 下載並以 Cache Storage 快取、SHA-256 驗證；安裝包預計降至約 18MB（見 docs/lilypond.md「引擎下載」） |
 | 2026-12-03 | 0.6.0 | 活的匯出：互動網頁內 Python（Pyodide）與 SQL（sql.js）以 WebAssembly 即時執行，支援 @data／@out 寫回表；引擎首次從 jsDelivr 下載（見 docs/interactive-export.md） |
 | 2026-12-03 | 0.6.0 | 區域網路協作（不經雲端）：主持＋位址配對碼加入、段落三方合併、別人正在編輯的段落暫時唯讀；見 docs/collab.md |
+| 2026-12-03 | 0.6.0 | 移除全部 Electron：刪除 src/main、src/preload、electron-vite／electron-builder 設定與 Playwright(Electron) e2e；`npm run dev` = tauri dev、`npm run build` = tauri build；發布改走 release.yml（Tauri） |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
