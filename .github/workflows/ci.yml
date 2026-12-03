@@ -19,6 +19,4 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
-      # 型別檢查尚未在乾淨環境跑過，先不擋合併；穩定後移除 continue-on-error
       - run: npm run typecheck
-        continue-on-error: true
