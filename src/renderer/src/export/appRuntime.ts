@@ -123,8 +123,115 @@ export function fwRuntime(): void {
   const refresh = () => { updateBinds(); updateCharts() }
   document.addEventListener('input', (e) => { if (e.target && e.target.closest && e.target.closest('table[data-fw-names]')) refresh() })
 
-  // JavaScript 代碼塊：▶ 執行
-  document.querySelectorAll('pre > code.language-javascript, pre > code.language-js').forEach((code) => {
+  // 代碼塊：▶ 執行（JavaScript 直接跑；Python 與 SQL 以 WebAssembly 在頁面內跑，首次需從 jsDelivr 下載引擎）
+  const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+  const SQLJS = 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/'
+  const loadScript = (src) => new Promise((ok, no) => {
+    const s = document.createElement('script')
+    s.src = src
+    s.onload = ok
+    s.onerror = () => no(new Error('無法下載執行引擎（需要網路，首次約數 MB～10 MB）：' + src))
+    document.head.appendChild(s)
+  })
+  let pyP = null, sqlP = null
+  const getPy = () => (pyP = pyP || loadScript(PYODIDE + 'pyodide.js').then(() => window.loadPyodide({ indexURL: PYODIDE })).catch((e) => { pyP = null; throw e }))
+  const getSql = () => (sqlP = sqlP || loadScript(SQLJS + 'sql-wasm.js').then(() => window.initSqlJs({ locateFile: (f) => SQLJS + f })).catch((e) => { sqlP = null; throw e }))
+
+  const directives = (src) => {
+    const data = [], outs = []
+    src.split(/\r?\n/).forEach((l) => {
+      const m = /^\s*(?:\/\/|#|--)\s*@(data|out)\s+(.+?)\s*$/.exec(l)
+      if (m) (m[1] === 'data' ? data : outs).push(m[2])
+    })
+    return { data, out: outs[0] || null }
+  }
+  const writeBack = (name, grid) => {
+    const t = find(name)
+    if (!t || !grid || !grid.length) return false
+    const tb = t.el
+    while (tb.rows.length) tb.deleteRow(0)
+    grid.forEach((r, ri) => { const tr = tb.insertRow(); r.forEach((v) => { const c = document.createElement(ri === 0 ? 'th' : 'td'); c.textContent = v == null ? '' : String(v); c.setAttribute('contenteditable', 'plaintext-only'); tr.appendChild(c) }) })
+    refresh()
+    return true
+  }
+  const gridOfJson = (text) => {
+    let data = null
+    try { data = JSON.parse(text) } catch (e) {}
+    if (!Array.isArray(data) || !data.length) return null
+    if (Array.isArray(data[0])) return data
+    const keys = Object.keys(data[0])
+    return [keys].concat(data.map((o) => keys.map((k) => o[k])))
+  }
+  const dataVars = (dir, log) => {
+    const names = [], vals = []
+    dir.data.forEach((d, i) => {
+      const t = find(d)
+      if (!t) return log('找不到表：' + d)
+      const rows = rowsOf(t)
+      const suffix = i === 0 ? '' : String(i + 1)
+      const head = rows[0] || []
+      names.push('DATA' + suffix, 'TABLE' + suffix)
+      vals.push(rows, rows.slice(1).map((r) => { const o = {}; head.forEach((h, k) => { o[String(h)] = r[k] }); return o }))
+    })
+    return { names, vals }
+  }
+  const q = (s) => '"' + String(s).replace(/"/g, '""') + '"'
+
+  async function runJs(src, log, dir) {
+    const { names, vals } = dataVars(dir, log)
+    new Function('console', ...names, src).call(null, { log, info: log, warn: log, error: log }, ...vals)
+    return (lines) => gridOfJson(lines[lines.length - 1])
+  }
+  async function runPy(src, log, dir, status) {
+    status('載入 Python 環境中（首次需下載約 10 MB）…')
+    const py = await getPy()
+    status('執行中…')
+    const { names, vals } = dataVars(dir, log)
+    const pre = ['import json as _json']
+    names.forEach((n, i) => pre.push(n + ' = _json.loads(' + JSON.stringify(JSON.stringify(vals[i])) + ')'))
+    py.setStdout({ batched: (t) => log(t) })
+    py.setStderr({ batched: (t) => log(t) })
+    const r = await py.runPythonAsync(pre.join('\n') + '\n' + src)
+    if (r !== undefined && r !== null) log(String(r))
+    return (lines) => gridOfJson(lines[lines.length - 1])
+  }
+  async function runSql(src, log, dir, status) {
+    if (!/^\s*(?:(?:--[^\n]*|\/\*[\s\S]*?\*\/)\s*)*(select|with)\b/i.test(src)) throw new Error('只允許 SELECT／WITH 查詢')
+    status('載入 SQL 引擎中（首次需下載約 1 MB）…')
+    const SQL = await getSql()
+    status('執行中…')
+    const db = new SQL.Database()
+    try {
+      tables.forEach((t) => {
+        const rows = rowsOf(t)
+        if (!rows.length) return
+        const seen = {}
+        const head = rows[0].map((h, i) => { let n = String(h) || 'col' + (i + 1); while (seen[n]) n += '_'; seen[n] = 1; return n })
+        const tn = 't' + t.index
+        db.run('CREATE TABLE ' + q(tn) + ' (' + head.map(q).join(',') + ')')
+        const st = db.prepare('INSERT INTO ' + q(tn) + ' VALUES (' + head.map(() => '?').join(',') + ')')
+        rows.slice(1).forEach((r) => st.run(head.map((_, i) => (r[i] === undefined ? null : r[i]))))
+        st.free()
+        t.names.forEach((n) => { if (n && n !== tn) try { db.run('CREATE VIEW ' + q(n) + ' AS SELECT * FROM ' + q(tn)) } catch (e) {} })
+      })
+      const res = db.exec(src)
+      const last = res[res.length - 1]
+      if (!last) { log('（沒有結果）'); return () => null }
+      log(last.columns.join(' | '))
+      last.values.slice(0, 5000).forEach((r) => log(r.map((v) => (v === null ? 'NULL' : String(v))).join(' | ')))
+      if (last.values.length > 5000) log('…（結果過多，只顯示前 5000 列）')
+      return () => [last.columns].concat(last.values)
+    } finally { db.close() }
+  }
+  const RUNNERS = [
+    [/^language-(javascript|js)$/, runJs],
+    [/^language-(python|python3|py)$/, runPy],
+    [/^language-sql$/, runSql]
+  ]
+  document.querySelectorAll('pre > code').forEach((code) => {
+    const cls = Array.prototype.find.call(code.classList, (c) => RUNNERS.some((r) => r[0].test(c)))
+    if (!cls) return
+    const run = RUNNERS.find((r) => r[0].test(cls))[1]
     const pre = code.parentElement
     const bar = document.createElement('div')
     bar.className = 'fw-run'
@@ -136,42 +243,21 @@ export function fwRuntime(): void {
     bar.appendChild(btn)
     pre.parentElement.insertBefore(bar, pre)
     pre.parentElement.insertBefore(out, pre.nextSibling)
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const src = code.textContent || ''
       const lines = []
       const log = (...a) => lines.push(a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '))
-      const datas = []
-      const outs = []
-      src.split(/\r?\n/).forEach((l) => {
-        let m = /^\s*\/\/\s*@data\s+(\S+)/.exec(l); if (m) datas.push(m[1])
-        m = /^\s*\/\/\s*@out\s+(\S+)/.exec(l); if (m) outs.push(m[1])
-      })
-      const names = [], vals = []
-      datas.forEach((d, i) => {
-        const t = find(d)
-        if (!t) return log('找不到表：' + d)
-        const rows = rowsOf(t)
-        const suffix = i === 0 ? '' : String(i + 1)
-        const head = rows[0] || []
-        names.push('DATA' + suffix, 'TABLE' + suffix)
-        vals.push(rows, rows.slice(1).map((r) => { const o = {}; head.forEach((h, k) => { o[String(h)] = r[k] }); return o }))
-      })
+      const status = (t) => { out.hidden = false; out.textContent = t }
+      const dir = directives(src)
+      btn.disabled = true
       try {
-        new Function('console', ...names, src).call(null, { log, info: log, warn: log, error: log }, ...vals)
-        if (outs[0]) {
-          const t = find(outs[0])
-          let data = null
-          try { data = JSON.parse(lines[lines.length - 1]) } catch (e) {}
-          if (t && Array.isArray(data) && data.length) {
-            const grid = Array.isArray(data[0]) ? data : [Object.keys(data[0])].concat(data.map((o) => Object.keys(data[0]).map((k) => o[k])))
-            const tb = t.el
-            while (tb.rows.length) tb.deleteRow(0)
-            grid.forEach((r, ri) => { const tr = tb.insertRow(); r.forEach((v) => { const c = document.createElement(ri === 0 ? 'th' : 'td'); c.textContent = v == null ? '' : String(v); c.setAttribute('contenteditable', 'plaintext-only'); tr.appendChild(c) }) })
-            refresh()
-            log('（已寫回表「' + outs[0] + '」）')
-          }
+        const toGrid = await run(src, log, dir, status)
+        if (dir.out) {
+          const g = toGrid(lines)
+          if (g && writeBack(dir.out, g)) log('（已寫回表「' + dir.out + '」）')
         }
       } catch (e) { log('錯誤：' + (e && e.message ? e.message : e)) }
+      btn.disabled = false
       out.hidden = false
       out.textContent = lines.join('\n') || '（沒有輸出）'
     })

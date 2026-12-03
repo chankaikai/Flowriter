@@ -139,6 +139,7 @@
 | 2026-12-01 | 0.6.0 | 題註與交叉引用自動編號（`{#tab:id}`／`{@tab:id}`） |
 | 2026-12-03 | 0.6.0 | 前端瘦身：`vite.web.config.mts` 的 slim 插件（僅替換以字串陣列開頭的詞典檔，保留 en-us 等真實模組）把 Univer 的 65 個多語斷字詞典換成空模組（約 4MB）、不輸出 ttf/woff 重複字型（僅留 woff2）；新增 `scripts/bundle-report.mjs` 與手動工作流 bundle-report 做體積分析 |
 | 2026-12-03 | 0.6.0 | LilyPond 引擎（約 30MB）改為首次使用時從 jsDelivr 下載並以 Cache Storage 快取、SHA-256 驗證；安裝包預計降至約 18MB（見 docs/lilypond.md「引擎下載」） |
+| 2026-12-03 | 0.6.0 | 活的匯出：互動網頁內 Python（Pyodide）與 SQL（sql.js）以 WebAssembly 即時執行，支援 @data／@out 寫回表；引擎首次從 jsDelivr 下載（見 docs/interactive-export.md） |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
