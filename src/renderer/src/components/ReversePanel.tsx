@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type JSX } from 'react'
 import { AiSetup } from './AiSetup'
 import { resolveAi, type AiPrefs } from '@/lib/ai'
 import { recordUsage } from '@/lib/aiUsage'

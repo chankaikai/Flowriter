@@ -41,7 +41,7 @@ export async function renderHtmlBody(md: string, docDir: string | null, musicHid
     .use(remarkFrontmatter, ['yaml'])
     .use(remarkGfm)
     .use(remarkMath)
-    .use(() => (tree: unknown) => void bilingualTransform(tree))
+    .use((() => (tree: unknown) => void bilingualTransform(tree)) as never)
     .use(remarkRehype, {
       allowDangerousHtml: true,
       handlers: { yaml: () => undefined }

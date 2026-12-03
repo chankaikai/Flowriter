@@ -928,7 +928,7 @@ export const flashPlugin = $prose(
     new Plugin({
       key: flashKey,
       state: {
-        init: () => null,
+        init: (): { from: number; to: number; n?: number } | null => null,
         apply(tr, old) {
           const m = tr.getMeta(flashKey)
           if (m !== undefined) return m

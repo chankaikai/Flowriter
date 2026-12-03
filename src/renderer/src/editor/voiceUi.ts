@@ -173,7 +173,7 @@ export const voicePlugin = $prose(
     new Plugin({
       key,
       state: {
-        init: (_c, st) => ({ notes: [], deco: build(st.doc, []) }),
+        init: (_c, st) => ({ notes: [] as VoiceNote[], deco: build(st.doc, []) }),
         apply(t, old, _o, st) {
           const meta = t.getMeta(key) as VoiceNote[] | undefined
           if (meta) return { notes: meta, deco: build(t.doc, meta) }

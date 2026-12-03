@@ -1,5 +1,5 @@
 import { SpacingControl } from './SpacingControl'
-import { useState } from 'react'
+import { useState, type JSX } from 'react'
 import type { MaterialSupport } from '../../../shared/types'
 import type { Cmd } from '@/lib/commands'
 import { formatKeys } from '@/lib/keys'

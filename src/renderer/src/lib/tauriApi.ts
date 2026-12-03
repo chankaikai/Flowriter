@@ -6,6 +6,7 @@
  * （null／false／空陣列），並在主控台記一行，方便看到還缺哪些。遷移進度見 docs/rust-migration.md。
  */
 import type { InkwellApi } from '../../../shared/types'
+import type { UpdateStatus } from '../../../shared/update'
 import { installWindowChrome } from './windowChrome'
 
 type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
@@ -119,7 +120,7 @@ export function createTauriApi(): InkwellApi {
     sheetImport: (path) => invoke('sheet_import', { path: path ?? null }),
     sheetExport: (suggested, grid) => invoke('sheet_export', { suggested, grid }),
     exportPdf: (o) => invoke('export_pdf', { name: o.name, html: o.html, header: o.header, footer: o.footer }),
-    exportPrint: (o) => invoke('export_print', { html: o.html }).catch((e) => ({ ok: false, reason: String(e) })),
+    exportPrint: (o) => invoke<{ ok: boolean; reason: string }>('export_print', { html: o.html }).catch((e) => ({ ok: false, reason: String(e) })),
     exportImage: (o) => invoke('export_image', { name: o.name, html: o.html, width: o.width }),
     exportCards: (o) => invoke('export_cards', { name: o.name, cards: o.cards, width: o.width, height: o.height, mode: o.mode }),
     captureRegion: (r) => invoke<ArrayBuffer>('clip_capture', r).then((b) => (b && b.byteLength ? b : null)).catch(() => null),
@@ -137,9 +138,9 @@ export function createTauriApi(): InkwellApi {
     cacheSize: () => invoke('cache_size'),
     cacheClear: () => invoke('cache_clear'),
     // 自動更新（GitHub Releases）
-    updateStatus: () => invoke('update_status').catch(() => ({ state: 'idle' as const })),
-    updateCheck: () => invoke('update_check').catch(() => ({ state: 'idle' as const })),
-    updateDownload: () => invoke('update_download').catch(() => ({ state: 'idle' as const })),
+    updateStatus: () => invoke<UpdateStatus>('update_status').catch(() => ({ state: 'idle' }) as UpdateStatus),
+    updateCheck: () => invoke<UpdateStatus>('update_check').catch(() => ({ state: 'idle' }) as UpdateStatus),
+    updateDownload: () => invoke<UpdateStatus>('update_download').catch(() => ({ state: 'idle' }) as UpdateStatus),
     updateInstall: () => void invoke('update_install'),
     onUpdate: (cb) => listen('update:status', cb),
     // 多視窗

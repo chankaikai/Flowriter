@@ -48,7 +48,7 @@ export interface BlockToolsOpts {
 export type BlockTools = HTMLElement & { refresh(): void }
 
 export function blockTools(o: BlockToolsOpts): BlockTools {
-  const pill = document.createElement('div') as BlockTools
+  const pill = document.createElement('div') as unknown as BlockTools
   pill.className = 'tool-pill'
   pill.contentEditable = 'false'
   const ICON = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.5v-.2a1.8 1.8 0 0 0-1.8-1.8H3.8A1.8 1.8 0 0 0 2 3.3v4.9a1.8 1.8 0 0 0 1.8 1.8h.2"/></svg>'

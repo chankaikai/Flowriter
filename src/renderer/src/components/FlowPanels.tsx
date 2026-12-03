@@ -30,7 +30,7 @@ export function DiagnosticsPanel({
   prefs: AiPrefs
   update(p: Partial<AiPrefs>): void
   getBlocks(): BlockText[]
-  onJumpBlock(index: number, len: number): void
+  onJumpBlock(index: number, len: number, text?: string): void
 }) {
   const [tab, setTab] = useState<Tab>('health')
   return (

@@ -1805,7 +1805,7 @@ export default function App() {
   const [popSlot, setPopSlot] = useState<HTMLElement | null>(null)
   const [cmp, setCmp] = useState<{ current: CompareSource; others: CompareSource[] } | null>(null)
   const wordsRef = useRef(0)
-  useEffect(() => () => setAmbient('off', 0), [])
+  useEffect(() => () => void setAmbient('off', 0), [])
 
   // 游標所在段落是否已上鎖（功能區的按鈕會變成「段落解鎖」）；選取變動時節流檢查
   useEffect(() => {

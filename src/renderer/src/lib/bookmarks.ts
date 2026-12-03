@@ -40,7 +40,7 @@ export function saveCaret(path: string, pos: number): void {
 
 export function setHint(path: string, hint: string): void {
   const all = loadAll()
-  all[path] = { pos: all[path]?.pos ?? 0, ...all[path], hint: hint.trim() || undefined, ts: Date.now() }
+  all[path] = { ...all[path], pos: all[path]?.pos ?? 0, hint: hint.trim() || undefined, ts: Date.now() }
   writeAll(all)
 }
 

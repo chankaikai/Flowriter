@@ -74,7 +74,7 @@ function FileTree({
   root: string
   activePath: string | null
   newSignal: number
-  onOpen(path: string): void
+  onOpen(path: string, query?: string, context?: string): void
   onCreated(path: string): void
   onRenamed(from: string, to: string): void
   onTrashed(path: string): void

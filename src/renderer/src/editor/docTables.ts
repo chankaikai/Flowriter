@@ -33,7 +33,7 @@ export function gridToTable(
   const rows = grid.sheets[0]?.rows ?? []
   const cols = Math.max(1, ...rows.map((r) => r.length))
   if (!rows.length || !N.table || !N.table_row || !N.table_cell) return null
-  const cell = (type: PMNodeType, v: unknown, align: unknown) => {
+  const cell = (type: NodeType, v: unknown, align: unknown) => {
     const text = v === null || v === undefined ? '' : String(v).replace(/\n/g, ' ')
     const para = N.paragraph.create(null, text ? schema.text(text) : undefined)
     return type.create(align ? { alignment: align } : null, para)
