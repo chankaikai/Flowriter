@@ -50,6 +50,7 @@ import { setNotesMarks, type NoteMark } from './notesUi'
 import { convertList } from './listOps'
 import type { VoiceNote } from '@/lib/voice'
 import { blockTexts } from './extras'
+import { installLangZh } from './langZh'
 import { locate, ordinalOf, snippetOf, type CaretInfo } from '@/lib/caretMap'
 import { refreshLens, gotoBlockOffset, setTaskChecked, insertCallout, removeFrontMatter, isLockedAtCaret, setLockTexts, setRemoteLockTexts, blockTextAtCaret, toggleLockAtCaret, gotoText, textFromCaret, gotoTask, sortTable, BILINGUAL_SNIPPET, extraPlugins, insertFootnote, insertFrontMatter, jumpFootnote, listFootnotes, renameFootnote, type FootnoteInfo } from './extras'
 import { LARGE_DOC } from '@/lib/markdown'
@@ -209,6 +210,8 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
       return null
     }
   }
+
+  useEffect(() => installLangZh(), [])
 
   useEffect(() => {
     const mount = rootRef.current

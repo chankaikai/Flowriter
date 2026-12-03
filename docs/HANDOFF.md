@@ -143,6 +143,7 @@
 | 2026-12-03 | 0.6.0 | 區域網路協作（不經雲端）：主持＋位址配對碼加入、段落三方合併、別人正在編輯的段落暫時唯讀；見 docs/collab.md |
 | 2026-12-03 | 0.6.0 | 移除全部 Electron：刪除 src/main、src/preload、electron-vite／electron-builder 設定與 Playwright(Electron) e2e；`npm run dev` = tauri dev、`npm run build` = tauri build；發布改走 release.yml（Tauri） |
 | 2026-12-03 | 0.6.0 | 效能：核心加 `cargo run --release --example bench` 計時；修掉協作 merge3 在大文件（數萬段）時 O(n²) 記憶體爆掉的問題（先剝頭尾再 LCS）；新增「文件 → 效能自檢」量序列化／統計／大綱／Rust 往返／記憶體／DOM 節點 |
+| 2026-12-03 | 0.6.0 | 清掉全部 TypeScript 型別錯誤（22 個）；代碼塊語言下拉在英文名後顯示中文說明（`editor/langZh.ts`，只改畫面、不改寫進檔案的語言名；新增語言要在 LANG_ZH 補一行，有測試把關） |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
