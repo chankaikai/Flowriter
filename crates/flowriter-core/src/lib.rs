@@ -9,6 +9,7 @@ pub mod ask;
 pub mod backup;
 pub mod base64;
 pub mod cache;
+pub mod collab;
 pub mod export;
 pub mod fs;
 pub mod gitsync;

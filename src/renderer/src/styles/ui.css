@@ -564,3 +564,12 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
   .rb-btn.lg { height: 36px; min-width: 36px; }
   .tab { min-width: 48px; max-width: 130px; }
 }
+.collab-body { padding: 14px 18px 18px; font-size: 13.5px; line-height: 1.7; overflow: auto; }
+.collab-body label { display: block; margin: 8px 0; }
+.collab-body input { display: block; width: 100%; margin-top: 4px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border, rgba(128,128,128,.35)); background: transparent; color: inherit; font: inherit; }
+.collab-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.collab-code { padding: 10px 12px; border-radius: 10px; background: rgba(80,130,220,.12); font-size: 15px; }
+.collab-peers { margin: 4px 0 8px; padding-left: 20px; }
+.collab-edit { color: #b45309; font-size: 12px; }
+.collab-note { opacity: .7; font-size: 12px; }
+.collab-err { color: #dc2626; }

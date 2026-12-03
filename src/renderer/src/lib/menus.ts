@@ -158,6 +158,7 @@ export const MENUS: MenuDef[] = [
       c('doc.audit'),
       c('doc.depgraph'),
       c('doc.ask'),
+      c('doc.collab'),
       c('doc.seal'),
       c('doc.verifyseal'),
       c('doc.replay'),

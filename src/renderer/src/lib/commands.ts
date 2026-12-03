@@ -56,6 +56,7 @@ export interface Actions {
   syntaxHelp(): void
   replay(): void
   askDocs(): void
+  collab(): void
   sealDoc(): void
   verifyDoc(): void
   inboxCapture(): void
@@ -140,6 +141,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'doc.audit', title: '文件體檢：數字一致性＋重跑代碼塊', group: '面板', keys: [], editorOnly: true, run: a.auditDoc },
     { id: 'doc.seal', title: '封存目前文件（重跑代碼並簽名）', group: '文件', keys: [], run: a.sealDoc },
     { id: 'doc.verifyseal', title: '驗證封存（文件與計算結果有沒有被改過）', group: '文件', keys: [], run: a.verifyDoc },
+    { id: 'doc.collab', title: '區域網路協作（同一個 Wi-Fi 一起編輯，不經雲端）', group: '文件', keys: [], run: a.collab },
     { id: 'doc.ask', title: '問本機文件（用一句話找資料夾裡的段落）', group: '文件', keys: [], run: a.askDocs },
     { id: 'doc.replay', title: '書寫回放（看這份文件怎麼寫出來的）', group: '文件', keys: [], run: a.replay },
     { id: 'doc.syntaxhelp', title: '語法說明與示範（univer、chart、sql、@data、綁定、題註、樂譜…）', group: '面板', keys: [], editorOnly: true, run: a.syntaxHelp },

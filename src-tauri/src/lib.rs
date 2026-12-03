@@ -134,6 +134,79 @@ struct AskHit {
     terms: Vec<String>,
 }
 
+/* ------------------------------ 區域網路協作（不經雲端） ------------------------------ */
+
+#[derive(Default)]
+struct Collab(std::sync::Mutex<Option<core::collab::Session>>);
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CollabInfo {
+    host: bool,
+    ip: String,
+    port: u16,
+    code: String,
+}
+
+fn collab_callback(app: tauri::AppHandle, label: String) -> core::collab::Callback {
+    std::sync::Arc::new(move |ev| {
+        use core::collab::Event;
+        let payload = match ev {
+            Event::Doc { version, md, by, conflicts } => serde_json::json!({ "t": "doc", "version": version, "md": md, "by": by, "conflicts": conflicts }),
+            Event::Peers(p) => serde_json::json!({ "t": "peers", "peers": p.into_iter().map(|x| serde_json::json!({ "id": x.id, "name": x.name, "block": x.block })).collect::<Vec<_>>() }),
+            Event::Me(id) => serde_json::json!({ "t": "me", "id": id }),
+            Event::Closed(why) => serde_json::json!({ "t": "closed", "why": why }),
+        };
+        let _ = app.emit_to(label.as_str(), "collab:event", payload);
+    })
+}
+
+/// 開始主持：回傳本機位址與配對碼，給別人輸入
+#[tauri::command]
+fn collab_host(window: tauri::Window, state: tauri::State<Collab>, name: String, md: String) -> Result<CollabInfo, String> {
+    let mut g = state.0.lock().unwrap();
+    if let Some(old) = g.take() {
+        old.stop();
+    }
+    let sess = core::collab::Session::host(&name, 0, &md, collab_callback(window.app_handle().clone(), window.label().to_string()))?;
+    let info = CollabInfo { host: true, ip: core::collab::local_ip(), port: sess.port, code: sess.code.clone() };
+    *g = Some(sess);
+    Ok(info)
+}
+
+#[tauri::command]
+fn collab_join(window: tauri::Window, state: tauri::State<Collab>, name: String, addr: String, code: String) -> Result<CollabInfo, String> {
+    let mut g = state.0.lock().unwrap();
+    if let Some(old) = g.take() {
+        old.stop();
+    }
+    let sess = core::collab::Session::join(&name, &addr, &code, collab_callback(window.app_handle().clone(), window.label().to_string()))?;
+    let info = CollabInfo { host: false, ip: String::new(), port: sess.port, code: sess.code.clone() };
+    *g = Some(sess);
+    Ok(info)
+}
+
+#[tauri::command]
+fn collab_push(state: tauri::State<Collab>, md: String, block: String) {
+    if let Some(s) = state.0.lock().unwrap().as_ref() {
+        s.push(&md, &block);
+    }
+}
+
+#[tauri::command]
+fn collab_presence(state: tauri::State<Collab>, block: String) {
+    if let Some(s) = state.0.lock().unwrap().as_ref() {
+        s.presence(&block);
+    }
+}
+
+#[tauri::command]
+fn collab_stop(state: tauri::State<Collab>) {
+    if let Some(s) = state.0.lock().unwrap().take() {
+        s.stop();
+    }
+}
+
 /// 用白話問資料夾裡的文件（本機 BM25，不連網）
 #[tauri::command]
 fn folder_ask(root: String, question: String) -> Vec<AskHit> {
@@ -2038,6 +2111,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(Collab::default())
         .manage(ClipWatch::default())
         .manage(native_run::NativeActive::default())
         .manage(Guards::default())
@@ -2117,6 +2191,11 @@ pub fn run() {
             folder_list_all,
             folder_search,
             folder_ask,
+            collab_host,
+            collab_join,
+            collab_push,
+            collab_presence,
+            collab_stop,
             image_save,
             file_data_url,
             history_save,

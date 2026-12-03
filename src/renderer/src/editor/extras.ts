@@ -2081,15 +2081,23 @@ interface LockState {
 }
 const lockKey = new PluginKey<LockState>('inkwell-lock')
 
+/** 協作：別人正在編輯的段落（純文字），在這台畫面上暫時唯讀；不寫進 locks.json */
+let remoteLockTexts = new Set<string>()
+
 function computeLocks(doc: import('@milkdown/kit/prose/model').Node, texts: Set<string>): LockState {
   const ranges: Range[] = []
   const decos: Decoration[] = []
-  if (texts.size) {
+  if (texts.size || remoteLockTexts.size) {
     doc.descendants((node, pos) => {
       if (!node.isTextblock) return true
-      if (node.type.name !== 'code_block' && node.textContent.trim() && texts.has(normLock(node.textContent))) {
-        ranges.push({ from: pos, to: pos + node.nodeSize })
-        decos.push(Decoration.node(pos, pos + node.nodeSize, { class: 'is-locked' }))
+      if (node.type.name !== 'code_block' && node.textContent.trim()) {
+        const nt = normLock(node.textContent)
+        const mine = texts.has(nt)
+        const remote = remoteLockTexts.has(nt)
+        if (mine || remote) {
+          ranges.push({ from: pos, to: pos + node.nodeSize })
+          decos.push(Decoration.node(pos, pos + node.nodeSize, { class: mine ? 'is-locked' : 'is-locked is-remote-locked' }))
+        }
       }
       return false
     })
@@ -2144,6 +2152,22 @@ export function setLockTexts(view: EditorView, texts: string[]): void {
   } catch {
     /* 編輯器正在銷毀 */
   }
+}
+
+/** 協作：設定「別人正在編輯」的段落；回傳是否有變動 */
+export function setRemoteLockTexts(view: EditorView, texts: string[]): void {
+  const next = new Set(texts.map(normLock).filter(Boolean))
+  if (next.size === remoteLockTexts.size && [...next].every((t) => remoteLockTexts.has(t))) return
+  remoteLockTexts = next
+  setLockTexts(view, [...(lockKey.getState(view.state)?.texts ?? [])])
+}
+
+/** 游標所在文字段落的純文字（協作用來告訴別人「我在改這一段」）；不在文字段落回空字串 */
+export function blockTextAtCaret(view: EditorView): string {
+  if (view.isDestroyed) return ''
+  const { $from } = view.state.selection
+  const b = $from.parent
+  return b.isTextblock && b.type.name !== 'code_block' ? normLock(b.textContent) : ''
 }
 
 /** 游標所在段落目前是否被鎖定（給功能區顯示「段落解鎖」用） */

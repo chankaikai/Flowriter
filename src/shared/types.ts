@@ -92,6 +92,13 @@ export interface InkwellApi {
   listAll(root: string): Promise<FileListItem[]>
   searchFolder(root: string, query: string): Promise<SearchHit[]>
   askFolder(root: string, question: string): Promise<AskHit[]>
+  /** 區域網路協作（不經雲端） */
+  collabHost(name: string, md: string): Promise<CollabInfo>
+  collabJoin(name: string, addr: string, code: string): Promise<CollabInfo>
+  collabPush(md: string, block: string): Promise<void>
+  collabPresence(block: string): Promise<void>
+  collabStop(): Promise<void>
+  onCollab(cb: (e: CollabEvent) => void): () => void
   saveImage(docPath: string, fileName: string, data: ArrayBuffer): Promise<string | null>
   graphBuild(folder: string): Promise<LinkGraph & { files: number }>
   gitStatus(dir: string): Promise<GitStatus>
@@ -252,3 +259,20 @@ export interface InkwellApi {
   onClip(cb: (text: string) => void): () => void
   onMenu(cb: (action: string) => void): () => void
 }
+
+export interface CollabInfo {
+  host: boolean
+  ip: string
+  port: number
+  code: string
+}
+export interface CollabPeer {
+  id: number
+  name: string
+  block: string
+}
+export type CollabEvent =
+  | { t: 'doc'; version: number; md: string; by: string; conflicts: number }
+  | { t: 'peers'; peers: CollabPeer[] }
+  | { t: 'me'; id: number }
+  | { t: 'closed'; why: string }

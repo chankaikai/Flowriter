@@ -51,7 +51,7 @@ import { convertList } from './listOps'
 import type { VoiceNote } from '@/lib/voice'
 import { blockTexts } from './extras'
 import { locate, ordinalOf, snippetOf, type CaretInfo } from '@/lib/caretMap'
-import { refreshLens, gotoBlockOffset, setTaskChecked, insertCallout, removeFrontMatter, isLockedAtCaret, setLockTexts, toggleLockAtCaret, gotoText, textFromCaret, gotoTask, sortTable, BILINGUAL_SNIPPET, extraPlugins, insertFootnote, insertFrontMatter, jumpFootnote, listFootnotes, renameFootnote, type FootnoteInfo } from './extras'
+import { refreshLens, gotoBlockOffset, setTaskChecked, insertCallout, removeFrontMatter, isLockedAtCaret, setLockTexts, setRemoteLockTexts, blockTextAtCaret, toggleLockAtCaret, gotoText, textFromCaret, gotoTask, sortTable, BILINGUAL_SNIPPET, extraPlugins, insertFootnote, insertFrontMatter, jumpFootnote, listFootnotes, renameFootnote, type FootnoteInfo } from './extras'
 import { LARGE_DOC } from '@/lib/markdown'
 
 export type FormatName =
@@ -115,6 +115,10 @@ export interface EditorHandle {
   toggleLock(): { locked: boolean; text: string } | null
   /** 以一組段落文字取代目前的鎖定清單 */
   setLocks(texts: string[]): void
+  /** 協作：別人正在編輯的段落（暫時唯讀，不存檔） */
+  setRemoteLocks(texts: string[]): void
+  /** 游標所在文字段落的純文字（協作的「我在改這段」） */
+  blockAtCaret(): string
   /** 插入指定行列數的表格 */
   insertTable(rows: number, cols: number): void
   /** 游標所在段落目前是否已上鎖 */
@@ -571,6 +575,14 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
     setLocks(texts) {
       const v = view()
       if (v) setLockTexts(v, texts)
+    },
+    setRemoteLocks(texts) {
+      const v = view()
+      if (v) setRemoteLockTexts(v, texts)
+    },
+    blockAtCaret() {
+      const v = view()
+      return v ? blockTextAtCaret(v) : ''
     },
     insertTable(rows, cols) {
       const c = crepeRef.current

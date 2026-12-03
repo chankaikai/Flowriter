@@ -63,6 +63,12 @@ export function createTauriApi(): InkwellApi {
     listAll: (root) => invoke('folder_list_all', { root }),
     searchFolder: (root, query) => invoke('folder_search', { root, query }),
     askFolder: (root, question) => invoke('folder_ask', { root, question }),
+    collabHost: (name, md) => invoke('collab_host', { name, md }),
+    collabJoin: (name, addr, code) => invoke('collab_join', { name, addr, code }),
+    collabPush: (md, block) => invoke('collab_push', { md, block }),
+    collabPresence: (block) => invoke('collab_presence', { block }),
+    collabStop: () => invoke('collab_stop'),
+    onCollab: (cb) => listen('collab:event', cb),
     saveImage: (docPath, fileName, data) =>
       invoke('image_save', { docPath, fileName, data: Array.from(new Uint8Array(data as ArrayBuffer)) }),
     readDataUrl: (path) => invoke('file_data_url', { path }),

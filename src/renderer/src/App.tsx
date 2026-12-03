@@ -5,6 +5,9 @@ import { fwRuntime, APP_CSS } from '@/export/appRuntime'
 import { openReplay } from '@/editor/replayUi'
 import { openAsk } from '@/components/AskDialog'
 import { showSealResult } from '@/components/SealDialog'
+import { openCollab, refreshCollabDialog } from '@/components/CollabDialog'
+import { CollabController } from '@/lib/collab'
+import type { CollabInfo, CollabPeer } from '../../shared/types'
 import { makeSeal, parseSeal, verifySeal } from '@/lib/seal'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
@@ -341,6 +344,11 @@ export default function App() {
   )
 
   /** 書寫回放：文件穩定後記一筆差異（只記有路徑的文件） */
+  // 區域網路協作
+  const collabRef = useRef<CollabController | null>(null)
+  const collabState = useRef<{ info: CollabInfo; peers: CollabPeer[]; myId: number } | null>(null)
+  useEffect(() => window.api.onCollab((e) => collabRef.current?.onEvent(e)), [])
+  useEffect(() => () => void window.api.collabStop(), [])
   const recorder = useRef<Recorder | null>(null)
   if (!recorder.current) recorder.current = new Recorder({ read: (p) => window.api.replayRead(p), write: (p, j) => window.api.replayWrite(p, j) })
   useEffect(() => {
@@ -1325,6 +1333,81 @@ export default function App() {
       setToast(null)
       showSealResult(tr('驗證封存'), [`${tr('封存時間')}：${new Date(seal.at).toLocaleString('zh-TW', { hour12: false })}`, r.ok ? tr('全部一致：文件、代碼與重跑結果都沒有被改動。') : tr('有不一致的地方，請看下面標示。')], r)
     },
+    collab: () => {
+      const stopCollab = () => {
+        collabRef.current?.stop()
+        collabRef.current = null
+        collabState.current = null
+        void window.api.collabStop()
+      }
+      const newController = () => {
+        stopCollab()
+        syncFromEditor()
+        const c = new CollabController({
+          api: { push: (md, block) => window.api.collabPush(md, block), presence: (block) => window.api.collabPresence(block) },
+          getMd: () => {
+            syncFromEditor()
+            return mdRef.current
+          },
+          applyMd: (md) => {
+            if (modeRef.current === 'wysiwyg' && editorRef.current) {
+              const info = editorRef.current.caretInfo()
+              editorRef.current.setMarkdown(md)
+              if (info) editorRef.current.restoreCaretInfo(info)
+            } else sourceRef.current?.setValue(md)
+            mdRef.current = md
+            refreshDerived()
+          },
+          blockAtCaret: () => (modeRef.current === 'wysiwyg' ? editorRef.current?.blockAtCaret() ?? '' : ''),
+          setRemoteLocks: (t) => editorRef.current?.setRemoteLocks(t),
+          onPeers: (peers, myId) => {
+            if (collabState.current) collabState.current = { ...collabState.current, peers, myId }
+            refreshCollabDialog()
+          },
+          onNotice: (m) => showToast(tr(m)),
+          onClosed: (why) => {
+            showToast(tr(why))
+            collabRef.current = null
+            collabState.current = null
+            refreshCollabDialog()
+          }
+        })
+        c.begin(mdRef.current)
+        collabRef.current = c
+        return c
+      }
+      openCollab({
+        active: () => collabState.current,
+        host: async (name) => {
+          const c = newController()
+          collabState.current = { info: { host: true, ip: '', port: 0, code: '' }, peers: [], myId: 0 }
+          try {
+            const info = await window.api.collabHost(name, mdRef.current)
+            collabState.current = { info, peers: collabState.current?.peers ?? [], myId: 0 }
+          } catch (e) {
+            c.stop()
+            collabRef.current = null
+            collabState.current = null
+            throw e
+          }
+        },
+        join: async (name, addr, code) => {
+          if (!addr || !code) throw new Error(tr('請填位址與配對碼'))
+          const c = newController()
+          collabState.current = { info: { host: false, ip: '', port: 0, code }, peers: [], myId: -1 }
+          try {
+            const info = await window.api.collabJoin(name, addr, code)
+            collabState.current = { info, peers: collabState.current?.peers ?? [], myId: collabState.current?.myId ?? -1 }
+          } catch (e) {
+            c.stop()
+            collabRef.current = null
+            collabState.current = null
+            throw e
+          }
+        },
+        stop: stopCollab
+      })
+    },
     askDocs: () => {
       if (!folder) return showToast(tr('先打開一個資料夾，才能在裡面找'))
       openAsk(folder, (p, q, ctx) => void openPath(p, q, ctx))
@@ -1584,6 +1667,7 @@ export default function App() {
     if (modeRef.current === 'source') setSrcRev((n) => n + 1) // 源碼＋預覽：預覽自行防抖後重新渲染
     markDirty(true) // 先樂觀標記；精確比對在防抖後的 refreshDerived 中
     refreshDerived()
+    collabRef.current?.notifyEdit()
     if (settingsRef.current.autosave && docRef.current.path) {
       scheduleAutosave()
     }
