@@ -181,3 +181,7 @@
 ## 執行封存／驗證
 
 見 [seal.md](seal.md)。`lib/seal.ts`（WebCrypto：SHA-256＋ECDSA P-256，金鑰在 localStorage）、`audit.ts: sealCollect`（重跑 JS/SQL 取輸出）、`components/SealDialog.ts`。
+
+## 發布流程（Tauri）
+
+推 `v*` 標籤 → `.github/workflows/release.yml` 用 Tauri（Rust）在 Windows 上打包 NSIS 安裝檔（`Flowriter_<版本>_x64-setup.exe`），上傳到該標籤的 Release，並附上 `latest.yml`（舊版 Electron 使用者靠它自動更新到 Rust 版）。舊的 Electron 打包工作流（build.yml）已刪除。新版 Rust 程式自己的更新檢查讀 GitHub Release 的 `-setup.exe`。標籤版本請和 `src-tauri/tauri.conf.json` 的 version 一致。

@@ -1,0 +1,59 @@
+name: Release (Tauri)
+
+# 推 v* 標籤時，用 Tauri（Rust）在 Windows 上打包安裝檔並上傳到該標籤的 GitHub Release。
+# 同時產生 latest.yml，讓還在用舊版 Electron 的使用者也能自動更新到這個 Rust 版。
+# 手動觸發（workflow_dispatch）只打包，不上傳。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm install
+      - run: npm install --no-save @tauri-apps/cli@^2
+      - run: npx tauri build --ci
+      - name: 產生 latest.yml（給舊版 electron-updater 讀）
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $ver = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          $sha = [Convert]::ToBase64String([System.Security.Cryptography.SHA512]::Create().ComputeHash([IO.File]::ReadAllBytes($exe.FullName)))
+          $date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+          @"
+          version: $ver
+          files:
+            - url: $($exe.Name)
+              sha512: $sha
+              size: $($exe.Length)
+          path: $($exe.Name)
+          sha512: $sha
+          releaseDate: '$date'
+          "@ -replace '(?m)^          ', '' | Set-Content -Encoding utf8 src-tauri/target/release/bundle/nsis/latest.yml
+          Get-Content src-tauri/target/release/bundle/nsis/latest.yml
+          "{0}: {1:N1} MB" -f $exe.Name, ($exe.Length/1MB)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowriter-windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/nsis/latest.yml
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/nsis/latest.yml
