@@ -7,5 +7,6 @@ import { EN_CORE } from './core'
 import { EN as EN_MENU } from './menu'
 import { PANELS as EN_PANELS } from './panels'
 import { UI as EN_UI } from './ui'
+import { EXTRA as EN_EXTRA } from './extra'
 
-export const EN: Dict = { ...EN_UI, ...EN_PANELS, ...EN_MENU, ...EN_CORE }
+export const EN: Dict = { ...EN_UI, ...EN_PANELS, ...EN_EXTRA, ...EN_MENU, ...EN_CORE }
