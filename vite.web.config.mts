@@ -74,7 +74,7 @@ export default defineConfig({
   plugins: [slim(), lilyRemote(), react(), alphaTab()],
   worker: { plugins: () => [lilyRemote()] }, // 編譯器在 Web Worker 裡，worker 另有自己的外掛清單
   resolve: { alias: { '@': resolve('src/renderer/src') } },
-  server: { host: '127.0.0.1', port: 5173, strictPort: true },
+  server: { host: '127.0.0.1', port: 38417, strictPort: true },
   optimizeDeps: { exclude: ['@sightread/lilypond-wasm'] },
   build: {
     outDir: resolve('out/renderer'),

@@ -147,7 +147,7 @@ JavaScript、Python 可在隔離環境執行；C、C++、Rust、Java、Go、Ruby
 npm install
 npm run dev        # 開發（tauri dev；需要 Rust 工具鏈）
 npm run build      # 打包安裝檔（tauri build，Windows 產生 NSIS 安裝程式）
-npm run dev:web    # 只跑前端（瀏覽器，沒有原生功能）
+npm run dev:web    # 只跑前端（瀏覽器，沒有原生功能；固定用 127.0.0.1:38417，避開 Windows 保留埠 5173 的 EACCES）
 npm test           # vitest 單元測試
 npm run test:rust  # Rust 核心（crates/flowriter-core）單元測試
 ```
