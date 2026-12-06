@@ -1292,7 +1292,7 @@ export const ZH_CN: Dict = {
   'Solarized 淺': 'Solarized 浅',
   'Solarized 深': 'Solarized 深',
   'SVG 載入失敗': 'SVG 载入失败',
-  'Windows 刪除／格式化指令': 'Windows 删除／格式化指令'
+  'Windows 刪除／格式化指令': 'Windows 删除／格式化指令',
   "正在打包成互動網頁…": "正在打包成互动网页…",
   "先儲存文件，封存檔才有地方放": "先保存文件，封存文件才有地方放",
   "正在重跑代碼並封存…": "正在重跑代码并封存…",
