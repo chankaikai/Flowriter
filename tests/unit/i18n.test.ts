@@ -23,8 +23,10 @@ describe('i18n', () => {
 })
 
 describe('i18n fallback', () => {
-  it('non-Chinese languages fall back to English, zh-CN converts', () => {
+  it('every language translates; zh-CN converts', () => {
     setLang('fr')
+    expect(tr('粗體')).toBe('Gras')
+    setLang('en')
     expect(tr('粗體')).toBe('Bold')
     setLang('zh-CN')
     expect(tr('開啟檔案…')).toBe('打开文件…')
