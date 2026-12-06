@@ -1,3 +1,5 @@
+import { tr } from '../locales'
+
 // 代碼塊語言下拉：在英文名後面補上中文說明（只改畫面，不改存進檔案的語言名）。
 // Crepe 的語言清單是它自己渲染的，名稱就是寫進 Markdown 圍欄的值，所以不能直接改名；
 // 這裡給選單項目加上 data-zh 屬性，由 CSS 的 ::after 顯示。
@@ -27,7 +29,8 @@ let installed = false
 
 function apply(): void {
   document.querySelectorAll<HTMLElement>('.milkdown-code-block .language-list li, .milkdown-code-block .language-button').forEach((el) => {
-    const zh = LANG_ZH[(el.textContent ?? '').trim().toLowerCase()]
+    const raw = LANG_ZH[(el.textContent ?? '').trim().toLowerCase()]
+    const zh = raw ? tr(raw) : ''
     if (zh) {
       if (el.dataset.zh !== zh) el.dataset.zh = zh
     } else if (el.dataset.zh) delete el.dataset.zh
