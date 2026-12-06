@@ -243,7 +243,7 @@
 .pop-tab { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 10px; border-radius: 8px 8px 0 0; font-size: 12px; color: var(--fg-muted); cursor: pointer; white-space: nowrap; }
 .pop-tab:hover { background: var(--hover); color: var(--fg); }
 .pop-tab.on { background: var(--active); color: var(--fg); font-weight: 600; }
-.pop-tab-x { width: 16px; height: 16px; border-radius: 5px; line-height: 14px; font-size: 13px; color: var(--fg-faint); }
+.pop-tab-x { width: 20px; height: 20px; border-radius: 5px; line-height: 18px; font-size: 13px; color: var(--fg-faint); }
 .pop-tab-x:hover { background: var(--hover); color: var(--fg); }
 .pop-head .icon-btn.on { color: var(--accent); }
 .pop-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px 16px; color: var(--fg-muted); }
@@ -372,7 +372,7 @@ body.reading .milkdown .ProseMirror { caret-color: transparent; }
 .ruler-tick:hover::after { opacity: 1; background: var(--accent); transform: scale(1.5); }
 .ruler-tip { position: absolute; top: 14px; transform: translateX(-50%); max-width: 320px; padding: 4px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
   color: var(--fg); background: var(--glass-bg); border: 1px solid var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
-.ruler-tip i { font-style: normal; font-size: 10px; opacity: .6; margin-right: 4px; }
+.ruler-tip i { font-style: normal; font-size: 11px; opacity: .6; margin-right: 4px; }
 body.reading .ruler, body.mode-sticky .ruler { display: none; }
 
 .sel-bubble {

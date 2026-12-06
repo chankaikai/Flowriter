@@ -6,7 +6,7 @@
   --bg-elev: #ffffff;
   --fg: #26241f;
   --fg-muted: #57534a;
-  --fg-faint: #857f74;
+  --fg-faint: #6e685d;
   --line: rgba(38, 36, 31, 0.09);
   --line-strong: rgba(38, 36, 31, 0.18);
   --hover: rgba(38, 36, 31, 0.06);
@@ -39,8 +39,8 @@
   --bg-side: #171614;
   --bg-elev: #262522;
   --fg: #d9d5cc;
-  --fg-muted: #8f8a80;
-  --fg-faint: #5f5b53;
+  --fg-muted: #aaa59a;
+  --fg-faint: #959086;
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.15);
   --hover: rgba(255, 255, 255, 0.06);
@@ -74,12 +74,12 @@
   --bg-elev: #f2f6ec;
   --fg: #2f3a2d;
   --fg-muted: #46533f;
-  --fg-faint: #707e69;
+  --fg-faint: #5a6853;
   --line: rgba(47, 58, 45, 0.11);
   --line-strong: rgba(47, 58, 45, 0.2);
   --hover: rgba(47, 58, 45, 0.07);
   --active: rgba(47, 58, 45, 0.12);
-  --accent: #4b7a3a;
+  --accent: #3f6a30;
   --accent-soft: rgba(75, 122, 58, 0.15);
   --code-bg: #dbe4d0;
   --code-fg: #3c5f2e;
@@ -107,7 +107,7 @@
   --fs: 17px;
   --lh: 1.85;
   --maxw: 760px;
-  --font-ui: 'Inter Variable', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'Inter Variable', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
   --font-body: var(--font-ui);
   --font-mono: 'JetBrains Mono Variable', 'SF Mono', Consolas, 'PingFang TC', 'Microsoft JhengHei', monospace;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -147,3 +147,26 @@
   --crepe-shadow-1: var(--shadow);
   --crepe-shadow-2: var(--shadow);
 }
+
+/* ============ 無障礙（Apple HIG：Accessibility／Color／Motion） ============ */
+/* 鍵盤焦點一律可見：2px 強調色外框，與背景對比 ≥ 3:1 */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.milkdown :focus-visible, .cm-editor :focus-visible, .cm-editor.cm-focused { outline: none; }
+/* 系統「增加對比度」：加深分隔線與弱化文字 */
+@media (prefers-contrast: more) {
+  :root, :root[data-theme='light'], :root[data-theme='sepia'] { --line: rgba(0, 0, 0, 0.4); --line-strong: rgba(0, 0, 0, 0.65); --fg-muted: var(--fg); --fg-faint: var(--fg); }
+  :root[data-theme='dark'] { --line: rgba(255, 255, 255, 0.5); --line-strong: rgba(255, 255, 255, 0.75); --fg-muted: var(--fg); --fg-faint: var(--fg); }
+}
+/* 系統「降低透明度」：玻璃面板改為不透明 */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme] { --glass-bg: var(--bg-elev); --glass-bg-strong: var(--bg-elev); --glass-side: var(--bg-side); --pill-bg: var(--bg-elev); }
+  * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* 系統「減少動態效果」：關閉過渡與動畫 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+/* Windows 強制色彩（高對比模式） */
+@media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; } }
+/* 文字欄位把外框關掉了，改用陰影環標示焦點（HIG：焦點必須可見） */
+input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 0 0 0 2px var(--accent) !important; outline: none; }

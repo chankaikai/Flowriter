@@ -291,7 +291,7 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .rb-group { display: flex; flex-direction: column; justify-content: space-between; padding: 0 10px; border-right: 1px solid var(--line); flex: none; }
 .rb-group:last-child { border-right: 0; }
 .rb-items { display: flex; flex-wrap: nowrap; gap: 2px; align-content: flex-start; }
-.rb-glabel { text-align: center; font-size: 10.5px; color: var(--fg-faint); padding-top: 3px; }
+.rb-glabel { text-align: center; font-size: 11px; color: var(--fg-faint); padding-top: 3px; }
 .rb-btn {
   display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 7px; border-radius: 7px; color: var(--fg); font-size: 12px;
   transition: background 0.15s;
@@ -506,7 +506,7 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .rb-btn.sm .rb-ico.glyph { font: 600 16px var(--font-ui); }
 .rb-ico.g-i { font-style: italic; font-family: Georgia, 'Times New Roman', serif; }
 .rb-ico.g-s { text-decoration: line-through; }
-.rb-caret { font-size: 8px; opacity: .6; }
+.rb-caret { font-size: 11px; opacity: .6; }
 .rb-body.compact .gap-l { margin-left: 12px; }
 .rb-body.compact .rb-drop { top: calc(100% + 2px); }
 

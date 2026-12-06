@@ -171,7 +171,7 @@ body.cv-reset .big-doc .milkdown .ProseMirror > * { content-visibility: visible 
   border: 1px dashed var(--line-strong); white-space: pre-wrap;
 }
 .milkdown .ProseMirror pre.front-matter::before {
-  content: 'FRONT MATTER'; display: block; margin-bottom: 4px; font-size: 10px; letter-spacing: .14em; opacity: .55;
+  content: 'FRONT MATTER'; display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: .14em; opacity: .55;
 }
 .milkdown .ProseMirror sup.fn-ref {
   color: var(--accent); cursor: pointer; font-size: .72em; padding: 0 1px; font-weight: 600;
@@ -523,6 +523,6 @@ figure.chart { margin: 1em 0; max-width: 680px }
 .seal-row.warn { color: #d98a1f; }
 .seal-row.bad { color: #e5484d; font-weight: 600; }
 .is-locked.is-remote-locked { background: color-mix(in srgb, #f59e0b 9%, transparent); box-shadow: inset 3px 0 0 #f59e0b; }
-.is-locked.is-remote-locked::after { content: '✎ 別人正在編輯'; font-size: 10.5px; opacity: 0.75; color: #b45309; }
+.is-locked.is-remote-locked::after { content: '✎ 別人正在編輯'; font-size: 11px; opacity: 0.75; color: #b45309; }
 .milkdown-code-block .language-list li[data-zh]::after,
 .milkdown-code-block .language-button[data-zh]::after { content: ' · ' attr(data-zh); opacity: 0.55; font-size: 0.92em; font-weight: 400; margin-left: 2px; }
