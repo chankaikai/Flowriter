@@ -7,7 +7,7 @@ const universe = Object.keys(DICTS.ja)
 
 describe('i18n completeness', () => {
   for (const lang of Object.keys(DICTS)) {
-    if (lang === 'zh-TW' || lang === 'zh-CN') continue // 兩個中文版：簡體缺的鍵由繁→簡自動轉換補上
+    if (lang === 'zh-TW') continue
     it(`${lang} has every key with matching placeholders`, () => {
       const d = DICTS[lang]
       const missing = universe.filter((k) => !d[k])
