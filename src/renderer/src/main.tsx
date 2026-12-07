@@ -7,6 +7,7 @@ import '@fontsource-variable/source-serif-4'
 import '@fontsource-variable/jetbrains-mono'
 import './styles/theme.css'
 import './styles/ui.css'
+import { installDialogA11y } from './lib/dialogA11y'
 import './styles/editor.css'
 import './styles/glass.css'
 import './styles/translucent.css'
@@ -98,6 +99,7 @@ const isGraph = location.hash.startsWith('#graph=')
 ;(isInbox ? import('./components/InboxWindow') : isGraph ? import('./components/GraphWindow') : import('./App'))
   .then(({ default: App }) => {
     startDomTranslate()
+    installDialogA11y()
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <Boundary>
