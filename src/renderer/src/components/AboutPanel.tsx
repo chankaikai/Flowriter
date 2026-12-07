@@ -30,7 +30,7 @@ export function updateText(s: UpdateStatus): string {
   }
 }
 
-/** 「關於 Flowiter」：版本、檢查更新、回饋信箱。 */
+/** 「關於 Flowriter」：版本、檢查更新、回饋信箱。 */
 export function AboutPanel({ version, status }: Props) {
   const [copied, setCopied] = useState(false)
   const busy = status.state === 'checking' || status.state === 'downloading'
@@ -42,7 +42,7 @@ export function AboutPanel({ version, status }: Props) {
   }
   return (
     <div className="about">
-      <div className="about-name">Flowiter</div>
+      <div className="about-name">Flowriter</div>
       <div className="about-ver">版本 {version || '—'}</div>
       <p className="about-desc">{tr('所見即所得的 Markdown 編輯器。檔案永遠是標準 Markdown，內容存在你自己的電腦上。')}</p>
 
@@ -80,7 +80,7 @@ export function AboutPanel({ version, status }: Props) {
       <div className="about-row">
         <button
           className="btn"
-          onClick={() => window.api.openExternal(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Flowiter 意見回饋')}&body=${encodeURIComponent(`版本：${version}\n系統：${navigator.userAgent}\n\n請描述你遇到的問題或建議：\n`)}`)}
+          onClick={() => window.api.openExternal(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Flowriter 意見回饋')}&body=${encodeURIComponent(`版本：${version}\n系統：${navigator.userAgent}\n\n請描述你遇到的問題或建議：\n`)}`)}
         >
           {tr('寫信給我們')}
         </button>

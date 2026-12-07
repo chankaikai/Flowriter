@@ -1,4 +1,4 @@
-//! 收件匣：把一則想法追加到 `文件/Flowiter/Inbox.md`。對應 `src/shared/inbox.ts` 與 `src/main/inbox.ts` 的 append。
+//! 收件匣：把一則想法追加到 `文件/Flowriter/Inbox.md`。對應 `src/shared/inbox.ts` 與 `src/main/inbox.ts` 的 append。
 
 use std::io::Write;
 use std::path::Path;
@@ -50,7 +50,7 @@ mod tests {
     fn appends_and_rejects() {
         let d = std::env::temp_dir().join(format!("fwinbox-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        let f = d.join("Flowiter/Inbox.md");
+        let f = d.join("Flowriter/Inbox.md");
         let now = (2026, 11, 24, 4, 5);
         assert!(append(&f, "第一則", now));
         assert!(append(&f, "第二則\n續行", now));

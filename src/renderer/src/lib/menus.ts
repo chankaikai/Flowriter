@@ -203,7 +203,7 @@ export const MENUS: MenuDef[] = [
   {
     id: 'help',
     label: '說明',
-    items: [c('nav.commands'), c('app.settings', '快捷鍵與偏好設定…'), SEP, c('app.checkUpdate', '檢查更新…'), c('app.about', '關於 Flowiter／說明與回饋…')]
+    items: [c('nav.commands'), c('app.settings', '快捷鍵與偏好設定…'), SEP, c('app.checkUpdate', '檢查更新…'), c('app.about', '關於 Flowriter／說明與回饋…')]
   }
 ]
 
@@ -459,7 +459,7 @@ export const RIBBON: RibbonTab[] = [
             icon: 'book',
             lg: true,
             sub: [
-              { cmd: 'app.about', label: '關於 Flowiter／說明與回饋' },
+              { cmd: 'app.about', label: '關於 Flowriter／說明與回饋' },
               { cmd: 'app.checkUpdate', label: '檢查更新' }
             ]
           }),

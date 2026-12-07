@@ -427,7 +427,7 @@ export const UI: Record<string, string> = {
   '點擊切換': 'Click to toggle', '✕ 移除前置資料': '✕ Remove front matter', '刪除這段 YAML 前置資料（可按 Ctrl+Z 復原）': 'Delete this YAML front matter (Ctrl+Z to undo)', '點一下節點，游標跳到代碼裡對應的那一行': 'Click a node to jump to its line in the code',
   '圖表渲染中…': 'Rendering diagram…', '透明底、貼齊圖形外緣的 PNG': 'Transparent PNG trimmed to the figure edge', '圖表語法有誤：': 'Diagram syntax error: ', '開始書寫…': 'Start writing…',
   // —— 收件匣 / 便條 / 接續 ——
-  '儲存失敗，請再試一次': 'Save failed, please try again', '會附上時間，加到 文件/Flowiter/Inbox.md': 'A timestamp is added, and it is appended to Documents/Flowiter/Inbox.md',
+  '儲存失敗，請再試一次': 'Save failed, please try again', '會附上時間，加到 文件/Flowriter/Inbox.md': 'A timestamp is added, and it is appended to Documents/Flowriter/Inbox.md',
   '未選取文字：先在文中選一段再開啟，便條才會錨定在那裡': 'No text selected: select a passage first so the note can anchor there', '原文已被改動，找不到位置': 'The original text changed; position not found', '跳到原文': 'Jump to text', ' · 失聯': ' · orphaned', '重新開啟': 'Reopen',
   '（未填寫提示）': '(no hint)', ' · 下次打開會回到這裡': ' · returns here next time you open it',
   // —— 代碼執行 ——
@@ -456,7 +456,7 @@ export const UI: Record<string, string> = {
   '每日寫作目標': 'Daily writing goal', '{0} · 尚未完成設定': '{0} · not set up yet', '尚未設定': 'Not set up', '/* 例如 */\n.editor-col .milkdown .ProseMirror h1 { color: #b5412c; }': '/* Example */\n.editor-col .milkdown .ProseMirror h1 { color: #b5412c; }',
   // —— 側邊欄 / 命令面板 / 選單 ——
   '移到回收桶': 'Move to recycle bin', '未命名.md': 'Untitled.md', '重命名': 'Rename', '在檔案管理器中顯示': 'Show in file manager', '搜尋資料夾內的內容': 'Search folder contents', '請先開啟資料夾': 'Open a folder first', '搜尋': 'Search',
-  '輸入命令…': 'Type a command…', '最近開啟的檔案…': 'Recent files…', '搜尋檔案…': 'Search files…', '任務': 'Tasks', '關於 Flowiter／說明與回饋…': 'About Flowiter / Help & feedback…', '新建': 'New', '另存為': 'Save as', '收件匣': 'Inbox', '剪貼': 'Clipboard', '更多標題': 'More headings',
+  '輸入命令…': 'Type a command…', '最近開啟的檔案…': 'Recent files…', '搜尋檔案…': 'Search files…', '任務': 'Tasks', '關於 Flowriter／說明與回饋…': 'About Flowriter / Help & feedback…', '新建': 'New', '另存為': 'Save as', '收件匣': 'Inbox', '剪貼': 'Clipboard', '更多標題': 'More headings',
   '語音便籤': 'Voice note', '讀者視角': 'Reader lens', '快速開啟': 'Quick open', '最近開啟': 'Recent', '外觀與應用': 'Appearance & app', '切換到下一個主題': 'Switch to next theme', '逆向大綱': 'Reverse outline', '執行代碼塊': 'Run code block', '輪播圖': 'Carousel', '多張 PNG（資料夾）': 'Multiple PNGs (folder)',
   // —— 表格工具列 ——
   '↑＋行': '↑ + row', '在上方插入一行': 'Insert a row above', '↓＋行': '↓ + row', '在下方插入一行': 'Insert a row below', '←＋列': '← + column', '在左側插入一列': 'Insert a column to the left', '→＋列': '→ + column', '在右側插入一列': 'Insert a column to the right',

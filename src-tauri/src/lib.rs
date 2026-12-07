@@ -1111,7 +1111,10 @@ fn ambient_remove(root: tauri::State<DataRoot>, kind: String) -> bool {
 // 全域快捷鍵與浮動輸入視窗要等「多視窗」那一步才做；這裡先提供寫入 Inbox.md 與路徑查詢。
 
 fn inbox_file(app: &tauri::AppHandle) -> std::path::PathBuf {
-    app.path().document_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")).join("Flowiter").join("Inbox.md")
+    let docs = app.path().document_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    // 舊版資料夾拼成「Flowiter」；已有舊收件匣的人繼續用它，新使用者用正式名稱 Flowriter
+    let old = docs.join("Flowiter").join("Inbox.md");
+    if old.exists() { old } else { docs.join("Flowriter").join("Inbox.md") }
 }
 
 #[tauri::command]
@@ -1190,7 +1193,7 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
         CloseStep::AskQuit => {
             api.prevent_close();
             let w = window.clone();
-            app.dialog().message("要退出 Flowiter 嗎？").kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom("退出".into(), "取消".into())).show(move |quit| {
+            app.dialog().message("要退出 Flowriter 嗎？").kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom("退出".into(), "取消".into())).show(move |quit| {
                 let close = w.app_handle().state::<Guards>().with(w.label(), |g| answer_quit(g, quit));
                 if close {
                     let _ = w.close();
@@ -1565,7 +1568,7 @@ fn graph_window(app: tauri::AppHandle, window: tauri::WebviewWindow, multi: taur
     let hash = core::window::graph_hash(&folder, current.as_deref());
     let script = format!("window.__FW_FRAME__='native';if(!location.hash)location.hash={};", core::json::quote(&format!("#{hash}")));
     let built = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("index.html".into()))
-        .title("Flowiter 連結關係圖")
+        .title("Flowriter 連結關係圖")
         .inner_size(980.0, 700.0)
         .min_inner_size(480.0, 360.0)
         .initialization_script(script)
@@ -1594,7 +1597,7 @@ fn show_capture(app: &tauri::AppHandle) {
         return;
     }
     let built = tauri::WebviewWindowBuilder::new(app, "inbox", tauri::WebviewUrl::App("index.html".into()))
-        .title("Flowiter 收件匣")
+        .title("Flowriter 收件匣")
         .inner_size(460.0, 168.0)
         .decorations(false)
         .resizable(false)

@@ -72,7 +72,7 @@ export function Splash({ onDone }: { onDone(): void }) {
 
   const w = HELLOS[i]
   return (
-    <div className={`splash${out ? ' out' : ''}`} role="dialog" aria-label={tr('歡迎使用 Flowiter')}>
+    <div className={`splash${out ? ' out' : ''}`} role="dialog" aria-label={tr('歡迎使用 Flowriter')}>
       <div className="splash-card">
         <div className="splash-stage" key={i}>
           <span className="splash-word" lang={w.lang}>
@@ -83,7 +83,7 @@ export function Splash({ onDone }: { onDone(): void }) {
         <div className="splash-lang" key={`l${i}`}>
           {w.lang}
         </div>
-        <div className="splash-brand">Flowiter</div>
+        <div className="splash-brand">Flowriter</div>
         <button className={`splash-go${ready ? ' show' : ''}`} onClick={start} disabled={!ready} tabIndex={ready ? 0 : -1}>
           {tr('立即使用')}
         </button>

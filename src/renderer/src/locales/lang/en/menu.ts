@@ -29,7 +29,7 @@ export const EN: Record<string, string> = {
   '複製': 'Copy', '說明': 'Help', '警告': 'Warning', '貼上': 'Paste', '迷你置頂便籤模式': 'Mini always-on-top note mode', '連結與反向連結': 'Links & backlinks',
   '連結與標記': 'Links & marks', '進階': 'Advanced', '重做': 'Redo', '重點': 'Important', '鎖定／解鎖游標所在段落': 'Lock / unlock paragraph at cursor',
   '開啟': 'Open', '開啟收件匣檔案': 'Open inbox file', '開啟文件樹': 'Open file tree', '開啟檔案…': 'Open file…', '開啟資料夾…': 'Open folder…', '閱讀模式': 'Reading mode',
-  '關於 Flowiter／說明與回饋': 'About Flowiter / help & feedback', '關閉': 'Close', '關閉分頁': 'Close tab', '關閉文件樹（不關閉已開啟的文件）': 'Close file tree (keeps open documents)',
+  '關於 Flowriter／說明與回饋': 'About Flowriter / help & feedback', '關閉': 'Close', '關閉分頁': 'Close tab', '關閉文件樹（不關閉已開啟的文件）': 'Close file tree (keeps open documents)',
   '頁邊便條': 'Margin notes', '顯示': 'Show', '顯示大綱': 'Show outline', '顯示文件樹': 'Show file tree', '顯示／隱藏段落權重': 'Show / hide paragraph weight',
   // UI 提示與其他外框文字
   '展開功能區': 'Expand ribbon', '摺疊功能區': 'Collapse ribbon', '摺疊功能區（雙擊分頁也可以）': 'Collapse ribbon (double-click a tab also works)',

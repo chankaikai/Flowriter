@@ -1648,7 +1648,7 @@ export default function App() {
 
   // 標題欄文字 = 視窗標題
   useEffect(() => {
-    document.title = `${dirty ? '● ' : ''}${stripExt(doc.name)} — Flowiter`
+    document.title = `${dirty ? '● ' : ''}${stripExt(doc.name)} — Flowriter`
   }, [doc.name, dirty])
 
   // 大綱捲動追蹤
@@ -2198,7 +2198,7 @@ export default function App() {
         <img className="tb-logo" src={logo} alt="" />
         <MenuBar commands={commands} checks={checks} editorEnabled={mode === 'wysiwyg'} />
         <div className="tb-title" title={doc.path ?? ''}>
-          {(doc.name || tr('未命名')) + (dirty ? ' ●' : '')} — Flowiter
+          {(doc.name || tr('未命名')) + (dirty ? ' ●' : '')} — Flowriter
         </div>
       </header>
       <Ribbon
@@ -2614,7 +2614,7 @@ export default function App() {
               />
             )}
           </Popover>
-          <Popover open={panel === 'about'} name="about" onSwitch={(n) => setPanel(n as PanelName)} icon="sparkle" title={tr('關於 Flowiter')} onClose={() => setPanel(null)}>
+          <Popover open={panel === 'about'} name="about" onSwitch={(n) => setPanel(n as PanelName)} icon="sparkle" title={tr('關於 Flowriter')} onClose={() => setPanel(null)}>
             {panel === 'about' && <AboutPanel version={appVersion} status={upd} />}
           </Popover>
           <Popover open={panel === 'resumes'} name="resumes" onSwitch={(n) => setPanel(n as PanelName)} icon="pin" title={tr('接續列表')} onClose={() => setPanel(null)}>

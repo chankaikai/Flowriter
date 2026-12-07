@@ -443,7 +443,7 @@ export function Sidebar(p: SidebarProps) {
       <div className="sidebar-inner">
         <div className="sidebar-head">
           <span className="folder-name" title={p.folder ?? ''}>
-            {p.folder ? basename(p.folder) : (<><img className="brand-logo" src={logo} alt="" />Flowiter</>)}
+            {p.folder ? basename(p.folder) : (<><img className="brand-logo" src={logo} alt="" />Flowriter</>)}
           </span>
           <div className="head-actions">
             {p.folder && (

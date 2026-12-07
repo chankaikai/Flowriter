@@ -44,7 +44,7 @@ export default function InboxWindow() {
           }
         }}
       />
-      <div className="inbox-foot">{state === 'fail' ? '儲存失敗，請再試一次' : '會附上時間，加到 文件/Flowiter/Inbox.md'}</div>
+      <div className="inbox-foot">{state === 'fail' ? '儲存失敗，請再試一次' : '會附上時間，加到 文件/Flowriter/Inbox.md'}</div>
     </div>
   )
 }
