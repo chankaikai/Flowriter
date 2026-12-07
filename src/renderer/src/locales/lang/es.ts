@@ -1445,4 +1445,7 @@ export const ES: Dict = {
   "命令列": "Línea de comandos",
   "設定檔": "Archivo de configuración",
   "標記語言": "Lenguaje de marcado",
+  '最小化': 'Minimizar',
+  '最大化／還原': 'Maximizar／Restaurar',
+  '視窗控制': 'Controles de ventana',
 }

@@ -1445,4 +1445,7 @@ export const FR: Dict = {
   "命令列": "Ligne de commande",
   "設定檔": "Fichier de configuration",
   "標記語言": "Langage de balisage",
+  '最小化': 'Réduire',
+  '最大化／還原': 'Agrandir／Restaurer',
+  '視窗控制': 'Contrôles de la fenêtre',
 }

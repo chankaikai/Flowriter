@@ -158,4 +158,8 @@ export const EXTRA: Record<string, string> = {
   "命令列": "Command line",
   "設定檔": "Config file",
   "標記語言": "Markup language",
+  '最小化': 'Minimize',
+  '最大化／還原': 'Maximize / Restore',
+  '視窗控制': 'Window controls',
+  '關閉': 'Close',
 }

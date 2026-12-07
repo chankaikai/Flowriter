@@ -7,6 +7,8 @@
  *  2. 最小化／最大化／關閉按鈕（非 macOS）：右上角三顆，關閉走 `win_close`，會經過未儲存詢問。
  *  3. 外部連結：http(s)／mailto 一律交給系統瀏覽器（只在頁面自己沒處理時）。
  */
+import { tr } from '@/lib/i18n'
+
 type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
 
 const region = (el: Element): string => getComputedStyle(el).getPropertyValue('-webkit-app-region').trim()
@@ -28,13 +30,16 @@ const ICONS = {
 function addControls(invoke: Invoke): void {
   const bar = document.createElement('div')
   bar.id = 'tauri-window-controls'
+  bar.setAttribute('role', 'group')
+  bar.setAttribute('aria-label', tr('視窗控制'))
   bar.style.cssText = 'position:fixed;top:0;right:0;height:34px;display:flex;z-index:2147483000;-webkit-app-region:no-drag;color:inherit'
   const style = document.createElement('style')
-  style.textContent = '#tauri-window-controls button{width:46px;height:34px;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:default;-webkit-app-region:no-drag}#tauri-window-controls button:hover{background:rgba(128,128,128,.22)}#tauri-window-controls button.x:hover{background:#c42b1c;color:#fff}'
+  style.textContent = '#tauri-window-controls button{width:46px;height:34px;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:default;-webkit-app-region:no-drag}#tauri-window-controls button:hover{background:rgba(128,128,128,.22)}#tauri-window-controls button:focus-visible{outline:2px solid var(--accent,#2f6fed);outline-offset:-2px}#tauri-window-controls button.x:hover{background:#c42b1c;color:#fff}'
   const mk = (cls: string, svg: string, title: string, cmd: string) => {
     const b = document.createElement('button')
     b.className = cls
-    b.title = title
+    b.title = tr(title)
+    b.setAttribute('aria-label', tr(title))
     b.innerHTML = svg
     b.addEventListener('click', () => void invoke(cmd))
     bar.appendChild(b)
