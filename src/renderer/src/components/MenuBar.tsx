@@ -1,5 +1,5 @@
 import { tr } from '@/lib/i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { Cmd } from '@/lib/commands'
 import { formatKeys } from '@/lib/keys'
@@ -105,8 +105,62 @@ export function MenuBar(props: Props) {
     }
   }, [open])
 
+  // 鍵盤操作（Apple HIG：Keyboards）：←→ 在頂層選單間移動，↑↓ 在項目間移動，Home／End 跳首尾，Esc 關閉並把焦點還給頂層按鈕。
+  const onKeyDown = (e: ReactKeyEvent<HTMLElement>) => {
+    const t = e.target as HTMLElement
+    const tops = [...(root.current?.querySelectorAll<HTMLButtonElement>('.mn-btn') ?? [])]
+    const topIdx = tops.findIndex((b) => b === t || b.parentElement?.contains(t))
+    if (topIdx < 0) return
+    const panel = t.closest('.mn-panel') as HTMLElement | null
+    const items = (panel ?? root.current?.querySelector<HTMLElement>(`.mn-top:nth-child(${topIdx + 1}) .mn-panel`) ?? null)?.querySelectorAll<HTMLElement>(':scope > button.mn-item:not([disabled])')
+    const list = items ? [...items] : []
+    const goTop = (i: number, openIt: boolean) => {
+      const b = tops[(i + tops.length) % tops.length]
+      b.focus()
+      if (openIt && open) setOpen(MENUS[(i + tops.length) % tops.length].id)
+    }
+    switch (e.key) {
+      case 'ArrowRight':
+        if (t.closest('.mn-panel.sub')) return
+        e.preventDefault()
+        return goTop(topIdx + 1, true)
+      case 'ArrowLeft':
+        if (t.closest('.mn-panel.sub')) return
+        e.preventDefault()
+        return goTop(topIdx - 1, true)
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        e.preventDefault()
+        if (!panel) {
+          // 在頂層按鈕上：開啟選單並跳到第一／最後一項
+          setOpen(MENUS[topIdx].id)
+          window.setTimeout(() => {
+            const l = root.current?.querySelectorAll<HTMLElement>(`.mn-top:nth-child(${topIdx + 1}) .mn-panel > button.mn-item:not([disabled])`)
+            if (l?.length) (e.key === 'ArrowDown' ? l[0] : l[l.length - 1]).focus()
+          }, 0)
+          return
+        }
+        const i = list.indexOf(t)
+        const next = e.key === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length
+        list[next]?.focus()
+        return
+      }
+      case 'Home':
+      case 'End':
+        if (!panel || !list.length) return
+        e.preventDefault()
+        ;(e.key === 'Home' ? list[0] : list[list.length - 1]).focus()
+        return
+      case 'Escape':
+        if (open) {
+          setOpen(null)
+          tops[topIdx].focus()
+        }
+    }
+  }
+
   return (
-    <nav className="menubar" ref={root} role="menubar">
+    <nav className="menubar" ref={root} role="menubar" onKeyDown={onKeyDown}>
       {MENUS.map((m) => (
         <div key={m.id} className="mn-top">
           <button
