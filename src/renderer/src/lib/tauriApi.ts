@@ -163,6 +163,7 @@ export function createTauriApi(): InkwellApi {
     forceClose: () => void invoke('win_force_close'),
     closeWindow: () => void invoke('win_close'),
     setDirty: (d) => void invoke('doc_dirty', { dirty: d }),
+    setUiLang: (lang) => void invoke('set_ui_lang', { lang }),
     setSticky: (on) => invoke('window_sticky', { on }),
     setSplash: (on) => void invoke('win_splash', { on }),
     toggleFullscreen: () => void invoke('win_fullscreen'),

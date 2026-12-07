@@ -1,6 +1,7 @@
 //! Tauri 外殼。每個 command 對應 Electron 的一條 IPC（名稱把 `:` 換成 `_`，例如 `file:read` → `file_read`），
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
+mod i18n;
 mod export_render;
 mod sheet_io;
 mod sql_query;
@@ -717,9 +718,9 @@ async fn data_backup(
     let Some(path) = app
         .dialog()
         .file()
-        .set_title("備份使用者資料")
+        .set_title(crate::i18n::t("備份使用者資料"))
         .set_file_name(format!("Flowriter-backup-{y:04}-{m:02}-{d:02}.flowbak"))
-        .add_filter("Flowriter 備份", &["flowbak"])
+        .add_filter(crate::i18n::t("Flowriter 備份"), &["flowbak"])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
     else {
@@ -742,8 +743,8 @@ async fn data_restore(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>, g
     let Some(path) = app
         .dialog()
         .file()
-        .set_title("匯入備份")
-        .add_filter("Flowriter 備份", &["flowbak"])
+        .set_title(crate::i18n::t("匯入備份"))
+        .add_filter(crate::i18n::t("Flowriter 備份"), &["flowbak"])
         .blocking_pick_file()
         .and_then(|p| p.into_path().ok())
     else {
@@ -765,7 +766,7 @@ async fn data_restore(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>, g
 #[tauri::command]
 async fn data_move_dir(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<serde_json::Value, ()> {
     let fail = |reason: String| Ok(serde_json::json!({ "ok": false, "reason": reason }));
-    let Some(chosen) = app.dialog().file().set_title("選擇新的資料資料夾").blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
+    let Some(chosen) = app.dialog().file().set_title(crate::i18n::t("選擇新的資料資料夾")).blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
         return fail("cancel".into());
     };
     let from = root.0.clone();
@@ -985,7 +986,7 @@ fn music_state(root: tauri::State<DataRoot>) -> MusicStateDto {
 
 #[tauri::command]
 async fn music_set_dir(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<Option<MusicStateDto>, ()> {
-    let Some(dir) = app.dialog().file().set_title("選擇音樂庫資料夾").blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
+    let Some(dir) = app.dialog().file().set_title(crate::i18n::t("選擇音樂庫資料夾")).blocking_pick_folder().and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
     if core::music::set_dir(&root.0, &dir).is_err() {
@@ -997,7 +998,7 @@ async fn music_set_dir(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) 
 #[tauri::command]
 async fn music_import(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<Option<MusicStateDto>, ()> {
     let exts = audio_filter_exts();
-    let Some(files) = app.dialog().file().set_title("匯入音樂").add_filter("音訊", &exts).blocking_pick_files() else {
+    let Some(files) = app.dialog().file().set_title(crate::i18n::t("匯入音樂")).add_filter(crate::i18n::t("音訊"), &exts).blocking_pick_files() else {
         return Ok(None);
     };
     let srcs: Vec<std::path::PathBuf> = files.into_iter().filter_map(|f| f.into_path().ok()).collect();
@@ -1059,7 +1060,7 @@ fn music_remove_track(root: tauri::State<DataRoot>, id: String) -> MusicStateDto
 #[tauri::command]
 async fn music_cover(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -> Result<Option<String>, ()> {
     let exts: Vec<&str> = core::music::IMG_EXTS.iter().map(|x| &x[1..]).collect();
-    let Some(src) = app.dialog().file().set_title("選擇封面圖片").add_filter("圖片", &exts).blocking_pick_file().and_then(|p| p.into_path().ok()) else {
+    let Some(src) = app.dialog().file().set_title(crate::i18n::t("選擇封面圖片")).add_filter(crate::i18n::t("圖片"), &exts).blocking_pick_file().and_then(|p| p.into_path().ok()) else {
         return Ok(None);
     };
     Ok(core::music::add_cover(&core::music::lib_dir(&root.0), &src, &new_id()))
@@ -1096,7 +1097,7 @@ async fn ambient_import(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>,
         return Ok(false);
     }
     let exts: Vec<&str> = core::music::AMBIENT_EXTS.iter().map(|x| &x[1..]).collect();
-    let Some(src) = app.dialog().file().set_title("選擇錄音檔（建議可無縫循環的 ogg / mp3 / wav）").add_filter("音訊", &exts).blocking_pick_file().and_then(|p| p.into_path().ok()) else {
+    let Some(src) = app.dialog().file().set_title(crate::i18n::t("選擇錄音檔（建議可無縫循環的 ogg / mp3 / wav）")).add_filter(crate::i18n::t("音訊"), &exts).blocking_pick_file().and_then(|p| p.into_path().ok()) else {
         return Ok(false);
     };
     Ok(core::music::ambient_import(&root.0.join("ambient"), &kind, &src))
@@ -1193,7 +1194,7 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
         CloseStep::AskQuit => {
             api.prevent_close();
             let w = window.clone();
-            app.dialog().message("要退出 Flowriter 嗎？").kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom("退出".into(), "取消".into())).show(move |quit| {
+            app.dialog().message(crate::i18n::t("要退出 Flowriter 嗎？")).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::t("退出"), crate::i18n::t("取消"))).show(move |quit| {
                 let close = w.app_handle().state::<Guards>().with(w.label(), |g| answer_quit(g, quit));
                 if close {
                     let _ = w.close();
@@ -1206,9 +1207,9 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
             let a2 = app.clone();
             // 先問「儲存」；選別的再問「不儲存／取消」（對話框外掛只保證兩顆按鈕）。關掉對話框一律視為取消
             app.dialog()
-                .message("有尚未儲存的更改，要先儲存嗎？\n選「不儲存」會捨棄這些更改。")
+                .message(crate::i18n::t("有尚未儲存的更改，要先儲存嗎？\n選「不儲存」會捨棄這些更改。"))
                 .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::OkCancelCustom("儲存".into(), "其他選項…".into()))
+                .buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::t("儲存"), crate::i18n::t("其他選項…")))
                 .show(move |save| {
                     let guards = w.app_handle().state::<Guards>();
                     if save {
@@ -1217,7 +1218,7 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
                         return;
                     }
                     let w2 = w.clone();
-                    a2.dialog().message("要捨棄未儲存的更改嗎？").kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::OkCancelCustom("不儲存".into(), "取消".into())).show(move |discard| {
+                    a2.dialog().message(crate::i18n::t("要捨棄未儲存的更改嗎？")).kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::t("不儲存"), crate::i18n::t("取消"))).show(move |discard| {
                         let ans = if discard { SaveAnswer::Discard } else { SaveAnswer::Cancel };
                         let act = w2.app_handle().state::<Guards>().with(w2.label(), |g| answer_save(g, ans));
                         if act == SaveAction::CloseNow {
@@ -1227,6 +1228,11 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
                 });
         }
     }
+}
+
+#[tauri::command]
+fn set_ui_lang(lang: String) {
+    i18n::set_lang(&lang);
 }
 
 #[tauri::command]
@@ -1568,7 +1574,7 @@ fn graph_window(app: tauri::AppHandle, window: tauri::WebviewWindow, multi: taur
     let hash = core::window::graph_hash(&folder, current.as_deref());
     let script = format!("window.__FW_FRAME__='native';if(!location.hash)location.hash={};", core::json::quote(&format!("#{hash}")));
     let built = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::App("index.html".into()))
-        .title("Flowriter 連結關係圖")
+        .title(crate::i18n::t("Flowriter 連結關係圖"))
         .inner_size(980.0, 700.0)
         .min_inner_size(480.0, 360.0)
         .initialization_script(script)
@@ -1597,7 +1603,7 @@ fn show_capture(app: &tauri::AppHandle) {
         return;
     }
     let built = tauri::WebviewWindowBuilder::new(app, "inbox", tauri::WebviewUrl::App("index.html".into()))
-        .title("Flowriter 收件匣")
+        .title(crate::i18n::t("Flowriter 收件匣"))
         .inner_size(460.0, 168.0)
         .decorations(false)
         .resizable(false)
@@ -1851,9 +1857,9 @@ async fn update_install(app: tauri::AppHandle) {
     if any_dirty {
         let proceed = app
             .dialog()
-            .message("有尚未儲存的更改\n重啟更新會捨棄這些更改。")
+            .message(crate::i18n::t("有尚未儲存的更改\n重啟更新會捨棄這些更改。"))
             .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom("不儲存並更新".into(), "取消（我先儲存）".into()))
+            .buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::t("不儲存並更新"), crate::i18n::t("取消（我先儲存）")))
             .blocking_show();
         if !proceed {
             return;
@@ -2265,6 +2271,7 @@ pub fn run() {
             inbox_append,
             graph_build,
             doc_dirty,
+            set_ui_lang,
             win_force_close,
             win_close,
             win_minimize,

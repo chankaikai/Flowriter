@@ -71,7 +71,7 @@ impl Page {
                 }
             });
         if visible {
-            b = b.title("列印").decorations(true);
+            b = b.title(crate::i18n::t("列印")).decorations(true);
         } else {
             b = b.decorations(false).skip_taskbar(true);
         }
@@ -206,7 +206,7 @@ pub async fn export_cards(app: tauri::AppHandle, name: String, cards: Vec<Card>,
             None => return Ok(None),
         }
     } else {
-        match app.dialog().file().set_title("選擇要放輪播圖 PNG 的資料夾").blocking_pick_folder().and_then(|p| p.into_path().ok()) {
+        match app.dialog().file().set_title(crate::i18n::t("選擇要放輪播圖 PNG 的資料夾")).blocking_pick_folder().and_then(|p| p.into_path().ok()) {
             Some(p) => p,
             None => return Ok(None),
         }

@@ -45,6 +45,11 @@ let current: string = 'zh-TW'
 export function setLang(id: string): void {
   current = id
   try {
+    ;(window as unknown as { api?: { setUiLang?: (l: string) => void } }).api?.setUiLang?.(id)
+  } catch {
+    /* 非 Tauri 環境 */
+  }
+  try {
     window.dispatchEvent(new CustomEvent('inkwell-lang'))
   } catch {
     /* 非瀏覽器環境 */

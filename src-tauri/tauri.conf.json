@@ -28,7 +28,13 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "windows": { "nsis": { "compression": "lzma" } },
+    "windows": {
+      "nsis": {
+        "compression": "lzma",
+        "displayLanguageSelector": true,
+        "languages": ["TradChinese", "SimpChinese", "English", "Japanese", "Korean", "Spanish", "French", "German", "Italian", "Russian", "Arabic", "PortugueseBR"]
+      }
+    },
     "icon": ["../build/icon.ico", "../build/icon.png"],
     "resources": { "../resources/ambient/": "ambient/" },
     "fileAssociations": [{ "ext": ["md", "markdown", "mdown", "mkd"], "name": "Markdown", "role": "Editor" }]

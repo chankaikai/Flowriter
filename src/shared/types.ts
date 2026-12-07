@@ -133,6 +133,8 @@ export interface InkwellApi {
   newWindow(): void
   pathForFile(file: File): string
   setDirty(dirty: boolean): void
+  /** 通知外殼目前的介面語言（原生對話框用） */
+  setUiLang: (lang: string) => void
   /** 在本機以編譯器／直譯器執行原生語言代碼塊（暫存資料夾、逾時、輸出上限；無沙盒） */
   nativeRun(req: import('./native').NativeRunRequest): Promise<import('./native').NativeRunResult>
   nativeStop(id: string): void
