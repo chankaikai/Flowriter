@@ -39,7 +39,22 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
   const cur = RIBBON.find((t) => t.id === tab) ?? RIBBON[0]
   return (
     <div className={`ribbon${collapsed ? ' collapsed' : ''}`}>
-      <div className="rb-tabs" role="tablist">
+      <div
+        className="rb-tabs"
+        role="tablist"
+        onKeyDown={(e) => {
+          // 分頁列：←→ 切換、Home／End 跳首尾（WAI-ARIA tabs；選到就切換內容）
+          const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+          if (!keys.includes(e.key)) return
+          const i = RIBBON.findIndex((t) => t.id === tab)
+          const n = RIBBON.length
+          const j = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + n) % n
+          e.preventDefault()
+          setTab(RIBBON[j].id)
+          if (collapsed) onCollapse(false)
+          window.setTimeout(() => (e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[j])?.focus(), 0)
+        }}
+      >
         <button className="rb-fold" title={collapsed ? tr('展開功能區') : tr('摺疊功能區（雙擊分頁也可以）')} aria-label={collapsed ? tr('展開功能區') : tr('摺疊功能區')} onClick={() => onCollapse(!collapsed)}>
           <Icon name={collapsed ? 'down' : 'up'} size={15} />
         </button>
@@ -48,6 +63,7 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
             key={t.id}
             role="tab"
             aria-selected={t.id === tab}
+            tabIndex={t.id === tab ? 0 : -1}
             className={`rb-tab${t.id === tab ? ' on' : ''}`}
             onClick={() => {
               setTab(t.id)
@@ -60,7 +76,22 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
         ))}
       </div>
       {!collapsed && (
-        <div className={`rb-body${cur.compact ? ' compact' : ''}`} role="toolbar">
+        <div
+          className={`rb-body${cur.compact ? ' compact' : ''}`}
+          role="toolbar"
+          aria-label={tr(cur.label)}
+          onKeyDown={(e) => {
+            // 工具列：←→ 在按鈕間移動（Tab 離開整個工具列）
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+            const t = e.target as HTMLElement
+            if (t.matches('input, textarea, select')) return
+            const bs = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled])')]
+            const i = bs.indexOf(t.closest('button') as HTMLElement)
+            if (i < 0) return
+            e.preventDefault()
+            bs[(i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length]?.focus()
+          }}
+        >
           {cur.groups.map((g) => (
             <div key={g.label} className="rb-group">
               <div className="rb-items" style={cur.compact ? { display: 'grid', gridTemplateColumns: `repeat(${g.cols ?? Math.ceil(g.items.length / 2)}, auto)` } : undefined}>
