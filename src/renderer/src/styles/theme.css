@@ -12,6 +12,8 @@
   --hover: rgba(38, 36, 31, 0.06);
   --active: rgba(38, 36, 31, 0.1);
   --accent: #b5412c;
+  --danger: #b3261e;
+  --warn: #8a5700;
   --accent-soft: rgba(181, 65, 44, 0.12);
   --code-bg: #f1eee8;
   --code-fg: #8a3a26;
@@ -46,6 +48,8 @@
   --hover: rgba(255, 255, 255, 0.06);
   --active: rgba(255, 255, 255, 0.1);
   --accent: #e0715a;
+  --danger: #ff8f84;
+  --warn: #e6b45a;
   --accent-soft: rgba(224, 113, 90, 0.16);
   --code-bg: #262522;
   --code-fg: #e9a592;
@@ -80,6 +84,8 @@
   --hover: rgba(47, 58, 45, 0.07);
   --active: rgba(47, 58, 45, 0.12);
   --accent: #3f6a30;
+  --danger: #b3261e;
+  --warn: #8a5700;
   --accent-soft: rgba(75, 122, 58, 0.15);
   --code-bg: #dbe4d0;
   --code-fg: #3c5f2e;
@@ -170,3 +176,5 @@
 @media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; } }
 /* 文字欄位把外框關掉了，改用陰影環標示焦點（HIG：焦點必須可見） */
 input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 0 0 0 2px var(--accent) !important; outline: none; }
+/* 自訂深色主題（data-tone="dark"）沿用深色的語意狀態色 */
+:root[data-tone='dark'] { --danger: #ff8f84; --warn: #e6b45a; }

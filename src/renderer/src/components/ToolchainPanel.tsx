@@ -103,7 +103,7 @@ export function ToolchainPanel() {
               </div>
             )
           })}
-          {err && <div className="hist-hint" style={{ color: 'var(--danger, #c0392b)' }}>{err}</div>}
+          {err && <div className="hist-hint" style={{ color: 'var(--danger)' }}>{err}</div>}
           <div className="hist-hint">
             {tr('下載不順（例如連不上 GitHub）時，可以手動去發佈頁下載對應的 zip，解壓到下面這個資料夾裡、資料夾名稱用工具代號（zig、go、java、rust、ruby、php、perl、lua），重新打開這個設定就會顯示「已下載」。')}
           </div>
