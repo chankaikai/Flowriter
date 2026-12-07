@@ -2255,7 +2255,7 @@ export const blockLinePlugin = $prose(() => {
         }
         const hostRect = host.getBoundingClientRect()
         const cs = getComputedStyle(view.dom)
-        const x = view.dom.getBoundingClientRect().left + (parseFloat(cs.paddingLeft) || 0) - hostRect.left - 14
+        const baseX = view.dom.getBoundingClientRect().left + (parseFloat(cs.paddingLeft) || 0) - hostRect.left - 14
         const frag = document.createDocumentFragment()
         positions.forEach((pos, i) => {
           const el = view.nodeDOM(pos) as HTMLElement | null
@@ -2263,6 +2263,10 @@ export const blockLinePlugin = $prose(() => {
           const r = el.getBoundingClientRect()
           if (!r.height) return
           const lh = parseFloat(getComputedStyle(el).lineHeight) || 24
+          // 巢狀在提示框、引用裡的段落：行號仍放在整個區塊的外側，不要壓到框內
+          let top: HTMLElement = el
+          while (top.parentElement && top.parentElement !== view.dom) top = top.parentElement
+          const x = top === el ? baseX : Math.min(baseX, top.getBoundingClientRect().left - hostRect.left - 14)
           const d = document.createElement('div')
           d.className = 'wys-ln'
           d.textContent = String(i + 1)

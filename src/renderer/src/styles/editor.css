@@ -209,11 +209,11 @@ body.fn-nonum .milkdown .ProseMirror sup.fn-ref::after { content: ''; }
 .milkdown .ProseMirror .bilingual .bi-col + .bi-col { border-left: 1px solid var(--line); padding-left: 18px; }
 .milkdown .ProseMirror .bilingual .bi-col > :first-child { margin-top: 0; }
 .milkdown .ProseMirror .bilingual .bi-col > :last-child { margin-bottom: 0; }
-/* ---- 提示框：每種類型各有顏色；狀態文字做成左上角的小標籤，內容區預設只有一行 ---- */
-.milkdown .ProseMirror blockquote.glass-callout { --co: #6b7a8d; --co-bg: color-mix(in srgb, var(--co) 12%, transparent);
-  border: 0; border-left: 5px solid var(--co); border-radius: 10px; background: var(--co-bg); padding: 12px 16px 8px 16px; margin: 22px 0 12px; position: relative; }
-.milkdown .ProseMirror blockquote.glass-callout::before { content: attr(data-callout-icon) " " attr(data-callout-label); position: absolute; top: -11px; left: 10px; display: inline-block; max-width: calc(100% - 24px);
-  padding: 1px 10px; border-radius: 999px; background: var(--co); color: #fff; font: 600 12px/1.6 var(--font-ui, system-ui); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 4px rgba(0,0,0,.18); pointer-events: none; }
+/* ---- 提示框：每種類型各有顏色；類型名稱是框內第一行的小標題（在文流中，不浮在框外，不會蓋到內容或行號） ---- */
+.milkdown .ProseMirror blockquote.glass-callout { --co: #6b7a8d; --co-bg: color-mix(in srgb, var(--co) 10%, transparent);
+  border: 0; border-left: 4px solid var(--co); border-radius: 8px; background: var(--co-bg); padding: 10px 16px 10px 14px; margin: 14px 0; position: relative; overflow: hidden; }
+.milkdown .ProseMirror blockquote.glass-callout::before { content: attr(data-callout-icon) "\00a0" attr(data-callout-label); display: block; margin: 0 0 4px;
+  color: color-mix(in srgb, var(--co) 62%, var(--fg)); font: 600 13px/1.5 var(--font-ui, system-ui); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; user-select: none; }
 .milkdown .ProseMirror blockquote.glass-callout .callout-tag { display: none; }
 .milkdown .ProseMirror blockquote.glass-callout > p { margin: 2px 0; }
 .milkdown .ProseMirror blockquote.glass-callout > p:first-child { height: 0; margin: 0; overflow: hidden; line-height: 0; font-size: 0; }
