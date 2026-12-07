@@ -43,7 +43,7 @@ describe('footnote round trip', () => {
       const d1 = parse(md)
       const refs = count(d1, 'inkwell_fnref')
       const defs = count(d1, 'inkwell_fndef')
-      expect(refs).toBeGreaterThan(0)
+      expect(refs, String(d1)).toBeGreaterThan(0)
       if (md.includes(']:')) expect(defs).toBeGreaterThan(0)
       const md2 = ser(d1)
       const d2 = parse(md2)
