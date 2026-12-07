@@ -89,7 +89,7 @@ export const footnoteRefNode = $node('inkwell_fnref', () => ({
   toDOM: (n: any) =>
     ['sup', { class: 'fn-ref', 'data-fn-ref': '', 'data-label': n.attrs.label }, String(n.attrs.label)] as any,
   parseMarkdown: {
-    match: (n: any) => n.type === 'footnoteReference',
+    match: (n: any) => n.type === 'inkwellFnRef',
     runner: (state: any, node: any, type: any) => {
       state.addNode(type, { label: String(node.label ?? node.identifier ?? '') })
     }
@@ -122,7 +122,7 @@ export const footnoteDefNode = $node('inkwell_fndef', () => ({
       ['div', { class: 'fn-body' }, 0]
     ] as any,
   parseMarkdown: {
-    match: (n: any) => n.type === 'footnoteDefinition',
+    match: (n: any) => n.type === 'inkwellFnDef',
     runner: (state: any, node: any, type: any) => {
       state.openNode(type, { label: String(node.label ?? node.identifier ?? '') })
       // 空的定義在 .md 裡以零寬空格佔位（見 toMarkdown）；讀回來時還原成空段落
@@ -177,7 +177,7 @@ export const footnoteTextRemark = $remark('inkwellFootnoteText', () => () => (tr
         RE.lastIndex = 0
         while ((m = RE.exec(ch.value))) {
           if (m.index > last) out.push({ type: 'text', value: ch.value.slice(last, m.index) })
-          out.push({ type: 'footnoteReference', identifier: m[1], label: m[1] })
+          out.push({ type: 'inkwellFnRef', identifier: m[1], label: m[1] })
           last = m.index + m[0].length
         }
         if (last === 0) out.push(ch)
@@ -209,11 +209,21 @@ export const footnoteTextRemark = $remark('inkwellFootnoteText', () => () => (tr
       const body = [...(rest ? [{ type: 'text', value: rest }] : []), ...n.children.slice(1)]
       const content = body.length ? [{ type: 'paragraph', children: body }] : []
       if (!body.length && blank(kids[i + 1])) i++ // 零寬空格落在下一段：一起吃掉
-      out.push({ type: 'footnoteDefinition', identifier: m[1], label: m[1], children: content })
+      out.push({ type: 'inkwellFnDef', identifier: m[1], label: m[1], children: content })
     }
     tree.children = out
   }
   walk(tree)
+  // Milkdown 的 gfm 預設自帶 footnote_reference／footnote_definition 節點（沒有我們的樣式與編輯行為），
+  // 而且比自訂節點先被匹配，切回渲染模式時腳註就變成那種「純文字的 1」。
+  // 這裡把剩下的標準腳註節點改成專屬類型名，確保一律由 inkwell_fnref／inkwell_fndef 接手。
+  const rename = (node: any) => {
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'footnoteReference') node.type = 'inkwellFnRef'
+    else if (node.type === 'footnoteDefinition') node.type = 'inkwellFnDef'
+    if (Array.isArray(node.children)) node.children.forEach(rename)
+  }
+  rename(tree)
 })
 
 export interface FootnoteInfo {
