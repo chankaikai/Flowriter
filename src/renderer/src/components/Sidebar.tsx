@@ -177,6 +177,11 @@ function FileTree({
           ) : (
             <button
               className={`tree-row${e.path === activePath ? ' active' : ''}`}
+              role="treeitem"
+              aria-level={depth + 1}
+              aria-expanded={e.isDir ? isOpen : undefined}
+              aria-selected={e.path === activePath}
+              data-dir={e.isDir ? '1' : undefined}
               style={{ paddingLeft: 10 + depth * 14 }}
               onClick={() => (e.isDir ? toggle(e.path) : onOpen(e.path))}
               onContextMenu={(ev) => {
@@ -216,7 +221,39 @@ function FileTree({
   }
 
   return (
-    <div className="tree" onContextMenu={(ev) => { ev.preventDefault(); setMenu({ x: ev.clientX, y: ev.clientY, entry: null }) }}>
+    <div
+      className="tree"
+      role="tree"
+      aria-label={tr('檔案')}
+      onContextMenu={(ev) => { ev.preventDefault(); setMenu({ x: ev.clientX, y: ev.clientY, entry: null }) }}
+      onKeyDown={(ev) => {
+        // 檔案樹鍵盤操作（HIG：Sidebars／Keyboards）：↑↓ 移動、→ 展開或進入、← 收起或回到上層、Home／End
+        const t = ev.target as HTMLElement
+        if (!t.classList?.contains('tree-row')) return
+        const rows = [...ev.currentTarget.querySelectorAll<HTMLElement>('.tree-row')].filter((r) => {
+          for (let n = r.parentElement?.parentElement; n && n !== ev.currentTarget; n = n.parentElement) {
+            if (n.classList.contains('tree-node') && !n.classList.contains('open')) return false
+          }
+          return true
+        })
+        const i = rows.indexOf(t)
+        if (i < 0) return
+        const go = (j: number) => { ev.preventDefault(); rows[Math.max(0, Math.min(rows.length - 1, j))]?.focus() }
+        const isDir = t.dataset.dir === '1'
+        const expanded = t.getAttribute('aria-expanded') === 'true'
+        const level = Number(t.getAttribute('aria-level') ?? 1)
+        if (ev.key === 'ArrowDown') go(i + 1)
+        else if (ev.key === 'ArrowUp') go(i - 1)
+        else if (ev.key === 'Home') go(0)
+        else if (ev.key === 'End') go(rows.length - 1)
+        else if (ev.key === 'ArrowRight' && isDir) { ev.preventDefault(); if (!expanded) t.click(); else go(i + 1) }
+        else if (ev.key === 'ArrowLeft') {
+          ev.preventDefault()
+          if (isDir && expanded) t.click()
+          else for (let j = i - 1; j >= 0; j--) if (Number(rows[j].getAttribute('aria-level')) < level) { rows[j].focus(); break }
+        }
+      }}
+    >
       {!entries && <div className="side-empty">{tr('載入中…')}</div>}
       {entries && newRow(root, 0)}
       {entries && entries.length === 0 && !editing && (
@@ -439,7 +476,7 @@ import { GraphDialog } from './GraphDialog'
 export function Sidebar(p: SidebarProps) {
   const [newSignal, setNewSignal] = useState(0)
   return (
-    <aside className="sidebar" data-open={p.open} aria-hidden={!p.open}>
+    <aside className="sidebar" data-open={p.open} aria-hidden={!p.open} inert={!p.open}>
       <div className="sidebar-inner">
         <div className="sidebar-head">
           <span className="folder-name" title={p.folder ?? ''}>
