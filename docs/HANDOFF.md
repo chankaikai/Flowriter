@@ -147,6 +147,7 @@
 | 2026-12-03 | 0.6.0 | 加入 package-lock.json（CI 改用 `npm ci`，依賴版本固定；要升級依賴時本機 `npm install` 後一併提交 lock，或手動跑 lockfile 工作流）；型別檢查改為必須通過 |
 | 2026-12-07 | 0.6.1 | 介面文字全語言補齊：13 種語言（zh-TW/zh-CN/en/ja/ko/es/fr/de/it/ru/ar/hi/pt）各 1440 條；`tests/unit/i18nComplete.test.ts` 檢查每種語言都有全部鍵且 `{n}` 佔位符一致；代碼塊語言下拉的註解隨介面語言翻譯 |
 | 2026-12-07 | 0.6.1 | 依 Apple HIG（dickwu/apple-design-skill）做無障礙審計：三個主題的弱化文字對比度提到 ≥ 4.5:1、字型改系統字型優先、鍵盤焦點環、`prefers-contrast`／`reduced-transparency`／`reduced-motion`／`forced-colors`、最小字級 11px、最小可點 20px（`styles/theme.css` 末段） |
+| 2026-12-07 | 0.6.1 | 新增 `docs/design-review.md`：依 Apple HIG 的逐頁審查（菜單列、功能區、側欄、對話框、設定、編輯器）；結論與修法順序在文中 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
