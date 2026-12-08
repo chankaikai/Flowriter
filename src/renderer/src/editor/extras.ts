@@ -2254,7 +2254,8 @@ export const blockLinePlugin = $prose(() => {
   return new Plugin({
     key,
     view(view) {
-      const host = view.dom.parentElement as HTMLElement | null
+      // 行號欄掛在捲動容器（.editor-scroll）上：緊貼左側側邊欄的右緣，側欄伸縮時跟著動；內容捲動時一起捲
+      const host = (view.dom.closest('.editor-scroll') ?? view.dom.parentElement) as HTMLElement | null
       if (!host) return {}
       if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
       const gutter = document.createElement('div')
@@ -2269,6 +2270,7 @@ export const blockLinePlugin = $prose(() => {
         raf = 0
         if (!enabled() || view.isDestroyed) {
           gutter.textContent = ''
+          gutter.classList.remove('has-ln')
           return
         }
         if (doc !== view.state.doc) {
@@ -2276,8 +2278,14 @@ export const blockLinePlugin = $prose(() => {
           positions = doc.content.size > 600_000 ? [] : collect(doc)
         }
         const hostRect = host.getBoundingClientRect()
-        const cs = getComputedStyle(view.dom)
-        const baseX = view.dom.getBoundingClientRect().left + (parseFloat(cs.paddingLeft) || 0) - hostRect.left - 14
+        const scrollTop = host.scrollTop
+        // 目前編輯的那一行：游標所在的最近一個有號碼的區塊
+        const head = view.state.selection.from
+        let active = -1
+        for (let i = 0; i < positions.length; i++) {
+          if (positions[i] <= head) active = i
+          else break
+        }
         const frag = document.createDocumentFragment()
         positions.forEach((pos, i) => {
           const el = view.nodeDOM(pos) as HTMLElement | null
@@ -2285,18 +2293,19 @@ export const blockLinePlugin = $prose(() => {
           const r = el.getBoundingClientRect()
           if (!r.height) return
           const lh = parseFloat(getComputedStyle(el).lineHeight) || 24
-          // 巢狀在提示框、引用裡的段落：行號仍放在整個區塊的外側，不要壓到框內
-          let top: HTMLElement = el
-          while (top.parentElement && top.parentElement !== view.dom) top = top.parentElement
-          const x = top === el ? baseX : Math.min(baseX, top.getBoundingClientRect().left - hostRect.left - 14)
+          const h = Math.min(lh, r.height)
           const d = document.createElement('div')
-          d.className = 'wys-ln'
+          d.className = i === active ? 'wys-ln on' : 'wys-ln'
           d.textContent = String(i + 1)
-          d.style.cssText = `top:${r.top - hostRect.top}px;left:${x}px;height:${Math.min(lh, r.height)}px;line-height:${Math.min(lh, r.height)}px`
+          d.style.cssText = `top:${r.top - hostRect.top + scrollTop}px;height:${h}px;line-height:${h}px`
           frag.appendChild(d)
         })
         gutter.textContent = ''
         gutter.appendChild(frag)
+        // 只有真的畫出號碼的那一份（作用中的編輯器）才拉出整欄高度與分隔線
+        const has = gutter.childElementCount > 0
+        gutter.classList.toggle('has-ln', has)
+        gutter.style.height = has ? `${host.scrollHeight}px` : '0'
       }
       const schedule = () => {
         if (!raf) raf = requestAnimationFrame(draw)

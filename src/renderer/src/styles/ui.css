@@ -434,9 +434,11 @@ body.hide-ln-code .milkdown-code-block .cm-gutters { display: none !important; }
 body.hide-ln-source .source-root .cm-gutters { display: none !important; }
 /* 行號：三種模式共用同一套「徽章」樣式，和有序／無序清單的編號明顯不同（等寬小字＋細分隔線，顏色取自主題強調色） */
 :root { --ln-fg: color-mix(in srgb, var(--accent) 62%, var(--fg-faint)); --ln-line: color-mix(in srgb, var(--accent) 28%, transparent); }
-.wys-gutter { display: none; position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.wys-gutter { display: none; position: absolute; left: 0; top: 0; width: 52px; height: 0; pointer-events: none; z-index: 2; box-sizing: border-box; }
 body.show-ln-wys .wys-gutter { display: block; }
-.wys-ln { position: absolute; width: 3em; margin-left: -3em; padding-right: 8px; box-sizing: border-box; text-align: right; font: 11px/1 var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; color: var(--ln-fg); border-right: 1px solid var(--ln-line); user-select: none; }
+.wys-gutter.has-ln { border-right: 1px solid var(--ln-line); background: color-mix(in srgb, var(--fg) 2.5%, transparent); }
+.wys-ln { position: absolute; left: 0; right: 0; padding-right: 10px; box-sizing: border-box; text-align: right; font: 11px/1 var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; color: var(--ln-fg); user-select: none; }
+.wys-ln.on { color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 0 4px 4px 0; }
 body .cm-editor .cm-lineNumbers .cm-gutterElement { font-family: var(--font-mono, ui-monospace, monospace) !important; font-size: 11px !important; font-variant-numeric: tabular-nums; color: var(--ln-fg) !important; padding: 0 8px 0 10px !important; }
 body .cm-editor .cm-gutters { border-right: 1px solid var(--ln-line) !important; }
 body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-weight: 600; }
