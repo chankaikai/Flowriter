@@ -10,6 +10,8 @@ export type ThemeName = 'system' | (string & {})
 export type ResolvedTheme = string
 export type SidebarTab = 'files' | 'outline' | 'search' | 'graph'
 
+export const CALLOUT_KEYS = ['note', 'tip', 'important', 'warning', 'caution', 'info', 'danger', 'success', 'question', 'summary', 'quote']
+
 export interface Settings {
   theme: ThemeName
   fontFamily: 'sans' | 'serif' | 'mono'
@@ -46,6 +48,19 @@ export interface Settings {
   lnSource: boolean
   /** 軟體圖示（'default' 或色盤 id）與 .md 檔案圖示顏色 */
   appIcon: string
+  /** 提示框各類型顏色（空＝用預設） */
+  calloutColors: Record<string, string>
+  /** 強調色覆蓋（空＝跟隨主題）、圓角、密度 */
+  accentColor: string
+  uiRadius: 'sharp' | 'normal' | 'round'
+  uiDensity: 'compact' | 'normal' | 'roomy'
+  /** 功能區：隱藏的指令與各群組自訂順序 */
+  ribbonHidden: string[]
+  /** 自訂快捷鍵 */
+  keyMap: Record<string, string[]>
+  /** 代碼高亮配色：auto＝跟隨主題 */
+  codeTheme: string
+  ribbonOrder: Record<string, string[]>
   fileIconColor: string
   /** 腳註引用的樣式與是否顯示編號 */
   fnStyle: 'bracket' | 'plain' | 'paren'
@@ -107,6 +122,14 @@ export const DEFAULT_SETTINGS: Settings = {
   lnWysiwyg: false,
   lnSource: true,
   appIcon: 'default',
+  calloutColors: {},
+  accentColor: '',
+  uiRadius: 'normal',
+  uiDensity: 'normal',
+  ribbonHidden: [],
+  keyMap: {},
+  codeTheme: 'auto',
+  ribbonOrder: {},
   fileIconColor: '#1696aa',
   fnStyle: 'bracket',
   fnNumbers: true,
@@ -232,6 +255,39 @@ export function useApplySettings(s: Settings, materialSupported: boolean): Resol
       })
     })
   }, [resolved, translucentActive, s.theme, s.autoTheme, s.customTheme])
+
+  useEffect(() => {
+    // 強調色覆蓋：要排在主題套用之後（resolved / customTheme 變動時重套）
+    const root = document.documentElement
+    const c = s.accentColor
+    if (/^#[0-9a-f]{6}$/i.test(c)) {
+      const n = parseInt(c.slice(1), 16)
+      root.style.setProperty('--accent', c)
+      root.style.setProperty('--accent-soft', `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0.15)`)
+    } else {
+      root.style.removeProperty('--accent')
+      root.style.removeProperty('--accent-soft')
+      applyThemeVars(root, resolved)
+    }
+  }, [s.accentColor, resolved, s.customTheme, s.theme])
+  useEffect(() => {
+    const root = document.documentElement
+    for (const k of CALLOUT_KEYS) {
+      const c = s.calloutColors?.[k]
+      if (c && /^#[0-9a-f]{6}$/i.test(c)) root.style.setProperty(`--cc-${k}`, c)
+      else root.style.removeProperty(`--cc-${k}`)
+    }
+  }, [s.calloutColors])
+  useEffect(() => {
+    if (s.codeTheme && s.codeTheme !== 'auto') document.documentElement.dataset.code = s.codeTheme
+    else delete document.documentElement.dataset.code
+  }, [s.codeTheme])
+  useEffect(() => {
+    const b = document.body.classList
+    b.remove('r-sharp', 'r-round', 'd-compact', 'd-roomy')
+    if (s.uiRadius !== 'normal') b.add(`r-${s.uiRadius}`)
+    if (s.uiDensity !== 'normal') b.add(`d-${s.uiDensity}`)
+  }, [s.uiRadius, s.uiDensity])
 
   useEffect(() => {
     if (!materialSupported) return

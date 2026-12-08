@@ -587,3 +587,30 @@ body.show-ln-wys .src-pane .ProseMirror { padding-left: 64px !important; }
 .icon-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
 .icon-opt-def { font-size: 12px; color: var(--fg-muted); }
 .icon-custom input[type=color] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+/* 設定：強調色色塊、提示框顏色 */
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; position: relative; }
+.swatch.on { border-color: var(--fg); box-shadow: 0 0 0 2px var(--bg); }
+.swatch-custom { background: conic-gradient(#e0475b, #d99a12, #2fa96b, #14a4c8, #7a6bd6, #e0475b); display: inline-block; }
+.swatch-custom input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.btn.ghost.on { border-color: var(--accent); color: var(--accent); }
+.co-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 6px 0; }
+.co-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.co-item input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; }
+
+/* 圓角：直角／大圓角（覆蓋常見元件；內容區塊不動） */
+body.r-sharp .btn, body.r-sharp .chip, body.r-sharp .rb-btn, body.r-sharp .snd-card, body.r-sharp .pl-card, body.r-sharp .amb-card, body.r-sharp .tree-row, body.r-sharp .icon-opt, body.r-sharp .src-seg, body.r-sharp .src-seg button, body.r-sharp .snd-seg, body.r-sharp .snd-seg button, body.r-sharp .src-swap, body.r-sharp .rb-tab, body.r-sharp input, body.r-sharp select { border-radius: 2px !important; }
+body.r-round .btn, body.r-round .chip, body.r-round .rb-btn, body.r-round .snd-card, body.r-round .pl-card, body.r-round .amb-card, body.r-round .tree-row, body.r-round .icon-opt, body.r-round .src-seg, body.r-round .snd-seg, body.r-round .src-swap { border-radius: 18px !important; }
+body.r-round .snd-seg button, body.r-round .src-seg button, body.r-round .rb-tab { border-radius: 16px !important; }
+/* 密度：側邊欄、功能區、設定列的上下間距 */
+body.d-compact .tree-row, body.d-compact .outline-row { height: 23px; }
+body.d-compact .set-row { padding: 5px 0; gap: 5px; }
+body.d-compact .rb-btn.lg { height: 48px; }
+body.d-compact .snd-card { padding: 8px; gap: 6px; }
+body.d-roomy .tree-row, body.d-roomy .outline-row { height: 36px; }
+body.d-roomy .set-row { padding: 14px 0; gap: 11px; }
+body.d-roomy .rb-btn.lg { height: 64px; }
+body.d-roomy .snd-card { padding: 16px; gap: 11px; }
+.rbe-group { margin: 6px 0 10px 6px; }
+.rbe-row { display: flex; align-items: center; gap: 4px; padding: 2px 0; font-size: 12.5px; }
+.rbe-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }

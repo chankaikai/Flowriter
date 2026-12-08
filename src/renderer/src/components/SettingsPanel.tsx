@@ -18,12 +18,18 @@ import { DataPanel } from './DataPanel'
 import { ToolchainPanel } from './ToolchainPanel'
 import { ImageHostPanel } from './ImageHostPanel'
 import { LANGS, tr, trf } from '@/lib/i18n'
+import { specFromEvent, findConflict } from '@/lib/keyMap'
+import { RibbonEditor } from './RibbonEditor'
+import { CALLOUT_KEYS } from '@/lib/settings'
 import { ICON_PALETTES, DEFAULT_FILE_COLOR, iconDataUrl } from '@/lib/iconGen'
 import { importThemeCss, listImported, removeImported, MAX_THEME_CSS } from '@/lib/themeImport'
 import type { UpdateStatus } from '../../../shared/update'
 
 const SYSTEM_CARD = { id: 'system', label: '跟隨系統', bg: 'linear-gradient(135deg,#fbfaf7 50%,#1c1b19 50%)', fg: '#888', accent: '#888' }
 const themeCards = (list: typeof THEMES) => list.map((t) => ({ id: t.id, label: t.label, bg: t.bg, fg: t.fg, accent: t.accent }))
+
+const CALLOUT_DEFAULT: Record<string, string> = { note: '#2a9d8f', tip: '#d99a12', important: '#2f7fe0', warning: '#e8833a', caution: '#e8833a', info: '#2f7fe0', danger: '#e0475b', success: '#2fa96b', question: '#d99a12', summary: '#14a4c8', quote: '#7a6bd6' }
+const CALLOUT_NAME: Record<string, string> = { note: '備註', tip: '提醒', important: '重點', warning: '警告', caution: '注意', info: '資訊', danger: '危險', success: '成功', question: '疑問', summary: '總結', quote: '引言' }
 
 const FONT_LABEL = { sans: '無襯線', serif: '襯線', mono: '等寬' } as const
 
@@ -188,6 +194,60 @@ export function SettingsPanel({
                   )}
                 </>
               )}
+            </ExpandCard>
+
+            <ExpandCard wide
+              active={open}
+              icon="sparkle"
+              title={tr('個人化')}
+              summary={`${settings.accentColor || tr('跟隨主題')} · ${tr(settings.uiRadius === 'sharp' ? '直角' : settings.uiRadius === 'round' ? '大圓角' : '標準圓角')}`}
+            >
+              <Row label={tr('強調色')}>
+                <div className="icon-grid">
+                  <button className={`btn ghost${settings.accentColor ? '' : ' on'}`} onClick={() => update({ accentColor: '' })}>{tr('跟隨主題')}</button>
+                  {['#2f7fe0', '#14a4c8', '#2fa96b', '#7a6bd6', '#e0475b', '#e8833a', '#d99a12', '#5b6470'].map((c) => (
+                    <button key={c} className={`swatch${settings.accentColor === c ? ' on' : ''}`} style={{ background: c }} onClick={() => update({ accentColor: c })} aria-label={c} />
+                  ))}
+                  <label className="swatch swatch-custom" title={tr('自訂顏色')}>
+                    <input type="color" value={settings.accentColor || '#2f7fe0'} onChange={(e) => update({ accentColor: e.target.value })} aria-label={tr('自訂顏色')} />
+                  </label>
+                </div>
+              </Row>
+              <Row label={tr('圓角')}>
+                <Segmented value={settings.uiRadius} onChange={(v) => update({ uiRadius: v as Settings['uiRadius'] })}
+                  options={[{ value: 'sharp', label: '直角' }, { value: 'normal', label: '標準圓角' }, { value: 'round', label: '大圓角' }]} />
+              </Row>
+              <Row label={tr('介面密度')}>
+                <Segmented value={settings.uiDensity} onChange={(v) => update({ uiDensity: v as Settings['uiDensity'] })}
+                  options={[{ value: 'compact', label: '緊湊' }, { value: 'normal', label: '標準' }, { value: 'roomy', label: '寬鬆' }]} />
+              </Row>
+              <Row label={tr('代碼配色')}>
+                <select value={settings.codeTheme || 'auto'} onChange={(e) => update({ codeTheme: e.target.value })}>
+                  {[['auto', '跟隨主題'], ['ocean', '海洋'], ['github', 'GitHub'], ['solarized', 'Solarized'], ['dracula', 'Dracula'], ['mono', '單色'], ['contrast', '高對比']].map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}
+                </select>
+              </Row>
+              <div className="set-label">{tr('提示框顏色')}</div>
+              <div className="co-grid">
+                {CALLOUT_KEYS.map((k) => (
+                  <label key={k} className="co-item">
+                    <input type="color" value={settings.calloutColors?.[k] || CALLOUT_DEFAULT[k]} onChange={(e) => update({ calloutColors: { ...(settings.calloutColors ?? {}), [k]: e.target.value } })} />
+                    <span>{tr(CALLOUT_NAME[k])}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="pop-actions">
+                <button className="btn ghost" onClick={() => update({ calloutColors: {} })}>{tr('還原預設')}</button>
+              </div>
+            </ExpandCard>
+
+            <ExpandCard wide
+              active={open}
+              icon="sparkle"
+              title={tr('工具欄')}
+              summary={(settings.ribbonHidden ?? []).length ? trf('隱藏 {0} 個按鈕', String(settings.ribbonHidden.length)) : tr('預設')}
+            >
+              <div className="hist-hint">{tr('取消勾選就隱藏該按鈕，用 ↑↓ 調整同一群組裡的順序。')}</div>
+              <RibbonEditor settings={settings} update={update} commands={commands} />
             </ExpandCard>
 
             <ExpandCard wide
@@ -394,17 +454,49 @@ export function SettingsPanel({
             </ExpandCard>
 
             <ExpandCard wide active={open} icon="keyboard" title={tr('快捷鍵')} action={tr('查看')} summary={`共 ${keyed.length} 個，點擊查看完整清單`}>
+              <div className="hist-hint">{tr('點「改」後直接按下新的組合鍵（要含 Ctrl／Alt 或是 F 鍵）；Esc 取消。已被占用的組合不會套用。')}</div>
               <div className="keylist">
                 {keyed.map((c) => (
                   <div key={c.id} className="keyrow">
-                    <span>{c.title}</span>
+                    <span>{tr(c.title)}</span>
                     <span className="pal-keys">
                       {formatKeys(c.keys![0]).map((k, i) => (
                         <kbd key={i}>{k}</kbd>
                       ))}
                     </span>
+                    <button
+                      className="btn ghost"
+                      onClick={(ev) => {
+                        const btn = ev.currentTarget
+                        btn.textContent = tr('按下新組合鍵…')
+                        const done = () => {
+                          window.removeEventListener('keydown', on, true)
+                          btn.textContent = tr('改')
+                        }
+                        const on = (e: KeyboardEvent) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          if (e.key === 'Escape') return done()
+                          const spec = specFromEvent(e)
+                          if (!spec) return
+                          const hit = findConflict(commands, spec, c.id)
+                          if (hit) {
+                            btn.textContent = trf('已被「{0}」使用', tr(hit.title))
+                            window.setTimeout(done, 1400)
+                            window.removeEventListener('keydown', on, true)
+                            return
+                          }
+                          update({ keyMap: { ...(settings.keyMap ?? {}), [c.id]: [spec] } })
+                          done()
+                        }
+                        window.addEventListener('keydown', on, true)
+                      }}
+                    >{tr('改')}</button>
                   </div>
                 ))}
+              </div>
+              <div className="pop-actions">
+                <button className="btn ghost" onClick={() => update({ keyMap: {} })}>{tr('全部還原預設')}</button>
               </div>
             </ExpandCard>
           </div>

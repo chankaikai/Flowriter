@@ -66,6 +66,7 @@ import { htmlToMarkdown, shouldConvertHtml } from '@/lib/htmlToMarkdown'
 import { loadRecent, loadSession, pushRecent, saveSession } from '@/lib/session'
 import { buildCommands, type Actions, type ExportKind, type PanelName } from '@/lib/commands'
 import { formatKeys, matchKey } from '@/lib/keys'
+import { applyKeyMap } from '@/lib/keyMap'
 import { LARGE_DOC, computeStats, parseOutline, type DocStats, type OutlineItem } from '@/lib/markdown'
 import { basename, dirname, samePath, stripExt, toAbsolutePath, toDisplayUrl } from '@/lib/path'
 import { THEMES, isDarkTheme } from '@/lib/themes'
@@ -1508,7 +1509,7 @@ export default function App() {
     }
   }
 
-  const commands = useMemo(
+  const baseCommands = useMemo(
     () =>
       buildCommands(
         new Proxy({} as Actions, {
@@ -1518,6 +1519,7 @@ export default function App() {
       ),
     []
   )
+  const commands = useMemo(() => applyKeyMap(baseCommands, settings.keyMap), [baseCommands, settings.keyMap])
 
   // 全域快捷鍵（捕獲階段，優先於編輯器自身的按鍵處理）
   useEffect(() => {
@@ -2209,6 +2211,7 @@ export default function App() {
         onCollapse={foldRibbon}
         onInsertTable={(r, c) => editorRef.current?.insertTable(r, c)}
         spacing={{ settings, update }}
+        layout={{ hidden: settings.ribbonHidden ?? [], order: settings.ribbonOrder ?? {} }}
         overrides={{ ...(caretLocked ? { 'edit.lock': { label: '段落解鎖', icon: 'unlock' } } : {}), ...(speaking ? { 'doc.speak': { label: '停止朗讀' } } : {}), ...(isFull ? { 'view.fullscreen': { label: '退出全螢幕', icon: 'compress' as const } } : {}), ...(hasFront ? { 'fmt.frontmatter': { label: '移除前置資料', glyph: '✕' } } : {}) }}
       />
       <div className="shell">

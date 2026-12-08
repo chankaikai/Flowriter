@@ -1,6 +1,7 @@
 import type { Cmd } from '@/lib/commands'
 import { formatKeys } from '@/lib/keys'
 import { RIBBON } from '@/lib/menus'
+import { arrangeItems, groupKey, type RibbonLayout } from '@/lib/ribbonLayout'
 import { useEffect, useState } from 'react'
 import { Icon, type IconName } from './Icon'
 import { SpacingControl } from './SpacingControl'
@@ -19,11 +20,13 @@ interface Props {
   /** 從行列選擇器插入表格 */
   onInsertTable?(rows: number, cols: number): void
   /** 行高滑桿用的設定 */
+  /** 使用者自訂的隱藏／排序 */
+  layout?: RibbonLayout
   spacing?: { settings: Pick<Settings, 'lineHeight' | 'paraGap' | 'listLineHeight'>; update(p: Partial<Settings>): void }
 }
 
 /** 仿 Word 的功能區：上方分頁，下方依群組排列按鈕；可收合。 */
-export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse, overrides, onInsertTable, spacing }: Props) {
+export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse, overrides, onInsertTable, spacing, layout }: Props) {
   const [subOpen, setSubOpen] = useState<string | null>(null)
   useEffect(() => {
     if (!subOpen) return
@@ -95,7 +98,7 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
           {cur.groups.map((g) => (
             <div key={g.label} className="rb-group">
               <div className="rb-items" style={cur.compact ? { display: 'grid', gridTemplateColumns: `repeat(${g.cols ?? Math.ceil(g.items.length / 2)}, auto)` } : undefined}>
-                {g.items.map((it) => {
+                {arrangeItems(g.items, groupKey(cur.id, g.label), layout).map((it) => {
                   const cmd = commands.find((c) => c.id === it.cmd)
                   if (!cmd) return null
                   const disabled = !!cmd.editorOnly && !editorEnabled

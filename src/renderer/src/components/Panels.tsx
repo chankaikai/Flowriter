@@ -215,6 +215,17 @@ const AMBIENT_ICON: Record<string, string> = {
   off: '🔇', white: '〰️', pink: '🌸', brown: '🟤', rain: '🌧️', ocean: '🌊', wind: '🍃', fire: '🔥', cafe: '☕', fan: '🌀', night: '🦗', forest: '🌲', stream: '💧'
 }
 
+type Scene = { name: string; kind: AmbientKind; volume: number }
+const SCENE_KEY = 'fw-amb-scenes'
+const loadScenes = (): Scene[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(SCENE_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.name === 'string' && typeof x.kind === 'string' && typeof x.volume === 'number').slice(0, 24) : []
+  } catch {
+    return []
+  }
+}
+
 export function AmbientPanel({ ambient, setAmbientKind }: { ambient: AmbientKind; setAmbientKind(k: AmbientKind): void }) {
   const [vol, setVol] = useState(0.35)
   const [files, setFiles] = useState<Record<string, 'user' | 'bundled'>>(ambientFiles)
@@ -232,6 +243,11 @@ export function AmbientPanel({ ambient, setAmbientKind }: { ambient: AmbientKind
     return () => { live = false }
   }, [ambient, files])
   const has = ambient in files
+  const [scenes, setScenes] = useState<Scene[]>(loadScenes)
+  const saveScenes = (l: Scene[]) => {
+    setScenes(l)
+    try { localStorage.setItem(SCENE_KEY, JSON.stringify(l)) } catch { /* ignore */ }
+  }
   return (
     <div className="snd-stack">
       <section className="snd-card">
@@ -246,6 +262,24 @@ export function AmbientPanel({ ambient, setAmbientKind }: { ambient: AmbientKind
           ))}
         </div>
         <div className="hist-hint">{tr('● 表示有真實錄音。沒有錄音的種類是軟體合成的，聽起來比較單調。')}</div>
+      </section>
+      <section className="snd-card">
+        <div className="snd-card-h">{tr('我的場景')}</div>
+        <div className="chips">
+          {scenes.map((sc, i) => (
+            <span key={i} className="chip scene-chip">
+              <button className="scene-go" onClick={() => { setAmbientKind(sc.kind); setVol(sc.volume); setAmbientVolume(sc.volume) }}>{sc.name}</button>
+              <button className="scene-x" aria-label={tr('刪除')} onClick={() => saveScenes(scenes.filter((_, j) => j !== i))}>×</button>
+            </span>
+          ))}
+          {scenes.length === 0 && <span className="hist-hint">{tr('把目前的環境音和音量存成場景，之後一鍵切換。')}</span>}
+        </div>
+        <div className="pop-actions">
+          <button className="btn ghost" disabled={ambient === 'off'} onClick={() => {
+            const label = tr(AMBIENT_LIST.find((a) => a.k === ambient)?.label ?? '')
+            saveScenes([...scenes, { name: `${label} ${Math.round(vol * 100)}%`, kind: ambient, volume: vol }].slice(-24))
+          }}>{tr('存成場景')}</button>
+        </div>
       </section>
       <section className="snd-card">
         <label className="mus-vol">{tr('音量')}

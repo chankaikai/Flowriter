@@ -656,3 +656,7 @@ body > #root > .graph-inline { height: 100vh; }
 .snd-import-res { font-size: 12.5px; display: flex; flex-direction: column; gap: 4px; }
 .snd-missing { margin: 4px 0 0; padding-left: 18px; max-height: 150px; overflow: auto; font-size: 12px; opacity: .8; }
 .mus-list { max-height: 280px; }
+.scene-chip { display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; }
+.scene-go, .scene-x { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 4px; }
+.scene-x { opacity: .6; }
+.scene-x:hover { opacity: 1; }

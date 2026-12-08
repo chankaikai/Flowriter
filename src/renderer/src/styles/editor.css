@@ -135,17 +135,31 @@
 .tok-mono { color: var(--code-fg); }
 .tok-quote { color: var(--fg-muted); }
 .tok-mark { color: var(--fg-faint); }
-.tok-keyword { color: #b5412c; }
-.tok-string { color: #3d7a5a; }
-.tok-number { color: #a0661a; }
+.tok-keyword { color: var(--tk-kw, #b5412c); }
+.tok-string { color: var(--tk-str, #3d7a5a); }
+.tok-number { color: var(--tk-num, #a0661a); }
 .tok-comment { color: var(--fg-faint); font-style: italic; }
-.tok-fn { color: #2d5f9a; }
-.tok-type { color: #7a4aa0; }
-:root[data-tone='dark'] .tok-keyword { color: #e0715a; }
-:root[data-tone='dark'] .tok-string { color: #8cc7a1; }
-:root[data-tone='dark'] .tok-number { color: #e0b070; }
-:root[data-tone='dark'] .tok-fn { color: #8fb4e6; }
-:root[data-tone='dark'] .tok-type { color: #c6a2e6; }
+.tok-fn { color: var(--tk-fn, #2d5f9a); }
+.tok-type { color: var(--tk-ty, #7a4aa0); }
+:root[data-tone='dark'] .tok-keyword { color: var(--tk-kw, #e0715a); }
+:root[data-tone='dark'] .tok-string { color: var(--tk-str, #8cc7a1); }
+:root[data-tone='dark'] .tok-number { color: var(--tk-num, #e0b070); }
+:root[data-tone='dark'] .tok-fn { color: var(--tk-fn, #8fb4e6); }
+:root[data-tone='dark'] .tok-type { color: var(--tk-ty, #c6a2e6); }
+
+/* 代碼配色方案（設定 → 個人化 → 代碼配色）：kw 關鍵字 str 字串 num 數字 fn 函式 ty 型別 */
+html[data-code='ocean'] { --tk-kw: #0f7c9a; --tk-str: #2a9d8f; --tk-num: #b8741a; --tk-fn: #2d5f9a; --tk-ty: #3a8f6a; }
+html[data-code='ocean'][data-tone='dark'] { --tk-kw: #4fc3d9; --tk-str: #7fd6b0; --tk-num: #e0b070; --tk-fn: #8fb4e6; --tk-ty: #7bd0b4; }
+html[data-code='github'] { --tk-kw: #cf222e; --tk-str: #0a3069; --tk-num: #0550ae; --tk-fn: #8250df; --tk-ty: #953800; }
+html[data-code='github'][data-tone='dark'] { --tk-kw: #ff7b72; --tk-str: #a5d6ff; --tk-num: #79c0ff; --tk-fn: #d2a8ff; --tk-ty: #ffa657; }
+html[data-code='solarized'] { --tk-kw: #859900; --tk-str: #2aa198; --tk-num: #d33682; --tk-fn: #268bd2; --tk-ty: #b58900; }
+html[data-code='solarized'][data-tone='dark'] { --tk-kw: #a1b300; --tk-str: #35c0b6; --tk-num: #e0509a; --tk-fn: #40a0e8; --tk-ty: #d4a017; }
+html[data-code='dracula'] { --tk-kw: #c2476a; --tk-str: #3d7a5a; --tk-num: #a0661a; --tk-fn: #7a56c9; --tk-ty: #2d5f9a; }
+html[data-code='dracula'][data-tone='dark'] { --tk-kw: #ff79c6; --tk-str: #f1fa8c; --tk-num: #bd93f9; --tk-fn: #50fa7b; --tk-ty: #8be9fd; }
+html[data-code='mono'] { --tk-kw: #26241f; --tk-str: #555; --tk-num: #555; --tk-fn: #26241f; --tk-ty: #26241f; }
+html[data-code='mono'][data-tone='dark'] { --tk-kw: #e6e6e6; --tk-str: #b0b0b0; --tk-num: #b0b0b0; --tk-fn: #e6e6e6; --tk-ty: #e6e6e6; }
+html[data-code='contrast'] { --tk-kw: #a00000; --tk-str: #006400; --tk-num: #7a3e00; --tk-fn: #00008b; --tk-ty: #5a00a0; }
+html[data-code='contrast'][data-tone='dark'] { --tk-kw: #ff9a9a; --tk-str: #9aff9a; --tk-num: #ffd27a; --tk-fn: #9ac6ff; --tk-ty: #e0b0ff; }
 
 /* ============ 大型文件：離屏區塊跳過版面與繪製 ============ */
 .big-doc .milkdown .ProseMirror > * { content-visibility: auto; contain-intrinsic-size: auto 56px; }
@@ -220,14 +234,17 @@ body.fn-nonum .milkdown .ProseMirror sup.fn-ref::after { content: ''; }
 .milkdown .ProseMirror blockquote.glass-callout > p { margin: 2px 0; }
 .milkdown .ProseMirror blockquote.glass-callout > p:first-of-type { height: 0; margin: 0; overflow: hidden; line-height: 0; font-size: 0; }
 .milkdown .ProseMirror blockquote.glass-callout > p:empty, .milkdown .ProseMirror blockquote.glass-callout > p:has(> br.ProseMirror-trailingBreak:only-child) { min-height: 1.5em; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-tip, .milkdown .ProseMirror blockquote.glass-callout.callout-question { --co: #d99a12; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-warning, .milkdown .ProseMirror blockquote.glass-callout.callout-caution { --co: #e8833a; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-danger { --co: #e0475b; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-important, .milkdown .ProseMirror blockquote.glass-callout.callout-info { --co: #2f7fe0; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-note { --co: #2a9d8f; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-success { --co: #2fa96b; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-summary { --co: #14a4c8; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-quote { --co: #7a6bd6; }
+.milkdown .ProseMirror blockquote.glass-callout.callout-tip { --co: var(--cc-tip, #d99a12); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-question { --co: var(--cc-question, #d99a12); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-warning { --co: var(--cc-warning, #e8833a); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-caution { --co: var(--cc-caution, #e8833a); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-danger { --co: var(--cc-danger, #e0475b); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-important { --co: var(--cc-important, #2f7fe0); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-info { --co: var(--cc-info, #2f7fe0); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-note { --co: var(--cc-note, #2a9d8f); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-success { --co: var(--cc-success, #2fa96b); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-summary { --co: var(--cc-summary, #14a4c8); }
+.milkdown .ProseMirror blockquote.glass-callout.callout-quote { --co: var(--cc-quote, #7a6bd6); }
 html[data-theme="dark"] .milkdown .ProseMirror blockquote.glass-callout { --co-bg: color-mix(in srgb, var(--co) 20%, transparent); }
 /* ---- 算式結果 / 腳註預覽 ---- */
 .calc-result { color: var(--accent); font-variant-numeric: tabular-nums; margin-left: 4px; opacity: .9; user-select: none; }
