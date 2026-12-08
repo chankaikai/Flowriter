@@ -131,8 +131,8 @@ pub async fn fetch(source: &str, input: &str) -> Result<Imported, String> {
         "qq" => {
             let body = json!({"comm": {"ct": 24, "cv": 0}, "req_0": {"module": "music.srfDissInfo.aiDissInfo", "method": "uniform_get_Dissinfo",
                 "param": {"disstid": id.parse::<u64>().map_err(|_| "bad_id".to_string())?, "userinfo": 1, "tag": 1, "orderlist": 1, "song_begin": 0, "song_num": 1000}}});
-            let r = c.post("https://u.y.qq.com/cgi-bin/musicu.fcg").header("Referer", "https://y.qq.com/").json(&body).send().await.map_err(|_| "net".to_string())?;
-            let v: Value = r.json().await.map_err(|_| "parse".to_string())?;
+            let r = c.post("https://u.y.qq.com/cgi-bin/musicu.fcg").header("Referer", "https://y.qq.com/").header("Content-Type", "application/json").body(body.to_string()).send().await.map_err(|_| "net".to_string())?;
+            let v: Value = serde_json::from_str(&r.text().await.map_err(|_| "net".to_string())?).map_err(|_| "parse".to_string())?;
             parse_qq(&v).ok_or("parse")?
         }
         "kugou" => {
