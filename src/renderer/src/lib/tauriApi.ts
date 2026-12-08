@@ -98,6 +98,7 @@ export function createTauriApi(): InkwellApi {
     musicSetDir: () => invoke('music_set_dir'),
     musicImport: () => invoke('music_import'),
     musicScan: () => invoke('music_scan'),
+    musicFetchPlaylist: (source, input) => invoke('music_fetch_playlist', { source, input }),
     musicRead: (id) => invoke<ArrayBuffer>('music_read', { id }).then((b) => new Uint8Array(b), () => null),
     musicSavePlaylists: (playlists) => invoke('music_save_playlists', { playlists }),
     musicRemoveTrack: (id) => invoke('music_remove_track', { id }),

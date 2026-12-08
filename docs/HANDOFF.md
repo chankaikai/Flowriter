@@ -149,6 +149,7 @@
 | 2026-12-07 | 0.6.1 | 依 Apple HIG（dickwu/apple-design-skill）做無障礙審計：三個主題的弱化文字對比度提到 ≥ 4.5:1、字型改系統字型優先、鍵盤焦點環、`prefers-contrast`／`reduced-transparency`／`reduced-motion`／`forced-colors`、最小字級 11px、最小可點 20px（`styles/theme.css` 末段） |
 | 2026-12-07 | 0.6.1 | 新增 `docs/design-review.md`：依 Apple HIG 的逐頁審查（菜單列、功能區、側欄、對話框、設定、編輯器）；結論與修法順序在文中 |
 | 2026-12-07 | 0.6.1 | 無障礙修復（依 docs/design-review.md）：對話框 role／焦點陷阱、菜單列與功能區與檔案樹方向鍵、側欄收起 `inert`、`--danger`／`--warn` 語意色；正式名稱統一為 Flowriter |
+| 2026-12-08 | 右側面板移除重複標籤列；氛圍音／音樂庫改卡片式；新增「匯入歌單」（網易雲／QQ 音樂／酷狗／酷我，只讀歌名並比對本機音樂庫，不下載音訊，網站介面為非官方、可能失效）；渲染模式行號改為固定在編輯區左側欄並高亮目前行 | `playlist_import.rs`、`playlistMatch.ts`、`MusicPanel.tsx`、`Panels.tsx`、`extras.ts` |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

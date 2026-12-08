@@ -163,6 +163,8 @@ export interface InkwellApi {
   musicImport(): Promise<MusicLibState | null>
   musicScan(): Promise<MusicLibState & { added: number; removed: number }>
   musicRead(id: string): Promise<Uint8Array | null>
+  /** 讀取線上歌單曲目（netease／qq／kugou／kuwo）；失敗時 reject 錯誤代碼 */
+  musicFetchPlaylist(source: string, input: string): Promise<{ name: string; tracks: { title: string; artist: string }[] }>
   musicSavePlaylists(p: MusicPlaylist[]): Promise<MusicLibState>
   musicRemoveTrack(id: string): Promise<MusicLibState>
   musicCover(): Promise<string | null>

@@ -211,6 +211,10 @@ export function HistoryPanel({
 
 /* ------------------------------ 專注：番茄鐘 + 氛圍音 ------------------------------ */
 
+const AMBIENT_ICON: Record<string, string> = {
+  off: '🔇', white: '〰️', pink: '🌸', brown: '🟤', rain: '🌧️', ocean: '🌊', wind: '🍃', fire: '🔥', cafe: '☕', fan: '🌀', night: '🦗', forest: '🌲', stream: '💧'
+}
+
 export function AmbientPanel({ ambient, setAmbientKind }: { ambient: AmbientKind; setAmbientKind(k: AmbientKind): void }) {
   const [vol, setVol] = useState(0.35)
   const [files, setFiles] = useState<Record<string, 'user' | 'bundled'>>(ambientFiles)
@@ -229,33 +233,42 @@ export function AmbientPanel({ ambient, setAmbientKind }: { ambient: AmbientKind
   }, [ambient, files])
   const has = ambient in files
   return (
-    <>
-      <div className="chips">
-        {AMBIENT_LIST.map((a) => (
-          <button key={a.k} className={`chip${ambient === a.k ? ' on' : ''}`} onClick={() => setAmbientKind(a.k)}>
-            {tr(a.label)}{a.k in files ? ' ●' : ''}
-          </button>
-        ))}
-      </div>
-      <input
-        type="range" min={0} max={1} step={0.01} value={vol}
-        onChange={(e) => {
-          setVol(+e.target.value)
-          setAmbientVolume(+e.target.value)
-        }}
-      />
-      <div className="hist-hint">{tr('● 表示有真實錄音。沒有錄音的種類是軟體合成的，聽起來比較單調。')}</div>
-      {ambient !== 'off' && real === null && <div className="hist-hint">{trf('「{0}」沒有錄音檔就不會有聲音，請按下面的「匯入錄音」。', tr(AMBIENT_LIST.find((a) => a.k === ambient)?.label ?? ''))}</div>}
-      {ambient !== 'off' && (
-        <div className="pop-actions">
-          <button className="btn ghost" onClick={async () => { if (await window.api.ambientImport(ambient)) setFiles(await refreshAmbientFiles()) }}>{tr('匯入錄音')}</button>
-          {files[ambient] === 'user' && (
-            <button className="btn ghost" onClick={async () => { await window.api.ambientRemove(ambient); setFiles(await refreshAmbientFiles()) }}>{tr('移除我匯入的錄音')}</button>
-          )}
+    <div className="snd-stack">
+      <section className="snd-card">
+        <div className="snd-card-h">{tr('環境音')}</div>
+        <div className="amb-grid">
+          {AMBIENT_LIST.map((a) => (
+            <button key={a.k} className={`amb-card${ambient === a.k ? ' on' : ''}`} onClick={() => setAmbientKind(a.k)} aria-pressed={ambient === a.k}>
+              <span className="amb-ico">{AMBIENT_ICON[a.k] ?? '♪'}</span>
+              <span className="amb-name">{tr(a.label)}</span>
+              {a.k in files && <span className="amb-dot" title={tr('有真實錄音')} />}
+            </button>
+          ))}
         </div>
-      )}
-      {ambient !== 'off' && has && <div className="hist-hint">目前播放：{files[ambient] === 'user' ? '你匯入的錄音' : '內建錄音'}（循環）</div>}
-    </>
+        <div className="hist-hint">{tr('● 表示有真實錄音。沒有錄音的種類是軟體合成的，聽起來比較單調。')}</div>
+      </section>
+      <section className="snd-card">
+        <label className="mus-vol">{tr('音量')}
+          <input
+            type="range" min={0} max={1} step={0.01} value={vol}
+            onChange={(e) => {
+              setVol(+e.target.value)
+              setAmbientVolume(+e.target.value)
+            }}
+          />
+        </label>
+        {ambient !== 'off' && real === null && <div className="hist-hint">{trf('「{0}」沒有錄音檔就不會有聲音，請按下面的「匯入錄音」。', tr(AMBIENT_LIST.find((a) => a.k === ambient)?.label ?? ''))}</div>}
+        {ambient !== 'off' && (
+          <div className="pop-actions">
+            <button className="btn ghost" onClick={async () => { if (await window.api.ambientImport(ambient)) setFiles(await refreshAmbientFiles()) }}>{tr('匯入錄音')}</button>
+            {files[ambient] === 'user' && (
+              <button className="btn ghost" onClick={async () => { await window.api.ambientRemove(ambient); setFiles(await refreshAmbientFiles()) }}>{tr('移除我匯入的錄音')}</button>
+            )}
+          </div>
+        )}
+        {ambient !== 'off' && has && <div className="hist-hint">{trf('目前播放：{0}（循環）', files[ambient] === 'user' ? tr('你匯入的錄音') : tr('內建錄音'))}</div>}
+      </section>
+    </div>
   )
 }
 

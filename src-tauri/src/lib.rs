@@ -2,6 +2,7 @@
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
 mod i18n;
+mod playlist_import;
 mod export_render;
 mod sheet_io;
 mod sql_query;
@@ -1015,6 +1016,16 @@ async fn music_import(app: tauri::AppHandle, root: tauri::State<'_, DataRoot>) -
     })
     .await
     .map_err(|_| ())
+}
+
+/// 讀取線上歌單的曲目清單（只有歌名與歌手）；錯誤是代碼，前端轉成說明文字
+#[tauri::command]
+async fn music_fetch_playlist(source: String, input: String) -> Result<serde_json::Value, String> {
+    let r = playlist_import::fetch(&source, &input).await?;
+    Ok(serde_json::json!({
+        "name": r.name,
+        "tracks": r.tracks.into_iter().map(|(t, a)| serde_json::json!({ "title": t, "artist": a })).collect::<Vec<_>>()
+    }))
 }
 
 #[tauri::command]
@@ -2258,6 +2269,7 @@ pub fn run() {
             music_set_dir,
             music_import,
             music_scan,
+            music_fetch_playlist,
             music_read,
             music_save_playlists,
             music_remove_track,
