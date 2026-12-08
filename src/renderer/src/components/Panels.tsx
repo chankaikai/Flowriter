@@ -17,7 +17,7 @@ import { tr, trf } from '@/lib/i18n'
  * 欄頂有「釘住的分頁」可以快速切換面板。一次顯示一個面板（切換不會遺失狀態）。
  */
 export function Popover({
-  open, icon, title, onClose, children, wide, name, onSwitch
+  open, icon, title, onClose, children, wide, name
 }: { open: boolean; icon: IconName; title: string; onClose(): void; children: ReactNode; wide?: boolean; name?: string; onSwitch?(name: string): void }) {
   const [mounted, setMounted] = useState(open)
   const ws = useWorkspace()
@@ -70,7 +70,6 @@ export function Popover({
     window.addEventListener('pointerup', up)
   }
   const dock = (m: DockMode) => setWorkspace((w) => ({ ...w, mode: { ...w.mode, [id]: m }, float: m === 'float' && !w.float[id] ? { ...w.float, [id]: rect } : w.float }))
-  const closeTab = (t: string) => setWorkspace((w) => ({ ...w, tabs: w.tabs.filter((x) => x !== t) }))
   const w = mode === 'left' ? ws.width.left : ws.width.right
   const style: import('react').CSSProperties =
     mode === 'float' ? { left: rect.x, top: rect.y, width: rect.w, height: rect.h } : { width: wide ? Math.max(w, 460) : w }
@@ -82,19 +81,6 @@ export function Popover({
       onMouseDown={(e) => e.stopPropagation()}
     >
       {mode !== 'float' && <div className={`pop-edge ${mode}`} onPointerDown={(e) => dragStart(e, 'edge')} title={tr('拖曳調整寬度')} />}
-      {name && ws.tabs.length > 1 && (
-        <div className="pop-tabs" role="tablist">
-          {ws.tabs.map((t) => {
-            const m = panelMeta.get(t)
-            return (
-              <div key={t} role="tab" aria-selected={t === name} className={`pop-tab${t === name ? ' on' : ''}`} onClick={() => t !== name && onSwitch?.(t)}>
-                {m ? tr(m.title) : t}
-                <button className="pop-tab-x" title={tr('從分頁移除')} onClick={(e) => { e.stopPropagation(); closeTab(t); if (t === name) onClose() }}>×</button>
-              </div>
-            )
-          })}
-        </div>
-      )}
       <div className="pop-head" onPointerDown={(e) => mode === 'float' && dragStart(e, 'move')} style={mode === 'float' ? { cursor: 'grab' } : undefined}>
         <Icon name={icon} size={16} />
         <h3>{title}</h3>
