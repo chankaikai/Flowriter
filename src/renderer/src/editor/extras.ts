@@ -7,6 +7,7 @@
  * 這裡用自訂節點讓它們可以原樣往返（Markdown → 編輯器 → Markdown）。
  * 節點名稱都加上 inkwell 前綴，避免與未來預設 preset 的同名節點衝突。
  */
+import { serializerCtx } from '@milkdown/kit/core'
 import { $inputRule, $node, $prose, $remark, $view } from '@milkdown/kit/utils'
 import { InputRule } from '@milkdown/kit/prose/inputrules'
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state'
@@ -2231,38 +2232,73 @@ export function toggleLockAtCaret(view: EditorView): { locked: boolean; text: st
  * 規則：依畫面上看到的順序，每個「有字的文字區塊」（段落、標題、清單項目裡的段落…）一個號碼，
  * 程式碼塊／數學塊／表格／分隔線各算一個；空段落不算、不跳號。號碼畫在疊層裡，不受清單縮排影響。
  */
-export const blockLinePlugin = $prose(() => {
+export const blockLinePlugin = $prose((ctx) => {
   const key = new PluginKey('inkwell-block-lines')
   const SOLID = new Set(['code_block', 'math_block', 'table', 'hr', 'horizontal_rule', 'inkwell_front_matter', 'front_matter', 'toc'])
-  const collect = (doc: any): number[] => {
-    const out: number[] = []
-    doc.descendants((n: any, pos: number) => {
-      if (out.length >= 2500) return false
-      if (SOLID.has(n.type.name)) {
-        out.push(pos)
-        return false
+  // 回傳每個要標號的區塊位置與它在「源碼」裡的真實行號（用序列化結果推算，和源碼模式的行號對得上）
+  const collect = (doc: any): { pos: number; line: number }[] => {
+    const out: { pos: number; line: number }[] = []
+    let ser: ((n: any) => string) | null = null
+    try {
+      const f = ctx.get(serializerCtx)
+      if (f && doc.childCount <= 400) ser = f
+    } catch {
+      ser = null
+    }
+    let cur = 1
+    let seq = 1
+    doc.forEach((top: any, off: number) => {
+      const start = cur
+      let lines = 1
+      if (ser) {
+        try {
+          const md = String(ser(doc.type.create(null, top))).replace(/\n+$/, '')
+          lines = md ? md.split('\n').length : 1
+        } catch {
+          ser = null
+        }
       }
-      if (n.isTextblock) {
-        if (n.textContent.trim() || n.childCount > 0) out.push(pos)
-        return false
+      const step = top.type.name === 'blockquote' ? 2 : 1
+      let k = 0
+      const add = (pos: number) => {
+        if (out.length >= 2500) return
+        out.push({ pos, line: ser ? start + Math.min(k * step, Math.max(0, lines - 1)) : seq })
+        k++
+        seq++
       }
-      if (n.isLeaf && !n.isInline) out.push(pos)
-      return true
+      const base = off
+      const walk = (n: any, pos: number) => {
+        if (SOLID.has(n.type.name)) {
+          add(pos)
+          return
+        }
+        if (n.isTextblock) {
+          if (n.textContent.trim() || n.childCount > 0) add(pos)
+          return
+        }
+        if (n.isLeaf && !n.isInline) {
+          add(pos)
+          return
+        }
+        n.forEach((c: any, o: number) => walk(c, pos + 1 + o))
+      }
+      walk(top, base)
+      cur = start + lines + 1
     })
     return out
   }
   return new Plugin({
     key,
     view(view) {
-      // 行號欄掛在捲動容器（.editor-scroll）上：緊貼左側側邊欄的右緣，側欄伸縮時跟著動；內容捲動時一起捲
-      const host = (view.dom.closest('.editor-scroll') ?? view.dom.parentElement) as HTMLElement | null
+      // 行號欄掛在捲動容器（.editor-scroll）上：一般渲染模式緊貼左側側邊欄右緣；源碼＋預覽時改掛在預覽窗格的左緣（左右互換時跟著預覽走）；內容捲動時一起捲
+      const host = (view.dom.closest('.src-pane') ?? view.dom.closest('.editor-scroll') ?? view.dom.parentElement) as HTMLElement | null
       if (!host) return {}
       if (getComputedStyle(host).position === 'static') host.style.position = 'relative'
       const gutter = document.createElement('div')
       gutter.className = 'wys-gutter'
       gutter.setAttribute('aria-hidden', 'true')
       host.appendChild(gutter)
-      let positions: number[] = []
+      let positions: { pos: number; line: number }[] = []
       let doc: any = null
       let raf = 0
       const enabled = () => document.body.classList.contains('show-ln-wys')
@@ -2283,11 +2319,11 @@ export const blockLinePlugin = $prose(() => {
         const head = view.state.selection.from
         let active = -1
         for (let i = 0; i < positions.length; i++) {
-          if (positions[i] <= head) active = i
+          if (positions[i].pos <= head) active = i
           else break
         }
         const frag = document.createDocumentFragment()
-        positions.forEach((pos, i) => {
+        positions.forEach(({ pos, line }, i) => {
           const el = view.nodeDOM(pos) as HTMLElement | null
           if (!el || el.nodeType !== 1) return
           const r = el.getBoundingClientRect()
@@ -2296,7 +2332,7 @@ export const blockLinePlugin = $prose(() => {
           const h = Math.min(lh, r.height)
           const d = document.createElement('div')
           d.className = i === active ? 'wys-ln on' : 'wys-ln'
-          d.textContent = String(i + 1)
+          d.textContent = String(line)
           d.style.cssText = `top:${r.top - hostRect.top + scrollTop}px;height:${h}px;line-height:${h}px`
           frag.appendChild(d)
         })

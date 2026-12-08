@@ -575,3 +575,7 @@ body .cm-editor .cm-activeLineGutter { color: var(--accent) !important; font-wei
 .collab-edit { color: var(--warn); font-size: 12px; }
 .collab-note { opacity: .7; font-size: 12px; }
 .collab-err { color: #dc2626; }
+
+/* 源碼＋預覽：行號欄貼在預覽窗格左緣，預覽內容讓出位置 */
+.src-pane .wys-gutter { left: 0; }
+body.show-ln-wys .src-pane .ProseMirror { padding-left: 64px !important; }
