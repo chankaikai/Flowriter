@@ -19,6 +19,7 @@ import { ToolchainPanel } from './ToolchainPanel'
 import { ImageHostPanel } from './ImageHostPanel'
 import { LANGS, tr, trf } from '@/lib/i18n'
 import { specFromEvent, findConflict } from '@/lib/keyMap'
+import { PersonalizePlus } from './PersonalizePlus'
 import { RibbonEditor } from './RibbonEditor'
 import { CALLOUT_KEYS } from '@/lib/settings'
 import { ICON_PALETTES, DEFAULT_FILE_COLOR, iconDataUrl } from '@/lib/iconGen'
@@ -227,17 +228,25 @@ export function SettingsPanel({
                 </select>
               </Row>
               <div className="set-label">{tr('提示框顏色')}</div>
-              <div className="co-grid">
-                {CALLOUT_KEYS.map((k) => (
-                  <label key={k} className="co-item">
-                    <input type="color" value={settings.calloutColors?.[k] || CALLOUT_DEFAULT[k]} onChange={(e) => update({ calloutColors: { ...(settings.calloutColors ?? {}), [k]: e.target.value } })} />
-                    <span>{tr(CALLOUT_NAME[k])}</span>
-                  </label>
-                ))}
+              <div className="hist-hint">{tr('每種類型可改顏色、圖示（任一個表情符號）和名稱；留空就用預設，↺ 單獨還原。')}</div>
+              <div className="co-grid2">
+                {CALLOUT_KEYS.map((k) => {
+                  const touched = !!(settings.calloutColors?.[k] || settings.calloutNames?.[k] || settings.calloutIcons?.[k])
+                  const drop = (m: Record<string, string> | undefined) => { const n = { ...(m ?? {}) }; delete n[k]; return n }
+                  return (
+                    <div key={k} className="co-item2">
+                      <input type="color" value={settings.calloutColors?.[k] || CALLOUT_DEFAULT[k]} onChange={(e) => update({ calloutColors: { ...(settings.calloutColors ?? {}), [k]: e.target.value } })} aria-label={tr(CALLOUT_NAME[k])} />
+                      <input className="co-icon" maxLength={4} value={settings.calloutIcons?.[k] ?? ''} placeholder="🙂" aria-label={tr('圖示')} onChange={(e) => update({ calloutIcons: e.target.value ? { ...(settings.calloutIcons ?? {}), [k]: e.target.value } : drop(settings.calloutIcons) })} />
+                      <input className="co-name" maxLength={12} value={settings.calloutNames?.[k] ?? ''} placeholder={tr(CALLOUT_NAME[k])} aria-label={tr('名稱')} onChange={(e) => update({ calloutNames: e.target.value ? { ...(settings.calloutNames ?? {}), [k]: e.target.value } : drop(settings.calloutNames) })} />
+                      <button className="icon-btn sm" disabled={!touched} title={tr('還原這一項')} aria-label={tr('還原這一項')} onClick={() => update({ calloutColors: drop(settings.calloutColors), calloutNames: drop(settings.calloutNames), calloutIcons: drop(settings.calloutIcons) })}>↺</button>
+                    </div>
+                  )
+                })}
               </div>
               <div className="pop-actions">
-                <button className="btn ghost" onClick={() => update({ calloutColors: {} })}>{tr('還原預設')}</button>
+                <button className="btn ghost" onClick={() => update({ calloutColors: {}, calloutNames: {}, calloutIcons: {} })}>{tr('全部還原預設')}</button>
               </div>
+              <PersonalizePlus settings={settings} update={update} commands={commands} />
             </ExpandCard>
 
             <ExpandCard wide

@@ -614,3 +614,15 @@ body.d-roomy .snd-card { padding: 16px; gap: 11px; }
 .rbe-group { margin: 6px 0 10px 6px; }
 .rbe-row { display: flex; align-items: center; gap: 4px; padding: 2px 0; font-size: 12.5px; }
 .rbe-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* 個人化：進階 */
+.pp-block { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.pp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 4px 0; }
+.pp-row input[type=range] { flex: 1; max-width: 55%; }
+.pp-css { width: 100%; font: 12px/1.5 var(--mono, ui-monospace, monospace); resize: vertical; box-sizing: border-box; }
+.co-grid2 { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.co-item2 { display: flex; align-items: center; gap: 6px; }
+.co-item2 input[type=color] { width: 30px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: none; cursor: pointer; flex: none; }
+.co-icon { width: 44px; text-align: center; }
+.co-name { flex: 1; min-width: 0; }
+.co-item2 input[type=text], .co-icon, .co-name { height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--hover); color: inherit; padding: 0 6px; font: inherit; font-size: 12.5px; }

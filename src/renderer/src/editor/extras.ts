@@ -41,6 +41,7 @@ import { tableUiPlugin } from './tableUi'
 import { musicPlugin } from './musicUi'
 import { copyElementPng } from '@/lib/copyPng'
 import { tr } from '@/lib/i18n'
+import { calloutOverrides } from '@/lib/calloutOverrides'
 import { voicePlugin } from './voiceUi'
 import { notesMarksPlugin } from './notesUi'
 import { normLock, touchesLocked, type Range } from '@/lib/locks'
@@ -687,9 +688,14 @@ export const calloutPlugin = $prose(() => {
     key,
     state: {
       init: (_c, state) => build(state.doc),
-      apply: (tr, old) => (tr.docChanged ? build(tr.doc) : old)
+      apply: (t, old) => (t.docChanged || t.getMeta('fw-callout-refresh') ? build(t.doc) : old)
     },
-    props: { decorations: (state) => key.getState(state) }
+    props: { decorations: (state) => key.getState(state) },
+    view(v) {
+      const f = () => { if (!v.isDestroyed) v.dispatch(v.state.tr.setMeta('fw-callout-refresh', true)) }
+      window.addEventListener('fw-callout-refresh', f)
+      return { destroy: () => window.removeEventListener('fw-callout-refresh', f) }
+    }
   })
   function build(doc: any): DecorationSet {
     const decos: Decoration[] = []
@@ -702,14 +708,14 @@ export const calloutPlugin = $prose(() => {
         decos.push(
           Decoration.node(pos, pos + node.nodeSize, {
             class: `glass-callout callout-${type}`,
-            'data-callout-label': CALLOUT_LABEL[type] || type,
-            'data-callout-icon': CALLOUT_ICON[type] || '💬'
+            'data-callout-label': calloutOverrides.names[type] || tr(CALLOUT_LABEL[type] || type),
+            'data-callout-icon': calloutOverrides.icons[type] || CALLOUT_ICON[type] || '💬'
           })
         )
         decos.push(Decoration.node(pos + 1 + 1, pos + 1 + 1 + atom.nodeSize, { class: 'callout-tag' }))
         // 類型標題用真正的 DOM 元素畫在框內最上面（偽元素會被別的 blockquote 規則影響，之前因此縮成一條線）
-        const icon = CALLOUT_ICON[type] || '💬'
-        const label = CALLOUT_LABEL[type] || type
+        const icon = calloutOverrides.icons[type] || CALLOUT_ICON[type] || '💬'
+        const label = calloutOverrides.names[type] || tr(CALLOUT_LABEL[type] || type)
         decos.push(
           Decoration.widget(
             pos + 1,
@@ -726,7 +732,7 @@ export const calloutPlugin = $prose(() => {
               h.append(i, t)
               return h
             },
-            { side: -1, key: `callout-head-${type}`, ignoreSelection: true }
+            { side: -1, key: `callout-head-${type}-${icon}-${label}`, ignoreSelection: true }
           )
         )
       }

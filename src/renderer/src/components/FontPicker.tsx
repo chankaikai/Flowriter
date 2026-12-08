@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { tr } from '@/lib/i18n'
+import { loadCustomFonts } from '@/lib/customFonts'
 import { FONT_SLOTS, filterFonts, systemFonts, type FontMap, type FontSlot } from '@/lib/fonts'
 
 /** 逐元素字型：每一列整列都能點；點開後可搜尋系統字型。 */
@@ -8,7 +9,7 @@ export function FontMapEditor({ value, onChange }: { value: FontMap; onChange(v:
   const [all, setAll] = useState<string[]>([])
   const [kw, setKw] = useState('')
   useEffect(() => {
-    if (open && !all.length) void systemFonts().then(setAll)
+    if (open && !all.length) void Promise.all([loadCustomFonts(), systemFonts()]).then(([c, sys]) => setAll([...c, ...sys.filter((f) => !c.includes(f))]))
   }, [open, all.length])
   const list = useMemo(() => filterFonts(all, kw).slice(0, 300), [all, kw])
   const set = (slot: FontSlot, name: string) => {

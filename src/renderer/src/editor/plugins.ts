@@ -80,7 +80,8 @@ export const typewriterPlugin = $prose(
           try {
             const c = view.coordsAtPos(view.state.selection.head)
             const r = sc.getBoundingClientRect()
-            const offset = c.top - (r.top + r.height * 0.4)
+            const pos = Math.min(0.7, Math.max(0.2, parseFloat(document.body.dataset.twPos || '0.4') || 0.4))
+            const offset = c.top - (r.top + r.height * pos)
             if (Math.abs(offset) > 4) glide(sc, sc.scrollTop + offset)
           } catch {
             /* 位置尚未渲染 */

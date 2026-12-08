@@ -1,4 +1,7 @@
 import { iconPngBase64, paletteColor } from './iconGen'
+import { calloutOverrides } from './calloutOverrides'
+import { applyBackground } from './background'
+import { loadCustomFonts } from './customFonts'
 import { safeSpacing } from './spacing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FontMap } from './fonts'
@@ -58,6 +61,20 @@ export interface Settings {
   ribbonHidden: string[]
   /** 自訂快捷鍵 */
   keyMap: Record<string, string[]>
+  /** 提示框自訂名稱／圖示 */
+  calloutNames: Record<string, string>
+  calloutIcons: Record<string, string>
+  /** 游標形狀（渲染模式）、打字機模式的游標行位置（視窗高度比例） */
+  cursorStyle: 'line' | 'block' | 'underscore'
+  typewriterPos: number
+  /** 自訂 CSS 片段 */
+  customCss: string
+  /** 毛玻璃模糊強度（px） */
+  glassBlur: number
+  /** 背景圖（圖片本身存在 IndexedDB） */
+  bgOn: boolean
+  bgOpacity: number
+  bgBlur: number
   /** 代碼高亮配色：auto＝跟隨主題 */
   codeTheme: string
   ribbonOrder: Record<string, string[]>
@@ -128,6 +145,15 @@ export const DEFAULT_SETTINGS: Settings = {
   uiDensity: 'normal',
   ribbonHidden: [],
   keyMap: {},
+  calloutNames: {},
+  calloutIcons: {},
+  cursorStyle: 'line',
+  typewriterPos: 0.4,
+  customCss: '',
+  glassBlur: 24,
+  bgOn: false,
+  bgOpacity: 0.25,
+  bgBlur: 0,
   codeTheme: 'auto',
   ribbonOrder: {},
   fileIconColor: '#1696aa',
@@ -278,6 +304,38 @@ export function useApplySettings(s: Settings, materialSupported: boolean): Resol
       else root.style.removeProperty(`--cc-${k}`)
     }
   }, [s.calloutColors])
+  useEffect(() => {
+    calloutOverrides.names = s.calloutNames ?? {}
+    calloutOverrides.icons = s.calloutIcons ?? {}
+    window.dispatchEvent(new Event('fw-callout-refresh'))
+  }, [s.calloutNames, s.calloutIcons])
+  useEffect(() => {
+    const b = document.body
+    b.classList.remove('caret-block', 'caret-underscore')
+    if (s.cursorStyle !== 'line') b.classList.add(`caret-${s.cursorStyle}`)
+    b.dataset.twPos = String(s.typewriterPos ?? 0.4)
+  }, [s.cursorStyle, s.typewriterPos])
+  useEffect(() => {
+    let el = document.getElementById('fw-custom-css') as HTMLStyleElement | null
+    if (!s.customCss?.trim()) return void el?.remove()
+    if (!el) {
+      el = document.createElement('style')
+      el.id = 'fw-custom-css'
+      document.head.appendChild(el)
+    }
+    el.textContent = s.customCss.slice(0, 20000)
+  }, [s.customCss])
+  useEffect(() => {
+    const root = document.documentElement
+    if (s.glassBlur !== 24) root.style.setProperty('--glass-blur', `blur(${s.glassBlur}px) saturate(1.75)`)
+    else root.style.removeProperty('--glass-blur')
+  }, [s.glassBlur])
+  useEffect(() => {
+    void applyBackground(s.bgOn, s.bgOpacity, s.bgBlur)
+  }, [s.bgOn, s.bgOpacity, s.bgBlur])
+  useEffect(() => {
+    void loadCustomFonts()
+  }, [])
   useEffect(() => {
     if (s.codeTheme && s.codeTheme !== 'auto') document.documentElement.dataset.code = s.codeTheme
     else delete document.documentElement.dataset.code
