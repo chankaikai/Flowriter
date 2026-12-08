@@ -209,14 +209,16 @@ body.fn-nonum .milkdown .ProseMirror sup.fn-ref::after { content: ''; }
 .milkdown .ProseMirror .bilingual .bi-col + .bi-col { border-left: 1px solid var(--line); padding-left: 18px; }
 .milkdown .ProseMirror .bilingual .bi-col > :first-child { margin-top: 0; }
 .milkdown .ProseMirror .bilingual .bi-col > :last-child { margin-bottom: 0; }
-/* ---- 提示框：每種類型各有顏色；類型名稱是框內第一行的小標題（在文流中，不浮在框外，不會蓋到內容或行號） ---- */
-.milkdown .ProseMirror blockquote.glass-callout { --co: #6b7a8d; --co-bg: color-mix(in srgb, var(--co) 10%, transparent);
-  border: 0; border-left: 4px solid var(--co); border-radius: 8px; background: var(--co-bg); padding: 10px 16px 10px 14px; margin: 14px 0; position: relative; overflow: hidden; }
-.milkdown .ProseMirror blockquote.glass-callout::before { content: attr(data-callout-icon) "\00a0" attr(data-callout-label); display: block; margin: 0 0 4px;
-  color: color-mix(in srgb, var(--co) 62%, var(--fg)); font: 600 13px/1.5 var(--font-ui, system-ui); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; user-select: none; }
+/* ---- 提示框（扁平風格）：淡色底＋左側細色條；框內第一行是「圖示＋類型名」小標題 ---- */
+.editor-col .milkdown .ProseMirror blockquote.glass-callout { --co: #6b7a8d; --co-bg: color-mix(in srgb, var(--co) 9%, transparent);
+  display: block; border: 0; border-left: 3px solid var(--co); border-radius: 6px; background: var(--co-bg); color: var(--fg); padding: 8px 14px 8px 14px; margin: 12px 0; box-shadow: none; position: relative; }
+.editor-col .milkdown .ProseMirror blockquote.glass-callout::before { display: none; }
+.milkdown .ProseMirror blockquote.glass-callout .callout-head { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; user-select: none; pointer-events: none;
+  font: 600 13px/1.6 var(--font-ui, system-ui); color: color-mix(in srgb, var(--co) 65%, var(--fg)); }
+.milkdown .ProseMirror blockquote.glass-callout .callout-icon { font-size: 14px; line-height: 1; }
 .milkdown .ProseMirror blockquote.glass-callout .callout-tag { display: none; }
 .milkdown .ProseMirror blockquote.glass-callout > p { margin: 2px 0; }
-.milkdown .ProseMirror blockquote.glass-callout > p:first-child { height: 0; margin: 0; overflow: hidden; line-height: 0; font-size: 0; }
+.milkdown .ProseMirror blockquote.glass-callout > p:first-of-type { height: 0; margin: 0; overflow: hidden; line-height: 0; font-size: 0; }
 .milkdown .ProseMirror blockquote.glass-callout > p:empty, .milkdown .ProseMirror blockquote.glass-callout > p:has(> br.ProseMirror-trailingBreak:only-child) { min-height: 1.5em; }
 .milkdown .ProseMirror blockquote.glass-callout.callout-tip, .milkdown .ProseMirror blockquote.glass-callout.callout-question { --co: #d99a12; }
 .milkdown .ProseMirror blockquote.glass-callout.callout-warning, .milkdown .ProseMirror blockquote.glass-callout.callout-caution { --co: #e8833a; }

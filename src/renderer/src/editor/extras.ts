@@ -706,6 +706,28 @@ export const calloutPlugin = $prose(() => {
           })
         )
         decos.push(Decoration.node(pos + 1 + 1, pos + 1 + 1 + atom.nodeSize, { class: 'callout-tag' }))
+        // 類型標題用真正的 DOM 元素畫在框內最上面（偽元素會被別的 blockquote 規則影響，之前因此縮成一條線）
+        const icon = CALLOUT_ICON[type] || '💬'
+        const label = CALLOUT_LABEL[type] || type
+        decos.push(
+          Decoration.widget(
+            pos + 1,
+            () => {
+              const h = document.createElement('div')
+              h.className = 'callout-head'
+              h.contentEditable = 'false'
+              const i = document.createElement('span')
+              i.className = 'callout-icon'
+              i.textContent = icon
+              const t = document.createElement('span')
+              t.className = 'callout-label'
+              t.textContent = label
+              h.append(i, t)
+              return h
+            },
+            { side: -1, key: `callout-head-${type}`, ignoreSelection: true }
+          )
+        )
       }
       return false
     })
