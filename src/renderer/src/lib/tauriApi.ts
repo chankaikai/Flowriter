@@ -165,6 +165,8 @@ export function createTauriApi(): InkwellApi {
     closeWindow: () => void invoke('win_close'),
     setDirty: (d) => void invoke('doc_dirty', { dirty: d }),
     setUiLang: (lang) => void invoke('set_ui_lang', { lang }),
+    setAppIcon: (pngB64) => invoke('set_app_icon', { pngB64 }),
+    setFileIcon: (pngB64) => invoke('set_file_icon', { pngB64 }),
     setSticky: (on) => invoke('window_sticky', { on }),
     setSplash: (on) => void invoke('win_splash', { on }),
     toggleFullscreen: () => void invoke('win_fullscreen'),

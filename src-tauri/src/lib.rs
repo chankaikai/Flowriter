@@ -3,6 +3,7 @@
 
 mod i18n;
 mod playlist_import;
+mod icons;
 mod export_render;
 mod sheet_io;
 mod sql_query;
@@ -1241,6 +1242,39 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
     }
 }
 
+/// 換視窗／工作列圖示（png_b64 為 PNG）。
+#[tauri::command]
+fn set_app_icon(app: tauri::AppHandle, png_b64: String) -> Result<(), String> {
+    let png = core::base64::decode(&png_b64).ok_or("bad")?;
+    let img = tauri::image::Image::from_bytes(&png).map_err(|_| "bad".to_string())?;
+    for (_, w) in app.webview_windows() {
+        let _ = w.set_icon(img.clone());
+    }
+    Ok(())
+}
+
+/// 換 .md 檔案圖示：PNG 存成 .ico 放在資料夾，再寫入目前使用者的檔案關聯。
+#[tauri::command]
+fn set_file_icon(app: tauri::AppHandle, png_b64: String) -> Result<(), String> {
+    let png = core::base64::decode(&png_b64).ok_or("bad")?;
+    let ico = icons::png_to_ico(&png).ok_or("bad")?;
+    let dir = app.path().app_data_dir().map_err(|_| "dir".to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|_| "dir".to_string())?;
+    // 檔名帶上內容雜湊：登錄值一變，檔案總管才會放棄舊的圖示快取
+    let tag: u32 = png.iter().fold(2166136261u32, |h, b| (h ^ *b as u32).wrapping_mul(16777619));
+    let path = dir.join(format!("md-{tag:08x}.ico"));
+    std::fs::write(&path, ico).map_err(|_| "write".to_string())?;
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let n = e.file_name().to_string_lossy().to_string();
+            if n.starts_with("md-") && n.ends_with(".ico") && e.path() != path {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+    icons::apply_file_icon(&path)
+}
+
 #[tauri::command]
 fn set_ui_lang(lang: String) {
     i18n::set_lang(&lang);
@@ -2284,6 +2318,8 @@ pub fn run() {
             graph_build,
             doc_dirty,
             set_ui_lang,
+            set_app_icon,
+            set_file_icon,
             win_force_close,
             win_close,
             win_minimize,

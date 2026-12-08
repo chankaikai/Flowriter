@@ -18,6 +18,7 @@ import { DataPanel } from './DataPanel'
 import { ToolchainPanel } from './ToolchainPanel'
 import { ImageHostPanel } from './ImageHostPanel'
 import { LANGS, tr, trf } from '@/lib/i18n'
+import { ICON_PALETTES, DEFAULT_FILE_COLOR, iconDataUrl } from '@/lib/iconGen'
 import { importThemeCss, listImported, removeImported, MAX_THEME_CSS } from '@/lib/themeImport'
 import type { UpdateStatus } from '../../../shared/update'
 
@@ -187,6 +188,41 @@ export function SettingsPanel({
                   )}
                 </>
               )}
+            </ExpandCard>
+
+            <ExpandCard wide
+              active={open}
+              icon="sparkle"
+              title={tr('圖示')}
+              summary={`${settings.appIcon === 'default' ? tr('預設') : tr(ICON_PALETTES.find((p) => p.id === settings.appIcon)?.name ?? '')} · ${settings.fileIconColor}`}
+            >
+              <Row label={tr('軟體圖示（視窗與工作列）')}>
+                <div className="icon-grid">
+                  <button className={`icon-opt${settings.appIcon === 'default' ? ' on' : ''}`} onClick={() => update({ appIcon: 'default' })} title={tr('預設')}>
+                    <span className="icon-opt-def">{tr('預設')}</span>
+                  </button>
+                  {ICON_PALETTES.map((p) => (
+                    <button key={p.id} className={`icon-opt${settings.appIcon === p.id ? ' on' : ''}`} onClick={() => update({ appIcon: p.id })} title={tr(p.name)} aria-label={tr(p.name)} aria-pressed={settings.appIcon === p.id}>
+                      <img src={iconDataUrl('app', p.color, 64)} width={40} height={40} alt="" />
+                    </button>
+                  ))}
+                </div>
+              </Row>
+              <Row label={tr('.md 檔案圖示顏色')}>
+                <div className="icon-grid">
+                  {ICON_PALETTES.map((p) => (
+                    <button key={p.id} className={`icon-opt${settings.fileIconColor.toLowerCase() === p.color ? ' on' : ''}`} onClick={() => update({ fileIconColor: p.color })} title={tr(p.name)} aria-label={tr(p.name)}>
+                      <img src={iconDataUrl('file', p.color, 64)} width={40} height={40} alt="" />
+                    </button>
+                  ))}
+                  <label className="icon-opt icon-custom" title={tr('自訂顏色')}>
+                    <img src={iconDataUrl('file', settings.fileIconColor, 64)} width={40} height={40} alt="" />
+                    <input type="color" value={settings.fileIconColor} onChange={(e) => update({ fileIconColor: e.target.value })} aria-label={tr('自訂顏色')} />
+                  </label>
+                  <button className="btn ghost" onClick={() => update({ fileIconColor: DEFAULT_FILE_COLOR })}>{tr('還原預設')}</button>
+                </div>
+              </Row>
+              <div className="hist-hint">{tr('桌面捷徑與安裝後 exe 本身的圖示是安裝時固定的，程式執行中換不了。這裡換的是視窗、工作列圖示與 .md 檔案圖示（檔案總管可能要重新整理或重新登入才會更新）。')}</div>
             </ExpandCard>
 
             <ExpandCard wide

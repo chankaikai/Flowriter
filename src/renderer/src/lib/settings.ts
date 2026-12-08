@@ -1,3 +1,4 @@
+import { iconPngBase64, paletteColor } from './iconGen'
 import { safeSpacing } from './spacing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FontMap } from './fonts'
@@ -43,6 +44,9 @@ export interface Settings {
   lnCode: boolean
   lnWysiwyg: boolean
   lnSource: boolean
+  /** 軟體圖示（'default' 或色盤 id）與 .md 檔案圖示顏色 */
+  appIcon: string
+  fileIconColor: string
   /** 腳註引用的樣式與是否顯示編號 */
   fnStyle: 'bracket' | 'plain' | 'paren'
   fnNumbers: boolean
@@ -102,6 +106,8 @@ export const DEFAULT_SETTINGS: Settings = {
   lnCode: true,
   lnWysiwyg: false,
   lnSource: true,
+  appIcon: 'default',
+  fileIconColor: '#1696aa',
   fnStyle: 'bracket',
   fnNumbers: true,
   sttModel: 'whisper-1',
@@ -249,6 +255,24 @@ export function useApplySettings(s: Settings, materialSupported: boolean): Resol
     }
     root.style.setProperty('--tl', String(s.surfaceOpacity))
   }, [s.fontSize, s.lineHeight, s.paraGap, s.listLineHeight, s.maxWidth, s.fontFamily, s.fontMap, s.surfaceOpacity])
+
+  useEffect(() => {
+    // 視窗／工作列圖示：預設用安裝時內建的，自選才在執行時換
+    const c = s.appIcon === 'default' ? null : paletteColor(s.appIcon)
+    if (c) void window.api.setAppIcon?.(iconPngBase64('app', c)).catch(() => {})
+  }, [s.appIcon])
+  useEffect(() => {
+    // .md 檔案圖示：顏色變了才寫（登錄動作較慢，等 0.6 秒讓拖色盤的過程不會一直寫）
+    let last = ''
+    try { last = localStorage.getItem('fw-file-icon') ?? '' } catch { /* ignore */ }
+    if (last === s.fileIconColor) return
+    const t = setTimeout(() => {
+      void window.api.setFileIcon?.(iconPngBase64('file', s.fileIconColor)).then(() => {
+        try { localStorage.setItem('fw-file-icon', s.fileIconColor) } catch { /* ignore */ }
+      }).catch(() => {})
+    }, 600)
+    return () => clearTimeout(t)
+  }, [s.fileIconColor])
 
   setLang(s.uiLang) // 同步設定，讓這一輪渲染就用新語言
   useEffect(() => {
