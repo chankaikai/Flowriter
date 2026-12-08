@@ -226,7 +226,7 @@ body.fn-nonum .milkdown .ProseMirror sup.fn-ref::after { content: ''; }
 .milkdown .ProseMirror blockquote.glass-callout.callout-important, .milkdown .ProseMirror blockquote.glass-callout.callout-info { --co: #2f7fe0; }
 .milkdown .ProseMirror blockquote.glass-callout.callout-note { --co: #2a9d8f; }
 .milkdown .ProseMirror blockquote.glass-callout.callout-success { --co: #2fa96b; }
-.milkdown .ProseMirror blockquote.glass-callout.callout-summary { --co: #d6508f; }
+.milkdown .ProseMirror blockquote.glass-callout.callout-summary { --co: #14a4c8; }
 .milkdown .ProseMirror blockquote.glass-callout.callout-quote { --co: #7a6bd6; }
 html[data-theme="dark"] .milkdown .ProseMirror blockquote.glass-callout { --co-bg: color-mix(in srgb, var(--co) 20%, transparent); }
 /* ---- 算式結果 / 腳註預覽 ---- */
