@@ -176,11 +176,6 @@ export function PersonalizePlus({ settings, update, commands }: { settings: Sett
       </Row2>
       <Background settings={settings} update={update} />
       <FontFiles />
-      <div className="pp-block">
-        <div className="set-label">{tr('自訂 CSS')}</div>
-        <textarea className="ai-input pp-css" spellCheck={false} rows={5} placeholder={'.milkdown .ProseMirror h1 { letter-spacing: .04em; }'} value={settings.customCss} maxLength={20000} onChange={(e) => update({ customCss: e.target.value })} />
-        <div className="hist-hint">{tr('寫進去立刻生效。寫壞了清空即可還原。')}</div>
-      </div>
       <MoreKeys settings={settings} update={update} commands={commands} />
       <SettingsIO settings={settings} update={update} />
     </>

@@ -152,7 +152,7 @@
 | 2026-12-08 | 右側面板移除重複標籤列；氛圍音／音樂庫改卡片式；新增「匯入歌單」（網易雲／QQ 音樂／酷狗／酷我，只讀歌名並比對本機音樂庫，不下載音訊，網站介面為非官方、可能失效）；渲染模式行號改為固定在編輯區左側欄並高亮目前行 | `playlist_import.rs`、`playlistMatch.ts`、`MusicPanel.tsx`、`Panels.tsx`、`extras.ts` |
 | 2026-12-08 | md 檔案圖示改青藍色；設定新增「圖示」：10 色軟體圖示（視窗／工作列，執行時換）與可調色的 .md 檔案圖示（寫入 HKCU 檔案關聯；exe／桌面捷徑圖示安裝時固定，換不了） | `icons.rs`、`iconGen.ts`、`SettingsPanel.tsx`、`build/md.*` |
 | 2026-12-08 | 設定新增「個人化」：強調色覆蓋、圓角（直角／標準／大）、介面密度、代碼配色（6 套）、11 種提示框顏色；「工具欄」可隱藏按鈕與調整同群組順序（`ribbonLayout.ts`）；快捷鍵可自訂（`keyMap.ts`，衝突檢查）；氛圍音可存「我的場景」（localStorage） | `settings.ts`、`SettingsPanel.tsx`、`RibbonEditor.tsx`、`Ribbon.tsx`、`keyMap.ts`、`Panels.tsx`、`editor.css`、`ui.css` |
-| 2026-12-08 | 個人化進階：設定匯出／匯入（白名單，不含 AI 金鑰）、自訂字型檔與背景圖（IndexedDB）、自訂 CSS、游標形狀、打字機游標行位置、毛玻璃模糊、提示框名稱／圖示／單項還原、為任意指令綁快捷鍵 | `settingsIO.ts`、`customFonts.ts`、`background.ts`、`idbStore.ts`、`PersonalizePlus.tsx`、`calloutOverrides.ts` |
+| 2026-12-08 | 個人化進階：設定匯出／匯入（白名單，不含 AI 金鑰）、自訂字型檔與背景圖（IndexedDB）、游標形狀（自訂 CSS 原本就有，在外觀卡片）、打字機游標行位置、毛玻璃模糊、提示框名稱／圖示／單項還原、為任意指令綁快捷鍵 | `settingsIO.ts`、`customFonts.ts`、`background.ts`、`idbStore.ts`、`PersonalizePlus.tsx`、`calloutOverrides.ts` |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

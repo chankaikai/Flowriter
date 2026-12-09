@@ -67,8 +67,6 @@ export interface Settings {
   /** 游標形狀（渲染模式）、打字機模式的游標行位置（視窗高度比例） */
   cursorStyle: 'line' | 'block' | 'underscore'
   typewriterPos: number
-  /** 自訂 CSS 片段 */
-  customCss: string
   /** 毛玻璃模糊強度（px） */
   glassBlur: number
   /** 背景圖（圖片本身存在 IndexedDB） */
@@ -149,7 +147,6 @@ export const DEFAULT_SETTINGS: Settings = {
   calloutIcons: {},
   cursorStyle: 'line',
   typewriterPos: 0.4,
-  customCss: '',
   glassBlur: 24,
   bgOn: false,
   bgOpacity: 0.25,
@@ -315,16 +312,6 @@ export function useApplySettings(s: Settings, materialSupported: boolean): Resol
     if (s.cursorStyle !== 'line') b.classList.add(`caret-${s.cursorStyle}`)
     b.dataset.twPos = String(s.typewriterPos ?? 0.4)
   }, [s.cursorStyle, s.typewriterPos])
-  useEffect(() => {
-    let el = document.getElementById('fw-custom-css') as HTMLStyleElement | null
-    if (!s.customCss?.trim()) return void el?.remove()
-    if (!el) {
-      el = document.createElement('style')
-      el.id = 'fw-custom-css'
-      document.head.appendChild(el)
-    }
-    el.textContent = s.customCss.slice(0, 20000)
-  }, [s.customCss])
   useEffect(() => {
     const root = document.documentElement
     if (s.glassBlur !== 24) root.style.setProperty('--glass-blur', `blur(${s.glassBlur}px) saturate(1.75)`)
