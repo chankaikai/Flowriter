@@ -56,7 +56,7 @@ function Background({ settings, update }: { settings: Settings; update: U }) {
       <div className="pop-actions wrap">
         <button className="btn ghost" onClick={() => ref.current?.click()}>{tr('選擇圖片…')}</button>
         <button className="btn ghost" disabled={!settings.bgOn} onClick={async () => { await clearBackground(); update({ bgOn: false }) }}>{tr('移除背景')}</button>
-        <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => {
+        <input ref={ref} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif" hidden onChange={async (e) => {
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
