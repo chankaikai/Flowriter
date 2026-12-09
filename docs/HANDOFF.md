@@ -4,7 +4,7 @@
 > ① 在「功能使用說明」補上用法；② 在「更新紀錄」加一行；③ 把還沒在真機驗證的項目記在「已知未驗證」。
 > README 是給一般使用者的手冊；本文件是給接手開發者與想快速查「這個功能怎麼用」的人。
 
-目前版本：0.6.0（Rust／Tauri 2）　最後更新：2026-12-01
+目前版本：1.0.0（Rust／Tauri 2）　最後更新：2026-12-09
 
 ---
 
@@ -154,6 +154,7 @@
 | 2026-12-08 | 設定新增「個人化」：強調色覆蓋、圓角（直角／標準／大）、介面密度、代碼配色（6 套）、11 種提示框顏色；「工具欄」可隱藏按鈕與調整同群組順序（`ribbonLayout.ts`）；快捷鍵可自訂（`keyMap.ts`，衝突檢查）；氛圍音可存「我的場景」（localStorage） | `settings.ts`、`SettingsPanel.tsx`、`RibbonEditor.tsx`、`Ribbon.tsx`、`keyMap.ts`、`Panels.tsx`、`editor.css`、`ui.css` |
 | 2026-12-08 | 個人化進階：設定匯出／匯入（白名單，不含 AI 金鑰）、自訂字型檔與背景圖（IndexedDB）、游標形狀（自訂 CSS 原本就有，在外觀卡片）、打字機游標行位置、毛玻璃模糊、提示框名稱／圖示／單項還原、為任意指令綁快捷鍵 | `settingsIO.ts`、`customFonts.ts`、`background.ts`、`idbStore.ts`、`PersonalizePlus.tsx`、`calloutOverrides.ts` |
 | 2026-12-09 | 0.9.1：分頁拖出視窗白屏修復（建立視窗的 Tauri 命令改 async——Windows 上同步命令建窗會卡死）、拖回合併範圍 120→260；啟動變快（匯出管線／源碼＋預覽／匯出對話框改懶載入）；設定卡片一行兩張；渲染行號顯示全部行（空行按比例補號）；列表標記與文字對齊（標記盒高度改用 `--lh-list`）；任務清單按鈕建立真任務；更新日誌不再顯示版本標題 | `lib.rs`、`window.rs`、`App.tsx`、`extras.ts`、`editor.css`、`glass.css`、`changelog.ts` |
+| 2026-12-09 | 1.0.0 | 版本升到 1.0.0（package.json／tauri.conf.json／兩個 Cargo.toml／package-lock／core 的 Cargo.lock 一致）；新增 docs/showcase.md 功能全覽（含 univer、chart、sql、樂譜等示範，供截圖與導出長圖）；README 版本與連結更新；更新日誌 0.9.1 條目併入 1.0.0 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

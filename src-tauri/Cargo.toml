@@ -1,6 +1,6 @@
 [package]
 name = "flowriter"
-version = "0.6.0"
+version = "1.0.0"
 edition = "2021"
 description = "Flowriter — Tauri 外殼（遷移中，與 Electron 版並行）"
 publish = false
