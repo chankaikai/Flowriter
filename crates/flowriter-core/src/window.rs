@@ -200,9 +200,9 @@ pub struct WinRect {
     pub minimized: bool,
 }
 
-/// 分頁放在別的視窗的標題列＋分頁列範圍（上緣往下 120）就併進去
+/// 分頁放在別的視窗的標題列＋分頁列範圍（上緣往下 260：含選單列、功能區與分頁列，功能區展開時分頁列在 200 上下）就併進去
 pub fn find_drop_target(wins: &[WinRect], from: &str, x: f64, y: f64) -> Option<String> {
-    wins.iter().find(|w| w.label != from && w.visible && !w.minimized && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + 120.0).map(|w| w.label.clone())
+    wins.iter().find(|w| w.label != from && w.visible && !w.minimized && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + 260.0).map(|w| w.label.clone())
 }
 
 /// 新視窗的位置：有指標位置就讓分頁頭落在滑鼠下，否則在原視窗右下偏 40
@@ -395,7 +395,7 @@ mod tests {
         let wins = vec![r("main", 0.0, true, false), r("w2", 900.0, true, false), r("w3", 900.0, false, false), r("w4", 900.0, true, true)];
         assert_eq!(find_drop_target(&wins, "w9", 950.0, 100.0).as_deref(), Some("w2"));
         assert_eq!(find_drop_target(&wins, "w2", 950.0, 100.0), None, "不能放回自己");
-        assert_eq!(find_drop_target(&wins, "w9", 950.0, 121.0), None, "超出分頁列範圍");
+        assert_eq!(find_drop_target(&wins, "w9", 950.0, 261.0), None, "超出分頁列範圍");
         assert_eq!(find_drop_target(&wins, "w9", 5000.0, 10.0), None);
         assert_eq!(detach_position(Some((500.0, 300.0)), Some((10.0, 10.0))), Some((380.0, 282.0)));
         assert_eq!(detach_position(Some((f64::NAN, 1.0)), Some((10.0, 10.0))), Some((50.0, 50.0)));

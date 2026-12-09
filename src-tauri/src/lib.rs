@@ -1500,14 +1500,15 @@ fn doc_from(d: DocIn) -> Option<core::window::InitialDoc> {
     core::window::sanitize_doc(d.path, d.name, d.md, d.saved)
 }
 
+/// 注意：Windows 上在同步命令裡建立視窗會卡死（新視窗停在白屏），建立視窗的命令都必須是 async
 #[tauri::command]
-fn win_new(app: tauri::AppHandle) {
+async fn win_new(app: tauri::AppHandle) {
     new_editor_window(&app, None, None);
 }
 
 /// 分頁拖出成新視窗
 #[tauri::command]
-fn win_detach(app: tauri::AppHandle, window: tauri::WebviewWindow, doc: DocIn, pos: Option<PosIn>) -> bool {
+async fn win_detach(app: tauri::AppHandle, window: tauri::WebviewWindow, doc: DocIn, pos: Option<PosIn>) -> bool {
     let Some(init) = doc_from(doc) else { return false };
     let at = core::window::detach_position(pos.map(|p| (p.x, p.y)), logical_pos(&window));
     new_editor_window(&app, Some(init), at).is_some()
@@ -1515,7 +1516,8 @@ fn win_detach(app: tauri::AppHandle, window: tauri::WebviewWindow, doc: DocIn, p
 
 /// 分頁放在別的視窗的分頁列就併進去；放在空白處就開新視窗。回傳 "moved" | "detached" | "none"
 #[tauri::command(rename_all = "camelCase")]
-fn win_drop_tab(app: tauri::AppHandle, window: tauri::WebviewWindow, guards: tauri::State<Guards>, doc: DocIn, pos: Option<PosIn>, only_tab: bool) -> &'static str {
+async fn win_drop_tab(app: tauri::AppHandle, window: tauri::WebviewWindow, doc: DocIn, pos: Option<PosIn>, only_tab: bool) -> &'static str {
+    let guards = app.state::<Guards>();
     let Some(init) = doc_from(doc) else { return "none" };
     let from = window.label().to_string();
     if let Some(p) = pos.as_ref().filter(|p| p.x.is_finite() && p.y.is_finite()) {

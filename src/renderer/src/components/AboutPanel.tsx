@@ -67,8 +67,7 @@ export function AboutPanel({ version, status }: Props) {
       <div className="about-sec">{tr('更新日誌')}</div>
       <div className="about-log">
         {CHANGELOG.map((c) => (
-          <div key={c.version}>
-            <b>{c.version}</b>
+          <div key={c.version} className="about-log-sec">
             <ul>{c.items.map((t, i) => <li key={i}>{tr(t)}</li>)}</ul>
           </div>
         ))}

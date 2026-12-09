@@ -2235,15 +2235,15 @@ export function toggleLockAtCaret(view: EditorView): { locked: boolean; text: st
 
 /**
  * 渲染模式行號：獨立於 .md 原始碼行號，也獨立於程式碼塊自己的行號（程式碼塊內部由 CodeMirror 從 1 起算）。
- * 規則：依畫面上看到的順序，每個「有字的文字區塊」（段落、標題、清單項目裡的段落…）一個號碼，
+ * 規則：號碼＝這個區塊在 .md 源碼裡的真實行號；沒有畫面對應的空行與續行，按行號比例補在區塊之間，所以 1、2、3… 全部都顯示。
  * 程式碼塊／數學塊／表格／分隔線各算一個；空段落不算、不跳號。號碼畫在疊層裡，不受清單縮排影響。
  */
 export const blockLinePlugin = $prose((ctx) => {
   const key = new PluginKey('inkwell-block-lines')
   const SOLID = new Set(['code_block', 'math_block', 'table', 'hr', 'horizontal_rule', 'inkwell_front_matter', 'front_matter', 'toc'])
   // 回傳每個要標號的區塊位置與它在「源碼」裡的真實行號（用序列化結果推算，和源碼模式的行號對得上）
-  const collect = (doc: any): { pos: number; line: number }[] => {
-    const out: { pos: number; line: number }[] = []
+  const collect = (doc: any): { pos: number; line: number }[] & { total?: number } => {
+    const out: { pos: number; line: number }[] & { total?: number } = []
     let ser: ((n: any) => string) | null = null
     try {
       const f = ctx.get(serializerCtx)
@@ -2291,6 +2291,7 @@ export const blockLinePlugin = $prose((ctx) => {
       walk(top, base)
       cur = start + lines + 1
     })
+    out.total = ser ? Math.max(1, cur - 2) : undefined
     return out
   }
   return new Plugin({
@@ -2304,7 +2305,7 @@ export const blockLinePlugin = $prose((ctx) => {
       gutter.className = 'wys-gutter'
       gutter.setAttribute('aria-hidden', 'true')
       host.appendChild(gutter)
-      let positions: { pos: number; line: number }[] = []
+      let positions: ({ pos: number; line: number }[] & { total?: number }) = []
       let doc: any = null
       let raf = 0
       const enabled = () => document.body.classList.contains('show-ln-wys')
@@ -2329,19 +2330,46 @@ export const blockLinePlugin = $prose((ctx) => {
           else break
         }
         const frag = document.createDocumentFragment()
+        const put = (text: string, top: number, h: number, cls: string) => {
+          const d = document.createElement('div')
+          d.className = cls
+          d.textContent = text
+          d.style.cssText = `top:${top}px;height:${h}px;line-height:${h}px`
+          frag.appendChild(d)
+        }
+        // 先量出每個有 DOM 的區塊（錨點），再把沒有 DOM 的空行／續行按行號比例補在錨點之間，讓 1、2、3… 一個都不少
+        const anchors: { line: number; y: number; h: number; on: boolean }[] = []
         positions.forEach(({ pos, line }, i) => {
           const el = view.nodeDOM(pos) as HTMLElement | null
           if (!el || el.nodeType !== 1) return
           const r = el.getBoundingClientRect()
           if (!r.height) return
           const lh = parseFloat(getComputedStyle(el).lineHeight) || 24
-          const h = Math.min(lh, r.height)
-          const d = document.createElement('div')
-          d.className = i === active ? 'wys-ln on' : 'wys-ln'
-          d.textContent = String(line)
-          d.style.cssText = `top:${r.top - hostRect.top + scrollTop}px;height:${h}px;line-height:${h}px`
-          frag.appendChild(d)
+          anchors.push({ line, y: r.top - hostRect.top + scrollTop, h: Math.min(lh, r.height), on: i === active })
         })
+        const total = positions.total
+        if (total && anchors.length && total <= 5000) {
+          const seen = new Set<number>()
+          const first = anchors[0]
+          for (let n = Math.max(1, first.line - 200); n < first.line; n++) put(String(n), Math.max(0, first.y - (first.line - n) * first.h), first.h, 'wys-ln gap')
+          anchors.forEach((a, i) => {
+            if (!seen.has(a.line)) put(String(a.line), a.y, a.h, a.on ? 'wys-ln on' : 'wys-ln')
+            seen.add(a.line)
+            const nx = anchors[i + 1]
+            if (nx && nx.line - a.line > 1) {
+              const g = nx.line - a.line
+              for (let n = a.line + 1; n < nx.line; n++) {
+                if (seen.has(n)) continue
+                seen.add(n)
+                put(String(n), a.y + ((nx.y - a.y) * (n - a.line)) / g, a.h, 'wys-ln gap')
+              }
+            }
+          })
+          const last = anchors[anchors.length - 1]
+          for (let n = last.line + 1; n <= total; n++) if (!seen.has(n)) put(String(n), last.y + (n - last.line) * last.h, last.h, 'wys-ln gap')
+        } else {
+          anchors.forEach((a) => put(String(a.line), a.y, a.h, a.on ? 'wys-ln on' : 'wys-ln'))
+        }
         gutter.textContent = ''
         gutter.appendChild(frag)
         // 只有真的畫出號碼的那一份（作用中的編輯器）才拉出整欄高度與分隔線

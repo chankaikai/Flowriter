@@ -1,6 +1,6 @@
 {
   "name": "flowiter",
-  "version": "0.8.1",
+  "version": "0.9.1",
   "description": "Flowriter — 所見即所得的 Markdown 編輯器（Rust + Tauri）",
   "license": "MIT",
   "scripts": {

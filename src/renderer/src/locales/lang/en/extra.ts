@@ -292,4 +292,11 @@ export const EXTRA: Record<string, string> = {
   "這個字型檔讀不了": "This font file can't be read",
   "選擇圖片…": "Choose image…",
   "還原這一項": "Reset this one",
+  "分頁拖出成新視窗時不再白屏卡住；把分頁拖到另一個視窗的分頁列旁會併回去（放下的判定範圍包含整個標題列、功能區和分頁列）": "Dragging a tab out into a new window no longer hangs on a white screen; dropping a tab next to another window's tab bar merges it back (the drop zone now covers the title bar, ribbon and tab bar)",
+  "啟動更快：匯出（Word／HTML／PDF）、源碼＋預覽、匯出對話框等大型模組改成用到時才載入": "Faster startup: export (Word/HTML/PDF), source + preview and the export dialog now load only when used",
+  "設定卡片一行兩張，並依類別分組": "Settings cards are two per row and grouped by category",
+  "渲染模式的行號顯示全部行號（空行也有，和源碼一致）；貼在左側欄右緣，源碼＋預覽時貼在預覽窗格左緣並跟著左右互換移動，高亮目前編輯的行": "Rendered-mode line numbers now show every line (blank lines too, matching the source); they sit beside the sidebar, or at the left edge of the preview pane in source + preview and follow the swap, with the current line highlighted",
+  "修正有序、無序清單與任務清單的標記沒有和文字對齊（落在文字左上方）": "Fixed list markers (ordered, bullet, task) sitting above the text instead of lining up with it",
+  "任務清單按鈕改為直接產生可勾選的任務，不再插入「[ ]」文字": "The task-list button now creates real checkable tasks instead of inserting “[ ]” text",
+  "個人化進階：設定匯出／匯入、自訂字型檔、背景圖片、游標形狀、打字機游標行位置、毛玻璃模糊強度；提示框可自訂名稱、圖示並單項還原；沒有快捷鍵的指令也能綁快捷鍵": "More personalization: settings export/import, custom font files, background image, cursor shape, typewriter line position, glass blur; callouts can have custom names and icons with per-item reset; any command can get a shortcut",
 }

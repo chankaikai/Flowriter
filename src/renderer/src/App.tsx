@@ -1,5 +1,5 @@
 import type { MaterialSupport } from '../../shared/types'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Recorder } from '@/lib/replay'
 import { fwRuntime, APP_CSS } from '@/export/appRuntime'
 import { openReplay } from '@/editor/replayUi'
@@ -12,7 +12,9 @@ import { makeSeal, parseSeal, verifySeal } from '@/lib/seal'
 import { MarkdownEditor, type EditorHandle, type FormatName } from '@/editor/MarkdownEditor'
 import { SourceEditor, type SourceHandle } from '@/editor/SourceEditor'
 import { LivePreview, type SplitSide } from './components/LivePreview'
-import { SourceSplit } from '@/components/SourceSplit'
+// 只在用到時才載入的大型區塊（匯出管線含 docx／katex／highlight.js，源碼＋預覽與匯出對話框也會牽進來），讓啟動更快
+const SourceSplit = lazy(() => import('@/components/SourceSplit').then((m) => ({ default: m.SourceSplit })))
+const ExportDialog = lazy(() => import('@/components/ExportDialog').then((m) => ({ default: m.ExportDialog })))
 import { Sidebar } from '@/components/Sidebar'
 import { FindBar } from '@/components/FindBar'
 import { Palette } from '@/components/Palette'
@@ -42,7 +44,6 @@ import { uploadToHost } from '@/lib/imageHost'
 import { findLocalImages, replaceImageUrls } from '../../shared/imageHost'
 import { GraphDialog } from '@/components/GraphDialog'
 import { GitDialog } from '@/components/GitDialog'
-import { ExportDialog } from '@/components/ExportDialog'
 import { SoundPanel, SpectrumBar } from '@/components/MusicPanel'
 import { VoiceRecorder, type VoiceResult } from '@/components/VoiceRecorder'
 import { resolveAi } from '@/lib/ai'
@@ -78,13 +79,10 @@ import { AboutPanel, UpdateBanner } from '@/components/AboutPanel'
 import type { UpdateStatus } from '../../shared/update'
 import { WELCOME } from '@/lib/welcome'
 import { INITIAL_DOC, lastSeenVersion, markWelcomeDocShown, setSeenVersion, suggestedName } from '@/lib/startup'
-import { buildHtmlDocument, renderHtmlBody } from '@/export/exportHtml'
 import { hiddenModeFor as musicHiddenMode } from '@/editor/blockTools'
 import { readAppLook, frameOverrideCss } from '@/export/appTheme'
 import { optionsCss, loadExportOpts } from '@/export/exportOptions'
 import { useWorkspace, resetWorkspace, setWorkspace } from '@/lib/workspace'
-import { paginateBody, cardBodySize } from '@/export/cardPaginate'
-import { buildDocx } from '@/export/exportDocx'
 import { tr, trf, trAuto } from '@/lib/i18n'
 
 type Mode = 'wysiwyg' | 'source'
@@ -954,6 +952,7 @@ export default function App() {
       const dir = docRef.current.path ? dirname(docRef.current.path) : null
       const { width, height } = CARD_SIZE[ratio]
       try {
+        const [{ buildHtmlDocument, renderHtmlBody }, { paginateBody, cardBodySize }] = await Promise.all([import('@/export/exportHtml'), import('@/export/cardPaginate')])
         showToast(trf('正在繪製 {0} 張卡片…', cards.length))
         const look = readAppLook()
         const css = `${look.themeCss}\n${look.fontCss}\n${frameOverrideCss(look)}`
@@ -1002,6 +1001,7 @@ export default function App() {
       }
       try {
         let out: string | null = null
+        const { buildHtmlDocument, renderHtmlBody } = await import('@/export/exportHtml')
         if (kind === 'md') {
           out = await window.api.exportFile({ name: base, ext: 'md', filterName: 'Markdown', data: md })
         } else if (kind === 'app') {
@@ -1018,7 +1018,7 @@ export default function App() {
             .replace('</style>', `${SHARE_CSS}${look.themeCss}\n${look.fontCss}\n${frameOverrideCss(look)}</style>`)
           out = await window.api.exportImage({ name: base, html, width: 760 })
         } else if (kind === 'docx') {
-          out = await window.api.exportFile({ name: base, ext: 'docx', filterName: 'Word', data: await buildDocx(md, musicHiddenMode) })
+          out = await window.api.exportFile({ name: base, ext: 'docx', filterName: 'Word', data: await (await import('@/export/exportDocx')).buildDocx(md, musicHiddenMode) })
         } else {
           showToast(tr('正在處理…'))
           const look = readAppLook()
@@ -2404,7 +2404,7 @@ export default function App() {
                 )
               })
             ) : (
-              <SourceSplit
+              <Suspense fallback={null}><SourceSplit
                 key={`src-${srcKey}`}
                 layout={settings.srcLayout}
                 swap={settings.srcSwap}
@@ -2439,7 +2439,7 @@ export default function App() {
                     resolveImageUrl={resolveImageUrl}
                   />
                 }
-              />
+              /></Suspense>
             )}
           </div>
           <FindBar
@@ -2730,14 +2730,14 @@ export default function App() {
       )}
       {gitDir && <GitDialog dir={gitDir} onClose={() => setGitDir(null)} onDone={showToast} />}
       {exportDlg && (
-        <ExportDialog
+        <Suspense fallback={null}><ExportDialog
           kind={exportDlg}
           md={mdRef.current}
           base={stripExt(docRef.current.name)}
           dir={docRef.current.path ? dirname(docRef.current.path) : null}
           onClose={() => setExportDlg(null)}
           onDone={showToast}
-        />
+        /></Suspense>
       )}
       <Pomodoro getWords={() => wordsRef.current} openSignal={pomoSignal} slot={popSlot} otherPanelOpen={panel !== null} onDockOpen={() => setPanel(null)} />
       <footer className="statusbar">

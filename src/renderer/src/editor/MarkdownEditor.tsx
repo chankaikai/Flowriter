@@ -473,7 +473,16 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
         case 'quote': run(wrapInBlockquoteCommand.key); break
         case 'ul': { const v = view(); if (!(v && convertList(v, 'ul'))) run(wrapInBulletListCommand.key); break }
         case 'ol': { const v = view(); if (!(v && convertList(v, 'ol'))) run(wrapInOrderedListCommand.key); break }
-        case 'task': { const v = view(); if (!(v && convertList(v, 'task'))) c.editor.action(insert('- [ ] ')); break }
+        case 'task': {
+          // 不在清單裡：先包成無序清單，再把它變成任務清單（真正的勾選框，不是插入「[ ]」文字）
+          const v = view()
+          if (!(v && convertList(v, 'task'))) {
+            run(wrapInBulletListCommand.key)
+            const v2 = view()
+            if (v2) convertList(v2, 'task')
+          }
+          break
+        }
         case 'codeblock': run(createCodeBlockCommand.key); break
         case 'math': c.editor.action(insert('$$\n\n$$')); break
         case 'table': run(insertTableCommand.key, { row: 3, col: 3 }); break

@@ -1576,4 +1576,11 @@ export const DE: Dict = {
   "這個字型檔讀不了": "Diese Schriftdatei lässt sich nicht lesen",
   "選擇圖片…": "Bild wählen…",
   "還原這一項": "Diesen zurücksetzen",
+  "分頁拖出成新視窗時不再白屏卡住；把分頁拖到另一個視窗的分頁列旁會併回去（放下的判定範圍包含整個標題列、功能區和分頁列）": "Beim Herausziehen eines Tabs in ein neues Fenster bleibt der Bildschirm nicht mehr weiß hängen; ein Tab neben der Tab-Leiste eines anderen Fensters wird wieder eingefügt (Ablagebereich: Titelleiste, Menüband und Tab-Leiste)",
+  "啟動更快：匯出（Word／HTML／PDF）、源碼＋預覽、匯出對話框等大型模組改成用到時才載入": "Schnellerer Start: Export (Word/HTML/PDF), Quelle + Vorschau und der Exportdialog werden erst bei Bedarf geladen",
+  "設定卡片一行兩張，並依類別分組": "Einstellungskarten: zwei pro Zeile, nach Kategorien gruppiert",
+  "渲染模式的行號顯示全部行號（空行也有，和源碼一致）；貼在左側欄右緣，源碼＋預覽時貼在預覽窗格左緣並跟著左右互換移動，高亮目前編輯的行": "Die Zeilennummern im Rendermodus zeigen alle Zeilen (auch Leerzeilen, wie im Quelltext); sie sitzen neben der Seitenleiste bzw. bei Quelle + Vorschau am linken Rand der Vorschau, folgen dem Tauschen und heben die aktuelle Zeile hervor",
+  "修正有序、無序清單與任務清單的標記沒有和文字對齊（落在文字左上方）": "Aufzählungs-, Nummern- und Aufgabenlisten-Markierungen sitzen nicht mehr oberhalb des Textes",
+  "任務清單按鈕改為直接產生可勾選的任務，不再插入「[ ]」文字": "Die Aufgabenlisten-Schaltfläche erzeugt jetzt echte abhakbare Aufgaben statt „[ ]“-Text",
+  "個人化進階：設定匯出／匯入、自訂字型檔、背景圖片、游標形狀、打字機游標行位置、毛玻璃模糊強度；提示框可自訂名稱、圖示並單項還原；沒有快捷鍵的指令也能綁快捷鍵": "Mehr Personalisierung: Einstellungen exportieren/importieren, eigene Schriftdateien, Hintergrundbild, Cursorform, Position der Schreibmaschinenzeile, Glasunschärfe; Hinweisboxen mit eigenem Namen und Symbol samt Einzel-Reset; Tastenkürzel für beliebige Befehle",
 }

@@ -626,3 +626,4 @@ body.d-roomy .snd-card { padding: 16px; gap: 11px; }
 .co-icon { width: 44px; text-align: center; }
 .co-name { flex: 1; min-width: 0; }
 .co-item2 input[type=text], .co-icon, .co-name { height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--hover); color: inherit; padding: 0 6px; font: inherit; font-size: 12.5px; }
+.wys-ln.gap { opacity: .55; }

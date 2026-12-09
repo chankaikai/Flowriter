@@ -72,7 +72,7 @@
 .editor-col .milkdown .milkdown-list-item-block .list-item { display: flex !important; align-items: flex-start !important; gap: 4px !important; }
 .editor-col .milkdown .milkdown-list-item-block .list-item > .label-wrapper {
   display: flex !important; align-items: center !important; justify-content: center !important; flex: none !important;
-  height: calc(var(--fs) * var(--lh)) !important; min-height: 0 !important; min-width: 1.6em !important;
+  height: calc(var(--fs) * var(--lh-list, var(--lh))) !important; min-height: 0 !important; min-width: 1.6em !important;
   margin: 0 !important; padding: 0 !important; box-sizing: border-box !important;
   line-height: var(--lh-list, var(--lh)) !important; font-size: var(--fs) !important;
 }

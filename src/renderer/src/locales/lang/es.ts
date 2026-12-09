@@ -1576,4 +1576,11 @@ export const ES: Dict = {
   "這個字型檔讀不了": "No se puede leer este archivo de fuente",
   "選擇圖片…": "Elegir imagen…",
   "還原這一項": "Restablecer este",
+  "分頁拖出成新視窗時不再白屏卡住；把分頁拖到另一個視窗的分頁列旁會併回去（放下的判定範圍包含整個標題列、功能區和分頁列）": "Arrastrar una pestaña a una ventana nueva ya no se queda en pantalla blanca; soltarla junto a la barra de pestañas de otra ventana la vuelve a unir (zona: barra de título, cinta y barra de pestañas)",
+  "啟動更快：匯出（Word／HTML／PDF）、源碼＋預覽、匯出對話框等大型模組改成用到時才載入": "Inicio más rápido: la exportación (Word/HTML/PDF), origen + vista previa y el diálogo de exportación se cargan solo al usarse",
+  "設定卡片一行兩張，並依類別分組": "Tarjetas de ajustes: dos por fila y agrupadas por categoría",
+  "渲染模式的行號顯示全部行號（空行也有，和源碼一致）；貼在左側欄右緣，源碼＋預覽時貼在預覽窗格左緣並跟著左右互換移動，高亮目前編輯的行": "Los números de línea del modo renderizado muestran todas las líneas (también las vacías, como en el origen); van junto a la barra lateral, o en el borde izquierdo de la vista previa en origen + vista previa, siguen el intercambio y resaltan la línea actual",
+  "修正有序、無序清單與任務清單的標記沒有和文字對齊（落在文字左上方）": "Corregido: los marcadores de listas (numeradas, con viñetas y de tareas) ya no quedan por encima del texto",
+  "任務清單按鈕改為直接產生可勾選的任務，不再插入「[ ]」文字": "El botón de lista de tareas ahora crea tareas marcables reales en lugar de insertar el texto «[ ]»",
+  "個人化進階：設定匯出／匯入、自訂字型檔、背景圖片、游標形狀、打字機游標行位置、毛玻璃模糊強度；提示框可自訂名稱、圖示並單項還原；沒有快捷鍵的指令也能綁快捷鍵": "Más personalización: exportar/importar ajustes, fuentes propias, imagen de fondo, forma del cursor, posición de la línea de máquina de escribir, desenfoque de cristal; avisos con nombre e icono propios y restablecimiento por elemento; atajos para cualquier comando",
 }

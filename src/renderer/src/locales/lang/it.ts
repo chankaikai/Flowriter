@@ -1576,4 +1576,11 @@ export const IT: Dict = {
   "這個字型檔讀不了": "Impossibile leggere questo file di font",
   "選擇圖片…": "Scegli immagine…",
   "還原這一項": "Ripristina questo",
+  "分頁拖出成新視窗時不再白屏卡住；把分頁拖到另一個視窗的分頁列旁會併回去（放下的判定範圍包含整個標題列、功能區和分頁列）": "Trascinare una scheda in una nuova finestra non si blocca più su schermo bianco; rilasciarla accanto alla barra delle schede di un’altra finestra la riunisce (area: barra del titolo, barra multifunzione e barra delle schede)",
+  "啟動更快：匯出（Word／HTML／PDF）、源碼＋預覽、匯出對話框等大型模組改成用到時才載入": "Avvio più rapido: esportazione (Word/HTML/PDF), sorgente + anteprima e finestra di esportazione si caricano solo quando servono",
+  "設定卡片一行兩張，並依類別分組": "Schede delle impostazioni: due per riga, raggruppate per categoria",
+  "渲染模式的行號顯示全部行號（空行也有，和源碼一致）；貼在左側欄右緣，源碼＋預覽時貼在預覽窗格左緣並跟著左右互換移動，高亮目前編輯的行": "I numeri di riga in modalità renderizzata mostrano tutte le righe (anche quelle vuote, come nel sorgente); stanno accanto alla barra laterale, o al bordo sinistro dell’anteprima in sorgente + anteprima, seguono lo scambio ed evidenziano la riga corrente",
+  "修正有序、無序清單與任務清單的標記沒有和文字對齊（落在文字左上方）": "Corretto: i segni degli elenchi (numerati, puntati e di attività) non restano più sopra il testo",
+  "任務清單按鈕改為直接產生可勾選的任務，不再插入「[ ]」文字": "Il pulsante dell’elenco di attività ora crea attività spuntabili vere invece di inserire il testo «[ ]»",
+  "個人化進階：設定匯出／匯入、自訂字型檔、背景圖片、游標形狀、打字機游標行位置、毛玻璃模糊強度；提示框可自訂名稱、圖示並單項還原；沒有快捷鍵的指令也能綁快捷鍵": "Più personalizzazione: esporta/importa impostazioni, font personalizzati, immagine di sfondo, forma del cursore, posizione della riga macchina da scrivere, sfocatura del vetro; riquadri con nome e icona personalizzati e ripristino singolo; scorciatoie per qualsiasi comando",
 }
