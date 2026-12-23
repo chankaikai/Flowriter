@@ -75,13 +75,14 @@ import { useApplySettings, useSettings, type SidebarTab, type ThemeName } from '
 import { confirmBox } from '@/lib/confirm'
 import { Splash, welcomed } from '@/components/Splash'
 import { changelogFor } from '@/lib/changelog'
+import { dismissUpdate, dismissedUpdate, isNewerVersion } from '@/lib/versionCmp'
 import { AboutPanel, UpdateBanner } from '@/components/AboutPanel'
 import type { UpdateStatus } from '../../shared/update'
 import { WELCOME } from '@/lib/welcome'
 import { INITIAL_DOC, lastSeenVersion, markWelcomeDocShown, setSeenVersion, suggestedName } from '@/lib/startup'
 import { hiddenModeFor as musicHiddenMode } from '@/editor/blockTools'
 import { readAppLook, frameOverrideCss } from '@/export/appTheme'
-import { optionsCss, loadExportOpts } from '@/export/exportOptions'
+import { optionsCss, loadExportOpts, withTitle } from '@/export/exportOptions'
 import { useWorkspace, resetWorkspace, setWorkspace } from '@/lib/workspace'
 import { tr, trf, trAuto } from '@/lib/i18n'
 
@@ -983,6 +984,7 @@ export default function App() {
       syncFromEditor()
       const md = mdRef.current
       const base = stripExt(docRef.current.name)
+      const mdT = withTitle(md, base, settingsRef.current.exportTitle)
       const dir = docRef.current.path ? dirname(docRef.current.path) : null
       if (kind !== 'md') {
         // 匯出前健檢：有「錯誤」等級的問題先問一聲
@@ -1006,13 +1008,13 @@ export default function App() {
           out = await window.api.exportFile({ name: base, ext: 'md', filterName: 'Markdown', data: md })
         } else if (kind === 'app') {
           showToast(tr('正在打包成互動網頁…'))
-          const body = await renderHtmlBody(md, dir, musicHiddenMode, true)
+          const body = await renderHtmlBody(mdT, dir, musicHiddenMode, true)
           const look = readAppLook()
           const html = buildHtmlDocument(base, body, optionsCss(loadExportOpts(), 'html', look) + APP_CSS, `(${fwRuntime.toString()})()`)
           out = await window.api.exportFile({ name: base + '-app', ext: 'html', filterName: 'HTML', data: html })
         } else if (kind === 'png') {
           showToast(tr('正在繪製長圖…'))
-          const body = await renderHtmlBody(md, dir, musicHiddenMode)
+          const body = await renderHtmlBody(mdT, dir, musicHiddenMode)
           const look = readAppLook()
           const html = buildHtmlDocument(base, `<main class="share-card">${body}</main><p class="share-foot">FLOWITER</p>`)
             .replace('</style>', `${SHARE_CSS}${look.themeCss}\n${look.fontCss}\n${frameOverrideCss(look)}</style>`)
@@ -1022,7 +1024,7 @@ export default function App() {
         } else {
           showToast(tr('正在處理…'))
           const look = readAppLook()
-          const html = buildHtmlDocument(base, await renderHtmlBody(md, dir, musicHiddenMode), optionsCss(loadExportOpts(), kind === 'html' ? 'html' : 'pdf', look))
+          const html = buildHtmlDocument(base, await renderHtmlBody(mdT, dir, musicHiddenMode), optionsCss(loadExportOpts(), kind === 'html' ? 'html' : 'pdf', look))
           out =
             kind === 'html'
               ? await window.api.exportFile({ name: base, ext: 'html', filterName: 'HTML', data: html })
@@ -1838,7 +1840,7 @@ export default function App() {
     void window.api.updateStatus().then(setUpd)
     return window.api.onUpdate((s) => {
       setUpd(s)
-      if (s.state === 'available') setUpdHidden(false)
+      if (s.state === 'available' && s.version && s.version !== dismissedUpdate()) setUpdHidden(false)
     })
   }, [])
 
@@ -2185,7 +2187,7 @@ export default function App() {
       data-sidebar={settings.sidebarOpen ? 'open' : 'closed'}
       data-mode={mode}
     >
-      {!updHidden && panel !== 'about' && <UpdateBanner status={upd} onDismiss={() => setUpdHidden(true)} onAbout={() => setPanel('about')} />}
+      {!updHidden && panel !== 'about' && (!upd.version || !appVersion || isNewerVersion(appVersion, upd.version)) && (upd.state !== 'available' || upd.version !== dismissedUpdate()) && <UpdateBanner status={upd} onDismiss={() => { setUpdHidden(true); if (upd.version) dismissUpdate(upd.version) }} onAbout={() => setPanel('about')} />}
       {splashOn && <Splash onDone={() => { setSplashOn(false); if (updatedFrom) setLogOpen(true) }} />}
       {logOpen && changelogFor(appVersion) && (
         <div className="prompt-scrim" onMouseDown={() => setLogOpen(false)}>
@@ -2221,6 +2223,7 @@ export default function App() {
         onTab={(t) => update({ sidebarTab: t })}
         graph={{ current: doc.path, onOpen: (p) => void openPath(p), onOpenGhost: (n) => void openWikiLink(n), onMove: (to) => showGraph(to) }}
         folder={folder}
+        bundleDocs={settings.bundleDocs}
         onOpenFolder={openFolder}
         activePath={doc.path}
         onOpenFile={openPath}
@@ -2732,7 +2735,7 @@ export default function App() {
       {exportDlg && (
         <Suspense fallback={null}><ExportDialog
           kind={exportDlg}
-          md={mdRef.current}
+          md={withTitle(mdRef.current, stripExt(docRef.current.name), settings.exportTitle)}
           base={stripExt(docRef.current.name)}
           dir={docRef.current.path ? dirname(docRef.current.path) : null}
           onClose={() => setExportDlg(null)}

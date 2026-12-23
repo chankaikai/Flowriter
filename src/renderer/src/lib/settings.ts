@@ -30,6 +30,10 @@ export interface Settings {
   sidebarTab: SidebarTab
   focusMode: boolean
   typewriter: boolean
+  /** 新建文件時自動建同名資料夾（含 resource 資料夾） */
+  bundleDocs: boolean
+  /** 匯出網頁等：沒有一級標題時用檔名當標題 */
+  exportTitle: boolean
   autosave: boolean
   /** 自動儲存間隔（秒）：0 = 即時（每次輸入後立刻儲存），否則 30 秒～6 小時 */
   autosaveSec: number
@@ -125,6 +129,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarTab: 'files',
   focusMode: false,
   typewriter: false,
+  bundleDocs: true,
+  exportTitle: true,
   autosave: true,
   autosaveSec: 0,
   sidebarWidth: 264,

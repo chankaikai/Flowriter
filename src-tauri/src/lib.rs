@@ -108,6 +108,16 @@ fn file_create(dir: String, name: String) -> Option<String> {
     core::create_file(&dir, &name)
 }
 
+#[tauri::command]
+fn file_create_bundle(dir: String, name: String) -> Option<String> {
+    core::create_bundle(&dir, &name)
+}
+
+#[tauri::command]
+fn folder_create(dir: String, name: String) -> Option<String> {
+    core::create_folder(&dir, &name)
+}
+
 #[tauri::command(rename_all = "camelCase")]
 fn path_rename(path: String, new_name: String) -> Option<String> {
     core::rename_path(&path, &new_name)
@@ -2253,6 +2263,8 @@ pub fn run() {
             collab_presence,
             collab_stop,
             image_save,
+            file_create_bundle,
+            folder_create,
             file_data_url,
             history_save,
             history_delete,

@@ -59,6 +59,8 @@ export function createTauriApi(): InkwellApi {
     readDir: (path) => invoke('dir_read', { path }),
     statFile: (path) => invoke('file_stat', { path }),
     createFile: (dir, name) => invoke('file_create', { dir, name }),
+    createBundle: (dir, name) => invoke('file_create_bundle', { dir, name }),
+    createFolder: (dir, name) => invoke('folder_create', { dir, name }),
     renamePath: (path, newName) => invoke('path_rename', { path, newName }),
     trashPath: (path) => invoke('path_trash', { path }),
     listAll: (root) => invoke('folder_list_all', { root }),

@@ -155,6 +155,7 @@
 | 2026-12-08 | 個人化進階：設定匯出／匯入（白名單，不含 AI 金鑰）、自訂字型檔與背景圖（IndexedDB）、游標形狀（自訂 CSS 原本就有，在外觀卡片）、打字機游標行位置、毛玻璃模糊、提示框名稱／圖示／單項還原、為任意指令綁快捷鍵 | `settingsIO.ts`、`customFonts.ts`、`background.ts`、`idbStore.ts`、`PersonalizePlus.tsx`、`calloutOverrides.ts` |
 | 2026-12-09 | 0.9.1：分頁拖出視窗白屏修復（建立視窗的 Tauri 命令改 async——Windows 上同步命令建窗會卡死）、拖回合併範圍 120→260；啟動變快（匯出管線／源碼＋預覽／匯出對話框改懶載入）；設定卡片一行兩張；渲染行號顯示全部行（空行按比例補號）；列表標記與文字對齊（標記盒高度改用 `--lh-list`）；任務清單按鈕建立真任務；更新日誌不再顯示版本標題 | `lib.rs`、`window.rs`、`App.tsx`、`extras.ts`、`editor.css`、`glass.css`、`changelog.ts` |
 | 2026-12-09 | 1.0.0 | 版本升到 1.0.0（package.json／tauri.conf.json／兩個 Cargo.toml／package-lock／core 的 Cargo.lock 一致）；新增 docs/showcase.md 功能全覽（含 univer、chart、sql、樂譜等示範，供截圖與導出長圖）；README 版本與連結更新；更新日誌 0.9.1 條目併入 1.0.0 |
+| 2026-12-23 | 1.0.1 | 檔案樹可新建資料夾；新建文件自動建「同名資料夾 + resource」（`core::create_bundle`；圖片存 resource/pic、標注 resource/tag、其他資料 resource/data、語音 resource/audio；沒有 resource 的舊文件維持 .inkwell／assets）；檔案樹隱藏 resource、加資料夾／md 圖示；設定新增 bundleDocs、exportTitle（匯出無一級標題時用檔名，`withTitle`）；圖片 25／50／75／100% 寬度按鈕、圖片工具列不再蓋住圖片；分割線加深；更新提示同版本只彈一次且已是最新不彈（`lib/versionCmp.ts`） |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

@@ -94,6 +94,10 @@ input, textarea { font: inherit; color: inherit; user-select: text; }
 .chev { flex: none; color: var(--fg-faint); transition: transform 0.25s var(--ease); }
 .tree-node.open > .tree-row .chev { transform: rotate(90deg); }
 .chev-gap { width: 14px; flex: none; }
+.tree-ico { flex: none; opacity: .85; }
+.tree-ico.dir { color: var(--accent); }
+.tree-ico.md { color: var(--muted, currentColor); }
+.tree-row.active .tree-ico { color: var(--accent); opacity: 1; }
 /* grid 0fr → 1fr 實現未知高度的平滑展開 */
 .tree-children { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s var(--ease); }
 .tree-children > div { overflow: hidden; }

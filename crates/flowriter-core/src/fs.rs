@@ -85,6 +85,10 @@ pub fn read_dir(p: &str) -> Vec<DirEntry> {
         let Ok(ft) = e.file_type() else { continue };
         let path = s(&e.path());
         if ft.is_dir() {
+            // 資料夾式文件的 resource 資料夾（圖片、標注、資料）不在檔案樹裡顯示
+            if name == "resource" && has_markdown(Path::new(p)) {
+                continue;
+            }
             list.push(DirEntry { name, path, is_dir: true });
         } else if is_markdown_name(&name) {
             list.push(DirEntry { name, path, is_dir: false });
@@ -96,6 +100,10 @@ pub fn read_dir(p: &str) -> Vec<DirEntry> {
         _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()).then_with(|| a.name.cmp(&b.name)),
     });
     list
+}
+
+fn has_markdown(dir: &Path) -> bool {
+    fs::read_dir(dir).map(|rd| rd.flatten().any(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false) && is_markdown_name(&e.file_name().to_string_lossy()))).unwrap_or(false)
 }
 
 /// 檔名清理：去頭尾空白，`\ / : * ? " < > |` 換成 `-`
@@ -119,6 +127,43 @@ pub fn create_file(dir: &str, name: &str) -> Option<String> {
     let p = Path::new(dir).join(n);
     let mut f = fs::OpenOptions::new().write(true).create_new(true).open(&p).ok()?;
     f.write_all(b"").ok()?;
+    Some(s(&p))
+}
+
+/// 建立「資料夾式文件」：`<dir>/<名稱>/<名稱>.md` 加一個空的 `resource` 資料夾；回傳 .md 路徑，同名資料夾已存在回傳 None
+pub fn create_bundle(dir: &str, name: &str) -> Option<String> {
+    let mut stem = safe_name(name);
+    for ext in [".md", ".markdown"] {
+        if stem.to_lowercase().ends_with(ext) {
+            stem.truncate(stem.len() - ext.len());
+        }
+    }
+    let stem = stem.trim().trim_end_matches('.').to_string();
+    if stem.is_empty() {
+        return None;
+    }
+    let folder = Path::new(dir).join(&stem);
+    if folder.exists() {
+        return None;
+    }
+    fs::create_dir_all(folder.join("resource")).ok()?;
+    let md = folder.join(format!("{stem}.md"));
+    fs::write(&md, b"").ok()?;
+    Some(s(&md))
+}
+
+/// 建立資料夾；已存在回傳 None
+pub fn create_folder(dir: &str, name: &str) -> Option<String> {
+    let n = safe_name(name);
+    let n = n.trim().trim_end_matches('.');
+    if n.is_empty() {
+        return None;
+    }
+    let p = Path::new(dir).join(n);
+    if p.exists() {
+        return None;
+    }
+    fs::create_dir_all(&p).ok()?;
     Some(s(&p))
 }
 
@@ -206,7 +251,9 @@ pub fn search_folder(root: &str, query: &str) -> Vec<SearchHit> {
 
 /// `image:save`：存進文件旁的 assets/，同名自動加 -1、-2…，回傳相對路徑 `assets/xxx.png`
 pub fn save_image(doc_path: &str, file_name: &str, data: &[u8]) -> Option<String> {
-    let dir = Path::new(doc_path).parent().unwrap_or_else(|| Path::new("")).join("assets");
+    let base = Path::new(doc_path).parent().unwrap_or_else(|| Path::new(""));
+    // 資料夾式文件：圖片放 resource/pic，整個資料夾傳給別人時圖片會跟著走
+    let (rel, dir) = if base.join("resource").is_dir() { ("resource/pic", base.join("resource").join("pic")) } else { ("assets", base.join("assets")) };
     fs::create_dir_all(&dir).ok()?;
     let fname = Path::new(file_name);
     let ext = fname.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_else(|| ".png".into());
@@ -222,7 +269,7 @@ pub fn save_image(doc_path: &str, file_name: &str, data: &[u8]) -> Option<String
         i += 1;
     }
     fs::write(dir.join(&name), data).ok()?;
-    Some(format!("assets/{name}"))
+    Some(format!("{rel}/{name}"))
 }
 
 /// 副檔名 → MIME（只認圖片）
@@ -327,6 +374,26 @@ mod tests {
         assert_eq!((hits[0].line, hits[0].text.as_str()), (2, "Hello World"));
         assert_eq!(hits[1].text, "hello again");
         assert!(search_folder(root, "  ").is_empty());
+    }
+
+    #[test]
+    fn bundle_and_resource() {
+        let d = tmp("bundle");
+        let md = create_bundle(d.to_str().unwrap(), "我的 筆記").unwrap();
+        assert!(md.ends_with("我的 筆記.md") && Path::new(&md).is_file());
+        assert!(d.join("我的 筆記/resource").is_dir());
+        assert!(create_bundle(d.to_str().unwrap(), "我的 筆記.md").is_none(), "同名不覆蓋");
+        assert_eq!(save_image(&md, "a b.png", b"1").unwrap(), "resource/pic/a-b.png");
+        assert!(d.join("我的 筆記/resource/pic/a-b.png").is_file());
+        // resource 資料夾不出現在檔案樹
+        let names: Vec<String> = read_dir(d.join("我的 筆記").to_str().unwrap()).into_iter().map(|e| e.name).collect();
+        assert_eq!(names, vec!["我的 筆記.md".to_string()]);
+        // 一般資料夾沒有 resource 時維持 assets
+        let plain = d.join("plain.md");
+        fs::write(&plain, b"").unwrap();
+        assert_eq!(save_image(plain.to_str().unwrap(), "x.png", b"1").unwrap(), "assets/x.png");
+        assert!(create_folder(d.to_str().unwrap(), "子集").is_some());
+        assert!(create_folder(d.to_str().unwrap(), "子集").is_none());
     }
 
     #[test]

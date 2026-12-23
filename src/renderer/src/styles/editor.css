@@ -44,7 +44,8 @@
   margin: 1.2em 0; padding: 0.05em 0 0.05em 1.15em; border-left: 3px solid var(--line-strong); color: var(--fg-muted);
 }
 .editor-col .milkdown .ProseMirror blockquote::before { display: none; }
-.editor-col .milkdown .ProseMirror hr { border: 0; border-top: 1px solid var(--line-strong); margin: 2.2em 0; }
+.editor-col .milkdown .ProseMirror hr { border: 0; border-top: 2px solid color-mix(in srgb, var(--fg) 42%, transparent); margin: 2.2em 0; opacity: 1; }
+.editor-col .milkdown .ProseMirror hr.ProseMirror-selectednode { border-top-color: var(--accent); }
 .editor-col .milkdown .ProseMirror img { border-radius: 8px; }
 
 /* ---------- 列表 ---------- */
@@ -489,8 +490,8 @@ figure.chart { margin: 1em 0; max-width: 680px }
 .univer-sheet.render-off .univer-host { display: none }
 .univer-sheet.render-off .block-bar { border-bottom: 0 }
 /* 圖片工具：預設滑過才出現，貼在圖片右上角；有切換過就常駐 */
-.img-bar { position: relative; height: 0; margin: 0; padding-right: 8px; overflow: visible; opacity: 0; transition: opacity .15s; z-index: 6; }
-.img-bar .tool-pill { transform: translateY(-38px); }
+.img-bar { position: relative; height: 30px; margin: 4px 0 0; padding-right: 8px; overflow: visible; opacity: 0; transition: opacity .15s; z-index: 6; }
+.img-bar .tool-pill { transform: none; }
 .milkdown-image-block:hover + .img-bar, .img-bar:hover, .img-bar.pinned { opacity: 1; }
 .img-bar.pinned { height: auto; margin: 4px 0 2px; }
 .img-bar.pinned .tool-pill { transform: none; }

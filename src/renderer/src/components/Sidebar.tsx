@@ -9,7 +9,7 @@ import { Segmented } from './Segmented'
 
 /* ------------------------------ 文件樹 ------------------------------ */
 
-type Editing = { kind: 'new'; dir: string } | { kind: 'rename'; entry: DirEntry }
+type Editing = { kind: 'new'; dir: string } | { kind: 'folder'; dir: string } | { kind: 'rename'; entry: DirEntry }
 interface Menu {
   x: number
   y: number
@@ -64,6 +64,7 @@ function InlineInput({
 
 function FileTree({
   root,
+  bundle,
   activePath,
   newSignal,
   onOpen,
@@ -72,6 +73,8 @@ function FileTree({
   onTrashed
 }: {
   root: string
+  /** 新建文件時自動建同名資料夾 */
+  bundle: boolean
   activePath: string | null
   newSignal: number
   onOpen(path: string, query?: string, context?: string): void
@@ -131,14 +134,35 @@ function FileTree({
     setEditing({ kind: 'new', dir })
   }
 
+  const startFolder = (dir: string) => {
+    setOpen((prev) => new Set(prev).add(dir))
+    if (!cache[dir]) load(dir)
+    setEditing({ kind: 'folder', dir })
+  }
+
   const submit = async (v: string) => {
     const ed = editing
     setEditing(null)
     if (!ed) return
     if (ed.kind === 'new') {
-      const p = await window.api.createFile(ed.dir, v)
+      const p = bundle ? await window.api.createBundle(ed.dir, v) : await window.api.createFile(ed.dir, v)
       await load(ed.dir)
-      if (p) onCreated(p)
+      if (p) {
+        if (bundle) {
+          // 展開新建的資料夾，讓裡面的 md 看得到
+          const folder = parentOf(p)
+          setOpen((prev) => new Set(prev).add(folder))
+          await load(folder)
+        }
+        onCreated(p)
+      }
+    } else if (ed.kind === 'folder') {
+      const p = await window.api.createFolder(ed.dir, v)
+      await load(ed.dir)
+      if (p) {
+        setOpen((prev) => new Set(prev).add(p))
+        await load(p)
+      }
     } else {
       const to = await window.api.renamePath(ed.entry.path, v)
       await load(parentOf(ed.entry.path))
@@ -156,10 +180,10 @@ function FileTree({
   }
 
   const newRow = (dir: string, depth: number) =>
-    editing?.kind === 'new' && editing.dir === dir ? (
+    (editing?.kind === 'new' || editing?.kind === 'folder') && editing.dir === dir ? (
       <div className="tree-row editing" style={{ paddingLeft: 10 + depth * 14 }}>
         <span className="chev-gap" />
-        <InlineInput initial="未命名.md" onSubmit={submit} onCancel={() => setEditing(null)} />
+        <InlineInput key={editing.kind} initial={editing.kind === 'folder' ? tr('新資料夾') : bundle ? tr('未命名') : '未命名.md'} onSubmit={submit} onCancel={() => setEditing(null)} />
       </div>
     ) : null
 
@@ -192,6 +216,7 @@ function FileTree({
               title={e.path}
             >
               {e.isDir ? <Icon name="chevron" size={14} className="chev" /> : <span className="chev-gap" />}
+              <Icon name={e.isDir ? (isOpen ? 'folderOpen' : 'folder') : 'file'} size={15} className={e.isDir ? 'tree-ico dir' : 'tree-ico md'} />
               <span className="tree-name">{e.isDir ? e.name : stripExt(e.name)}</span>
             </button>
           )}
@@ -212,6 +237,7 @@ function FileTree({
   if (menu) {
     const dir = !menu.entry ? root : menu.entry.isDir ? menu.entry.path : parentOf(menu.entry.path)
     menuItems.push({ label: '新建文件', run: () => startNew(dir) })
+    menuItems.push({ label: '新建資料夾', run: () => startFolder(dir) })
     if (menu.entry) {
       const en = menu.entry
       menuItems.push({ label: '重命名', run: () => setEditing({ kind: 'rename', entry: en }) })
@@ -454,6 +480,7 @@ export interface SidebarProps {
   tab: SidebarTab
   onTab(t: SidebarTab): void
   folder: string | null
+  bundleDocs?: boolean
   onOpenFolder(): void
   activePath: string | null
   onOpenFile(path: string, find?: string, context?: string): void
@@ -516,6 +543,7 @@ export function Sidebar(p: SidebarProps) {
             (p.folder ? (
               <FileTree
                 root={p.folder}
+                bundle={p.bundleDocs ?? true}
                 activePath={p.activePath}
                 newSignal={newSignal}
                 onOpen={p.onOpenFile}

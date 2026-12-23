@@ -87,6 +87,9 @@ export interface InkwellApi {
   /** 回傳修改時間（毫秒），檔案不存在則為 null */
   statFile(path: string): Promise<number | null>
   createFile(dir: string, name: string): Promise<string | null>
+  /** 建立資料夾式文件：<dir>/<名稱>/<名稱>.md 加 resource 資料夾，回傳 .md 路徑 */
+  createBundle(dir: string, name: string): Promise<string | null>
+  createFolder(dir: string, name: string): Promise<string | null>
   renamePath(path: string, newName: string): Promise<string | null>
   trashPath(path: string): Promise<boolean>
   listAll(root: string): Promise<FileListItem[]>

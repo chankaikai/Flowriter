@@ -136,3 +136,29 @@ export function withToc(md: string, toc: boolean): string {
   if (!toc || /^\s*\[TOC\]\s*$/m.test(md)) return md
   return `[TOC]\n\n${md}`
 }
+
+/** 沒有一級標題時，用檔名補一個 `# 標題`（只作用於匯出用的副本；已有一級標題就不動）。 */
+export function withTitle(md: string, title: string, on: boolean): string {
+  const t = title.trim()
+  if (!on || !t) return md
+  let body = md
+  let head = ''
+  const fm = /^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(md)
+  if (fm) {
+    head = fm[0]
+    body = md.slice(head.length)
+  }
+  let fence = ''
+  for (const line of body.split(/\r?\n/)) {
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line)
+    if (f) {
+      if (!fence) fence = f[1][0]
+      else if (f[1][0] === fence) fence = ''
+      continue
+    }
+    if (!fence && /^ {0,3}#[ \t]+\S/.test(line)) return md
+  }
+  // setext 一級標題（下一行是 ===）
+  if (/^[^\n]+\r?\n=+[ \t]*$/m.test(body)) return md
+  return `${head}# ${t}\n\n${body}`
+}

@@ -40,7 +40,7 @@ import { runUiPlugin } from './runUi'
 import { tableUiPlugin } from './tableUi'
 import { musicPlugin } from './musicUi'
 import { copyElementPng } from '@/lib/copyPng'
-import { tr } from '@/lib/i18n'
+import { tr, trf } from '@/lib/i18n'
 import { calloutOverrides } from '@/lib/calloutOverrides'
 import { voicePlugin } from './voiceUi'
 import { notesMarksPlugin } from './notesUi'
@@ -1939,7 +1939,26 @@ function imageBar(n: number, node: import('@milkdown/kit/prose/model').Node, vie
             const img = dom?.querySelector('img')
             return !!img && (await imgToPng(img))
           }
-        }
+        },
+        ...[25, 50, 75, 100].map((pct) => ({
+          label: `${pct}%`,
+          title: trf('把圖片調整為內容寬度的 {0}%', String(pct)),
+          enabled: () => getHide('image', n) !== 'render',
+          run: async () => {
+            const end = getPos()
+            if (end === undefined) return false
+            const dom = view.nodeDOM(end - size) as HTMLElement | null
+            const img = dom?.querySelector('img') as HTMLImageElement | null
+            if (!dom || !img || !img.naturalWidth) return false
+            const box = (dom.parentElement ?? dom).getBoundingClientRect().width || dom.getBoundingClientRect().width
+            const ratio = Math.min(1, Math.max(0.05, (box * (pct / 100)) / img.naturalWidth))
+            const at = end - size
+            const cur = view.state.doc.nodeAt(at)
+            if (!cur || cur.type.name !== 'image-block') return false
+            view.dispatch(view.state.tr.setNodeMarkup(at, undefined, { ...cur.attrs, ratio: Math.round(ratio * 100) / 100 }))
+            return true
+          }
+        }))
       ],
       hide: {
         get: () => getHide('image', n),

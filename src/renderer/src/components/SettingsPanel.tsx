@@ -373,6 +373,12 @@ export function SettingsPanel({
               <Row label={tr('打字機模式')}>
                 <Toggle on={settings.typewriter} onChange={(v) => update({ typewriter: v })} />
               </Row>
+              <Row label={tr('新建文件時自動建立同名資料夾（圖片、標注等資料放在 resource 裡，整個資料夾傳給別人也不會掉圖）')}>
+                <Toggle on={settings.bundleDocs} onChange={(v) => update({ bundleDocs: v })} />
+              </Row>
+              <Row label={tr('匯出時，沒有一級標題的文件自動用檔名當標題')}>
+                <Toggle on={settings.exportTitle} onChange={(v) => update({ exportTitle: v })} />
+              </Row>
               <Row label={tr('輸入時的墨水漣漪')}>
                 <Toggle on={settings.inkRipple} onChange={(v) => update({ inkRipple: v })} />
               </Row>

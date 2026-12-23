@@ -22,7 +22,7 @@ th, td { border: 1px solid #e3dfd5; padding: 8px 14px; text-align: left; }
 th { background: #f6f4ef; font-weight: 600; }
 tr { page-break-inside: avoid; }
 img { max-width: 100%; border-radius: 6px; }
-hr { border: 0; border-top: 1px solid #e3dfd5; margin: 2em 0; }
+hr { border: 0; border-top: 2px solid #bdb8a8; margin: 2em 0; }
 ul.contains-task-list { list-style: none; padding-left: 1.2em; }
 .diagram { text-align: center; margin: 1.2em 0; }
 .diagram svg { max-width: 100%; height: auto; }

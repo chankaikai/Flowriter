@@ -175,6 +175,11 @@ pub fn write_sidecar(file: &str, json_text: &str, c: &dyn Aead) -> Option<bool> 
 /// 文件旁 `.inkwell/<name>.json`（notes／refs／locks）
 pub fn sidecar_file(doc_path: &str, name: &str) -> String {
     let dir = Path::new(doc_path).parent().unwrap_or_else(|| Path::new(""));
+    // 文件有自己的 `resource` 資料夾（資料夾式文件）：標注放 resource/tag，其他資料放 resource/data，整個資料夾一起傳就能保留
+    if dir.join("resource").is_dir() {
+        let sub = if name == "notes" { "tag" } else { "data" };
+        return dir.join("resource").join(sub).join(format!("{name}.json")).to_string_lossy().into_owned();
+    }
     dir.join(".inkwell").join(format!("{name}.json")).to_string_lossy().into_owned()
 }
 
@@ -197,7 +202,11 @@ pub fn ok_voice_id(id: &str) -> bool {
 }
 
 fn voice_audio(doc_path: &str, id: &str) -> PathBuf {
-    Path::new(doc_path).parent().unwrap_or_else(|| Path::new("")).join(".inkwell").join("media").join(format!("{id}.webm"))
+    let dir = Path::new(doc_path).parent().unwrap_or_else(|| Path::new(""));
+    if dir.join("resource").is_dir() {
+        return dir.join("resource").join("audio").join(format!("{id}.webm"));
+    }
+    dir.join(".inkwell").join("media").join(format!("{id}.webm"))
 }
 
 /// 1 位元組到 20,000,000 位元組；不覆蓋既有音檔
@@ -341,6 +350,12 @@ mod tests {
     fn sidecar_paths_and_limits() {
         // 用 Path 比較：Windows 的分隔符是反斜線，字串比較會誤判
         assert_eq!(Path::new(&sidecar_file("/a/b/doc.md", "notes")), Path::new("/a/b/.inkwell/notes.json"));
+        let bd = tmp("bundle_side");
+        fs::create_dir_all(bd.join("resource")).unwrap();
+        let doc = bd.join("x.md");
+        let doc = doc.to_str().unwrap();
+        assert_eq!(Path::new(&sidecar_file(doc, "notes")), bd.join("resource/tag/notes.json"));
+        assert_eq!(Path::new(&sidecar_file(doc, "refs")), bd.join("resource/data/refs.json"));
         assert_eq!(sidecar_limit("refs"), Some(4_000_000));
         assert_eq!(sidecar_limit("voice"), Some(4_000_000));
         assert_eq!(sidecar_limit("other"), None);
