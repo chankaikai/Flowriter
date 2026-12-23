@@ -301,7 +301,6 @@ export const EXTRA: Record<string, string> = {
   "個人化進階：設定匯出／匯入、自訂字型檔、背景圖片、游標形狀、打字機游標行位置、毛玻璃模糊強度；提示框可自訂名稱、圖示並單項還原；沒有快捷鍵的指令也能綁快捷鍵": "More personalization: settings export/import, custom font files, background image, cursor shape, typewriter line position, glass blur; callouts can have custom names and icons with per-item reset; any command can get a shortcut",
   "新建資料夾": "New folder",
   "新資料夾": "New folder",
-  "未命名": "Untitled",
   "新建文件時自動建立同名資料夾（圖片、標注等資料放在 resource 裡，整個資料夾傳給別人也不會掉圖）": "Create a same-name folder for each new document (images, annotations and data go in its resource folder, so sending the folder keeps everything)",
   "匯出時，沒有一級標題的文件自動用檔名當標題": "On export, use the file name as the title when a document has no level-1 heading",
   "把圖片調整為內容寬度的 {0}%": "Resize image to {0}% of content width",
