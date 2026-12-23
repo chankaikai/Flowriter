@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { tr, trf } from '@/lib/i18n'
 import { BATCH_KINDS, exportBatch, type BatchKind } from '@/lib/batchExport'
 import { basename, stripExt } from '@/lib/path'
 

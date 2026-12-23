@@ -787,7 +787,7 @@ export interface SidebarProps {
 }
 
 import logo from '../assets/logo.png'
-import { tr } from '@/lib/i18n'
+import { tr, trf } from '@/lib/i18n'
 import { GraphDialog } from './GraphDialog'
 
 export function Sidebar(p: SidebarProps) {
