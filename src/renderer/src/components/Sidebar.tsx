@@ -6,6 +6,7 @@ import type { SidebarTab } from '@/lib/settings'
 import { basename, stripExt } from '@/lib/path'
 import { Icon } from './Icon'
 import { Segmented } from './Segmented'
+import { BatchExportDialog, MergeDialog } from './TreeDialogs'
 
 /* ------------------------------ 文件樹 ------------------------------ */
 
@@ -62,9 +63,17 @@ function InlineInput({
   )
 }
 
+/** 檔案樹的剪貼簿（複製／剪下），跨重繪保留 */
+let fileClip: { paths: string[]; cut: boolean } | null = null
+
+const parentOfPath = (p: string) => p.slice(0, Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')))
+const sameDir = (a: string, b: string) => a.replace(/[\\/]+$/, '') === b.replace(/[\\/]+$/, '')
+const under = (p: string, dir: string) => p === dir || p.startsWith(dir.replace(/[\\/]+$/, '') + '/') || p.startsWith(dir.replace(/[\\/]+$/, '') + '\\')
+
 function FileTree({
   root,
   bundle,
+  exportTitle,
   activePath,
   newSignal,
   onOpen,
@@ -75,6 +84,7 @@ function FileTree({
   root: string
   /** 新建文件時自動建同名資料夾 */
   bundle: boolean
+  exportTitle: boolean
   activePath: string | null
   newSignal: number
   onOpen(path: string, query?: string, context?: string): void
@@ -86,18 +96,65 @@ function FileTree({
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<Editing | null>(null)
   const [menu, setMenu] = useState<Menu | null>(null)
+  const [sel, setSel] = useState<Set<string>>(new Set())
+  const [anchor, setAnchor] = useState<string | null>(null)
+  const [dropDir, setDropDir] = useState<string | null>(null)
+  const [mergeItems, setMergeItems] = useState<{ path: string; dest: string }[] | null>(null)
+  const [exportPaths, setExportPaths] = useState<string[] | null>(null)
+  const dragPaths = useRef<string[]>([])
+  const cacheRef = useRef(cache)
+  cacheRef.current = cache
+  const openRef = useRef(open)
+  openRef.current = open
 
   const load = useCallback(async (dir: string) => {
     const list = await window.api.readDir(dir)
     setCache((c) => ({ ...c, [dir]: list }))
   }, [])
 
+  /** 重新讀取所有展開中的資料夾；磁碟上已經不見的資料夾和選取項目一併清掉 */
+  const refreshAll = useCallback(async () => {
+    const next: Record<string, DirEntry[]> = {}
+    const keepOpen = new Set<string>()
+    const walk = async (dir: string) => {
+      const list = await window.api.readDir(dir)
+      next[dir] = list
+      for (const e of list) {
+        if (e.isDir && openRef.current.has(e.path)) {
+          keepOpen.add(e.path)
+          await walk(e.path)
+        }
+      }
+    }
+    await walk(root)
+    setCache(next)
+    setOpen(keepOpen)
+    const exist = new Set<string>()
+    Object.values(next).forEach((l) => l.forEach((e) => exist.add(e.path)))
+    setSel((s) => {
+      const n = new Set([...s].filter((p) => exist.has(p)))
+      return n.size === s.size ? s : n
+    })
+  }, [root])
+
   useEffect(() => {
     setCache({})
     setOpen(new Set())
     setEditing(null)
+    setSel(new Set())
     load(root)
   }, [root, load])
+
+  // 在檔案管理器裡新增、刪除、改名之後，回到軟體時自動更新；開著的時候也每幾秒檢查一次
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) void refreshAll() }
+    window.addEventListener('focus', tick)
+    const id = window.setInterval(tick, 5000)
+    return () => {
+      window.removeEventListener('focus', tick)
+      window.clearInterval(id)
+    }
+  }, [refreshAll])
 
   useEffect(() => {
     if (newSignal > 0) setEditing({ kind: 'new', dir: root })
@@ -114,7 +171,7 @@ function FileTree({
     }
   }, [menu])
 
-  const parentOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')))
+  const parentOf = parentOfPath
 
   const toggle = (dir: string) => {
     setOpen((prev) => {
@@ -122,7 +179,7 @@ function FileTree({
       if (next.has(dir)) next.delete(dir)
       else {
         next.add(dir)
-        if (!cache[dir]) load(dir)
+        if (!cacheRef.current[dir]) load(dir)
       }
       return next
     })
@@ -165,18 +222,150 @@ function FileTree({
       }
     } else {
       const to = await window.api.renamePath(ed.entry.path, v)
-      await load(parentOf(ed.entry.path))
+      await refreshAll()
       if (to && to !== ed.entry.path) onRenamed(ed.entry.path, to)
     }
   }
 
-  const trash = async (e: DirEntry) => {
-    const msg = e.isDir ? `將資料夾「${e.name}」移到回收桶？` : `將「${e.name}」移到回收桶？`
-    if (!(await confirmBox(msg, tr('移到回收桶')))) return
-    if (await window.api.trashPath(e.path)) {
-      await load(parentOf(e.path))
-      onTrashed(e.path)
+  /* ---------------- 選取 ---------------- */
+
+  /** 目前畫面上由上到下的可見項目（供 Shift 連選） */
+  const visible = (): DirEntry[] => {
+    const out: DirEntry[] = []
+    const walk = (list: DirEntry[] | undefined) => {
+      for (const e of list ?? []) {
+        out.push(e)
+        if (e.isDir && open.has(e.path)) walk(cache[e.path])
+      }
     }
+    walk(cache[root])
+    return out
+  }
+
+  const pick = (e: DirEntry, ev: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean => {
+    if (ev.shiftKey && anchor) {
+      const list = visible()
+      const a = list.findIndex((x) => x.path === anchor)
+      const b = list.findIndex((x) => x.path === e.path)
+      if (a >= 0 && b >= 0) {
+        const [lo, hi] = a < b ? [a, b] : [b, a]
+        setSel(new Set(list.slice(lo, hi + 1).map((x) => x.path)))
+        return true
+      }
+    }
+    if (ev.ctrlKey || ev.metaKey) {
+      setSel((prev) => {
+        const n = new Set(prev)
+        if (n.has(e.path)) n.delete(e.path)
+        else n.add(e.path)
+        return n
+      })
+      setAnchor(e.path)
+      return true
+    }
+    setSel(new Set([e.path]))
+    setAnchor(e.path)
+    return false
+  }
+
+  /* ---------------- 檔案操作 ---------------- */
+
+  /** 選取項目中不是別的選取項目的子項目的那些（避免資料夾和裡面的檔案被重複處理） */
+  const topLevel = (paths: string[]) => paths.filter((p) => !paths.some((q) => q !== p && under(p, q)))
+
+  const remove = async (paths: string[]) => {
+    const list = topLevel(paths)
+    if (list.length === 0) return
+    const hasDir = list.some((p) => Object.values(cacheRef.current).some((l) => l.some((e) => e.path === p && e.isDir)))
+    const names = list.slice(0, 3).map((p) => basename(p)).join('、')
+    const msg = hasDir
+      ? trf('確定要刪除「{0}」等 {1} 個項目嗎？\n此操作不可逆，資料夾裡的所有文件和資料都會一起刪除，無法從回收桶救回。', names, list.length)
+      : trf('確定要刪除「{0}」等 {1} 個項目嗎？\n此操作不可逆，無法從回收桶救回；資料夾式文件會連同它的整個資料夾（圖片、標注等資料）一起刪除。', names, list.length)
+    if (!(await confirmBox(msg, tr('永久刪除')))) return
+    for (const p of list) {
+      if (await window.api.removePath(p)) onTrashed(p)
+    }
+    setSel(new Set())
+    await refreshAll()
+  }
+
+  const copy = (paths: string[], cut: boolean) => {
+    fileClip = { paths: topLevel(paths), cut }
+  }
+
+  const moveAll = async (paths: string[], destDir: string) => {
+    let moved = 0
+    for (const p of topLevel(paths)) {
+      if (sameDir(parentOf(p), destDir) || under(destDir, p)) continue
+      const to = await window.api.movePath(p, destDir)
+      if (to) {
+        moved++
+        onRenamed(p, to)
+      }
+    }
+    if (moved) setOpen((prev) => new Set(prev).add(destDir))
+    await refreshAll()
+    return moved
+  }
+
+  const paste = async (destDir: string) => {
+    const clip = fileClip
+    if (!clip || clip.paths.length === 0) return
+    if (clip.cut) {
+      await moveAll(clip.paths, destDir)
+      fileClip = null
+    } else {
+      for (const p of clip.paths) await window.api.copyPath(p, destDir)
+      setOpen((prev) => new Set(prev).add(destDir))
+      await refreshAll()
+    }
+  }
+
+  /** 把選取內容整理成「要合併的 .md 清單」；資料夾就展開成裡面所有 .md（依名稱排序） */
+  const collectDocs = async (paths: string[]): Promise<string[]> => {
+    const out: string[] = []
+    for (const p of paths) {
+      const isDir = Object.values(cacheRef.current).some((l) => l.some((e) => e.path === p && e.isDir))
+      if (isDir) {
+        const all = await window.api.listAll(p)
+        all.sort((a, b) => a.rel.localeCompare(b.rel, undefined, { numeric: true }))
+        out.push(...all.map((i) => i.path))
+      } else out.push(p)
+    }
+    return [...new Set(out)]
+  }
+
+  const startMerge = async (paths: string[], destHint?: string) => {
+    const docs = await collectDocs(paths)
+    if (docs.length < 2) {
+      await confirmBox(tr('至少要選 2 個 Markdown 文件才能合併。'), tr('知道了'), tr('關閉'))
+      return
+    }
+    let dest = destHint
+    if (!dest) {
+      dest = parentOf(docs[0])
+      // 資料夾式文件的 md 住在同名資料夾裡，合併結果放在這個資料夾的上一層
+      if (basename(dest) === stripExt(basename(docs[0]))) dest = parentOf(dest)
+    }
+    setMergeItems(docs.map((path) => ({ path, dest: dest! })))
+  }
+
+  const doMerge = async (paths: string[], name: string) => {
+    const dest = mergeItems?.[0]?.dest ?? root
+    const md = await window.api.mergeDocs(dest, name, paths)
+    setMergeItems(null)
+    if (!md) {
+      await confirmBox(tr('合併失敗：同名資料夾已存在，或沒有寫入權限。'), tr('知道了'), tr('關閉'))
+      return
+    }
+    const folder = parentOf(md)
+    setOpen((prev) => new Set(prev).add(dest).add(folder))
+    await refreshAll()
+    await load(folder)
+    // 讓新文件處於「輸入新名稱」的狀態
+    const entry: DirEntry = { name: basename(md), path: md, isDir: false }
+    setSel(new Set([md]))
+    setEditing({ kind: 'rename', entry })
   }
 
   const newRow = (dir: string, depth: number) =>
@@ -191,6 +380,7 @@ function FileTree({
     entries.map((e) => {
       const isOpen = open.has(e.path)
       const renaming = editing?.kind === 'rename' && editing.entry.path === e.path
+      const selected = sel.has(e.path)
       return (
         <div key={e.path} className={`tree-node${isOpen ? ' open' : ''}`}>
           {renaming ? (
@@ -200,17 +390,51 @@ function FileTree({
             </div>
           ) : (
             <button
-              className={`tree-row${e.path === activePath ? ' active' : ''}`}
+              className={`tree-row${e.path === activePath ? ' active' : ''}${selected ? ' selected' : ''}${dropDir === (e.isDir ? e.path : parentOf(e.path)) ? ' drop' : ''}`}
               role="treeitem"
               aria-level={depth + 1}
               aria-expanded={e.isDir ? isOpen : undefined}
-              aria-selected={e.path === activePath}
+              aria-selected={selected || e.path === activePath}
               data-dir={e.isDir ? '1' : undefined}
+              data-path={e.path}
               style={{ paddingLeft: 10 + depth * 14 }}
-              onClick={() => (e.isDir ? toggle(e.path) : onOpen(e.path))}
+              draggable
+              onDragStart={(ev) => {
+                const paths = sel.has(e.path) ? [...sel] : [e.path]
+                dragPaths.current = paths
+                ev.dataTransfer.effectAllowed = 'move'
+                ev.dataTransfer.setData('text/plain', paths.join('\n'))
+              }}
+              onDragEnd={() => { dragPaths.current = []; setDropDir(null) }}
+              onDragOver={(ev) => {
+                if (dragPaths.current.length === 0) return
+                ev.preventDefault()
+                ev.stopPropagation()
+                const target = e.isDir ? e.path : parentOf(e.path)
+                if (dropDir !== target) setDropDir(target)
+              }}
+              onDrop={(ev) => {
+                if (dragPaths.current.length === 0) return
+                ev.preventDefault()
+                ev.stopPropagation()
+                const target = e.isDir ? e.path : parentOf(e.path)
+                const paths = dragPaths.current
+                dragPaths.current = []
+                setDropDir(null)
+                void moveAll(paths, target)
+              }}
+              onClick={(ev) => {
+                if (pick(e, ev)) return
+                if (e.isDir) toggle(e.path)
+                else onOpen(e.path)
+              }}
               onContextMenu={(ev) => {
                 ev.preventDefault()
                 ev.stopPropagation()
+                if (!sel.has(e.path)) {
+                  setSel(new Set([e.path]))
+                  setAnchor(e.path)
+                }
                 setMenu({ x: ev.clientX, y: ev.clientY, entry: e })
               }}
               title={e.path}
@@ -233,28 +457,89 @@ function FileTree({
     })
 
   const entries = cache[root]
-  const menuItems: { label: string; run(): void; danger?: boolean }[] = []
+  const menuItems: { label: string; run(): void; danger?: boolean; sep?: boolean }[] = []
   if (menu) {
-    const dir = !menu.entry ? root : menu.entry.isDir ? menu.entry.path : parentOf(menu.entry.path)
-    menuItems.push({ label: '新建文件', run: () => startNew(dir) })
-    menuItems.push({ label: '新建資料夾', run: () => startFolder(dir) })
-    if (menu.entry) {
-      const en = menu.entry
-      menuItems.push({ label: '重命名', run: () => setEditing({ kind: 'rename', entry: en }) })
-      menuItems.push({ label: '在檔案管理器中顯示', run: () => window.api.reveal(en.path) })
-      menuItems.push({ label: '移到回收桶', run: () => void trash(en), danger: true })
+    const en = menu.entry
+    const dir = !en ? root : en.isDir ? en.path : parentOf(en.path)
+    const targets = en ? (sel.has(en.path) ? [...sel] : [en.path]) : []
+    const multi = targets.length > 1
+    if (!multi) {
+      menuItems.push({ label: '新建文件', run: () => startNew(dir) })
+      menuItems.push({ label: '新建資料夾', run: () => startFolder(dir) })
     }
+    if (en) {
+      if (!multi) menuItems.push({ label: '重命名', run: () => setEditing({ kind: 'rename', entry: en }) })
+      menuItems.push({ label: '複製', run: () => copy(targets, false), sep: true })
+      menuItems.push({ label: '剪下', run: () => copy(targets, true) })
+    }
+    if (fileClip && (!multi)) menuItems.push({ label: '貼上', run: () => void paste(dir), sep: !en })
+    if (multi) {
+      menuItems.push({
+        label: '移動到…',
+        run: () => void (async () => {
+          const to = await window.api.openFolder()
+          if (to) await moveAll(targets, to)
+        })()
+      })
+    }
+    if (en) {
+      const docsCount = targets.length
+      if (multi || en.isDir) {
+        menuItems.push({ label: '合併 Markdown 文件', run: () => void startMerge(targets, multi ? undefined : en.path), sep: true })
+        menuItems.push({ label: '分別匯出', run: () => void (async () => setExportPaths(await collectDocs(targets)))() })
+      }
+      void docsCount
+      if (!multi) menuItems.push({ label: '在檔案管理器中顯示', run: () => window.api.reveal(en.path), sep: !en.isDir })
+      menuItems.push({ label: '刪除', run: () => void remove(targets), danger: true, sep: true })
+    }
+    menuItems.push({ label: '刷新', run: () => void refreshAll(), sep: true })
   }
 
   return (
     <div
-      className="tree"
+      className={`tree${dropDir === root ? ' drop-root' : ''}`}
       role="tree"
       aria-label={tr('檔案')}
-      onContextMenu={(ev) => { ev.preventDefault(); setMenu({ x: ev.clientX, y: ev.clientY, entry: null }) }}
+      aria-multiselectable
+      tabIndex={-1}
+      onContextMenu={(ev) => { ev.preventDefault(); setSel(new Set()); setMenu({ x: ev.clientX, y: ev.clientY, entry: null }) }}
+      onClick={(ev) => { if (ev.target === ev.currentTarget) setSel(new Set()) }}
+      onDragOver={(ev) => {
+        if (dragPaths.current.length === 0) return
+        ev.preventDefault()
+        if (dropDir !== root) setDropDir(root)
+      }}
+      onDragLeave={(ev) => { if (ev.target === ev.currentTarget) setDropDir(null) }}
+      onDrop={(ev) => {
+        if (dragPaths.current.length === 0) return
+        ev.preventDefault()
+        const paths = dragPaths.current
+        dragPaths.current = []
+        setDropDir(null)
+        void moveAll(paths, root)
+      }}
       onKeyDown={(ev) => {
-        // 檔案樹鍵盤操作（HIG：Sidebars／Keyboards）：↑↓ 移動、→ 展開或進入、← 收起或回到上層、Home／End
         const t = ev.target as HTMLElement
+        if (t.tagName === 'INPUT') return
+        const mod = ev.ctrlKey || ev.metaKey
+        const picked = [...sel]
+        if (ev.key === 'F5') { ev.preventDefault(); void refreshAll(); return }
+        if (ev.key === 'Delete' && picked.length) { ev.preventDefault(); void remove(picked); return }
+        if (mod && ev.key.toLowerCase() === 'c' && picked.length) { ev.preventDefault(); copy(picked, false); return }
+        if (mod && ev.key.toLowerCase() === 'x' && picked.length) { ev.preventDefault(); copy(picked, true); return }
+        if (mod && ev.key.toLowerCase() === 'v') {
+          ev.preventDefault()
+          const first = picked[0]
+          const dest = !first ? root : Object.values(cacheRef.current).some((l) => l.some((e) => e.path === first && e.isDir)) ? first : parentOf(first)
+          void paste(dest)
+          return
+        }
+        if (mod && ev.key.toLowerCase() === 'a') {
+          ev.preventDefault()
+          setSel(new Set(visible().map((e) => e.path)))
+          return
+        }
+        // 檔案樹鍵盤操作（HIG：Sidebars／Keyboards）：↑↓ 移動、→ 展開或進入、← 收起或回到上層、Home／End
         if (!t.classList?.contains('tree-row')) return
         const rows = [...ev.currentTarget.querySelectorAll<HTMLElement>('.tree-row')].filter((r) => {
           for (let n = r.parentElement?.parentElement; n && n !== ev.currentTarget; n = n.parentElement) {
@@ -289,23 +574,27 @@ function FileTree({
       {menu && (
         <div
           className="ctx-menu"
-          style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.min(menu.y, window.innerHeight - 170) }}
+          style={{ left: Math.min(menu.x, window.innerWidth - 200), top: Math.max(4, Math.min(menu.y, window.innerHeight - (menuItems.length * 30 + 16))) }}
           onMouseDown={(e) => e.stopPropagation()}
         >
           {menuItems.map((m) => (
-            <button
-              key={m.label}
-              className={m.danger ? 'danger' : ''}
-              onClick={() => {
-                setMenu(null)
-                m.run()
-              }}
-            >
-              {tr(m.label)}
-            </button>
+            <div key={m.label}>
+              {m.sep && <div className="ctx-sep" />}
+              <button
+                className={m.danger ? 'danger' : ''}
+                onClick={() => {
+                  setMenu(null)
+                  m.run()
+                }}
+              >
+                {tr(m.label)}
+              </button>
+            </div>
           ))}
         </div>
       )}
+      {mergeItems && <MergeDialog items={mergeItems} onClose={() => setMergeItems(null)} onMerge={doMerge} />}
+      {exportPaths && <BatchExportDialog paths={exportPaths} titleOn={exportTitle} onClose={() => setExportPaths(null)} />}
     </div>
   )
 }
@@ -481,6 +770,7 @@ export interface SidebarProps {
   onTab(t: SidebarTab): void
   folder: string | null
   bundleDocs?: boolean
+  exportTitle?: boolean
   onOpenFolder(): void
   activePath: string | null
   onOpenFile(path: string, find?: string, context?: string): void
@@ -544,6 +834,7 @@ export function Sidebar(p: SidebarProps) {
               <FileTree
                 root={p.folder}
                 bundle={p.bundleDocs ?? true}
+                exportTitle={p.exportTitle ?? true}
                 activePath={p.activePath}
                 newSignal={newSignal}
                 onOpen={p.onOpenFile}

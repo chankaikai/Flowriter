@@ -12,6 +12,7 @@ pub mod cache;
 pub mod collab;
 pub mod export;
 pub mod fs;
+pub mod fsops;
 pub mod gitsync;
 pub mod history;
 pub mod imagehost;
@@ -28,5 +29,6 @@ pub mod url;
 pub mod window;
 
 pub use fs::*;
+pub use fsops::*;
 pub use store::{ok_voice_id, voice_delete, voice_load, voice_save, read_sidecar, sidecar_file, sidecar_limit, write_sidecar, Aead, CapsuleMeta, CapsuleOpen, Capsules, Drawer};
 pub use history::{HistOpts, History, HistoryIndexItem, HistoryItem, SaveResult};

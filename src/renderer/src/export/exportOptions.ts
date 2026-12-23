@@ -131,10 +131,41 @@ export function headerFooter(o: ExportOpts, title: string): { header: string; fo
   }
 }
 
-/** 需要目錄時，在文件最前面補 [TOC]（已經有就不動）。只作用於匯出用的副本。 */
+/**
+ * 勾選「在最前面加入目錄」時：把文件裡原有的 [TOC] 拿掉，重新放到最前面——有一級標題就放在第一個一級標題下面，
+ * 沒有就放在文件最上方（front matter 之後）。只作用於匯出用的副本；沒勾選就完全不動（原有 [TOC] 留在原位）。
+ */
 export function withToc(md: string, toc: boolean): string {
-  if (!toc || /^\s*\[TOC\]\s*$/m.test(md)) return md
-  return `[TOC]\n\n${md}`
+  if (!toc) return md
+  let head = ''
+  let body = md
+  const fm = /^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(md)
+  if (fm) {
+    head = fm[0]
+    body = md.slice(head.length)
+  }
+  const lines = body.split(/\r?\n/)
+  const kept: string[] = []
+  let fence = ''
+  let h1 = -1
+  for (const line of lines) {
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line)
+    if (f) {
+      if (!fence) fence = f[1][0]
+      else if (f[1][0] === fence) fence = ''
+      kept.push(line)
+      continue
+    }
+    if (!fence && /^\s*\[TOC\]\s*$/i.test(line)) continue // 拿掉原位置的目錄
+    if (!fence && h1 < 0 && /^ {0,3}#[ \t]+\S/.test(line)) h1 = kept.length
+    kept.push(line)
+  }
+  const at = h1 < 0 ? 0 : h1 + 1
+  const before = kept.slice(0, at)
+  const after = kept.slice(at)
+  while (after.length && after[0].trim() === '') after.shift()
+  const out = [...before, ...(before.length ? [''] : []), '[TOC]', '', ...after]
+  return head + out.join('\n')
 }
 
 /** 沒有一級標題時，用檔名補一個 `# 標題`（只作用於匯出用的副本；已有一級標題就不動）。 */

@@ -92,6 +92,12 @@ export interface InkwellApi {
   createFolder(dir: string, name: string): Promise<string | null>
   renamePath(path: string, newName: string): Promise<string | null>
   trashPath(path: string): Promise<boolean>
+  /** 永久刪除（資料夾連同裡面全部；資料夾式文件連同整個資料夾） */
+  removePath(path: string): Promise<boolean>
+  movePath(path: string, destDir: string): Promise<string | null>
+  copyPath(path: string, destDir: string): Promise<string | null>
+  /** 合併多份文件成新的資料夾式文件，回傳新 .md 路徑 */
+  mergeDocs(dir: string, name: string, paths: string[]): Promise<string | null>
   listAll(root: string): Promise<FileListItem[]>
   searchFolder(root: string, query: string): Promise<SearchHit[]>
   askFolder(root: string, question: string): Promise<AskHit[]>
@@ -122,7 +128,9 @@ export interface InkwellApi {
   sheetPickPath?(): Promise<string | null>
   sheetImport?(path?: string): Promise<{ sheets: { name: string; rows: (string | number | boolean | null)[][] }[] } | null>
   sheetExport?(suggested: string, grid: { sheets: { name: string; rows: (string | number | boolean | null)[][] }[] }): Promise<string | null>
-  exportPdf(opts: { name: string; html: string; header?: string; footer?: string }): Promise<string | null>
+  exportPdf(opts: { name: string; html: string; header?: string; footer?: string; dir?: string }): Promise<string | null>
+  /** 批次匯出：直接寫進資料夾，不跳另存對話框 */
+  exportWrite(dir: string, name: string, ext: string, data: Uint8Array | string): Promise<string | null>
   exportPrint(opts: { html: string }): Promise<{ ok: boolean; reason: string }>
   getLaunchFile(): Promise<string | null>
   takeExternalOpen(): Promise<string[]>
@@ -259,7 +267,7 @@ export interface InkwellApi {
   aiBalance(req: { baseUrl: string; apiKey: string }): Promise<AiBalance>
   aiTest(req: AiRequest): Promise<{ ok: true; reply: string; ms: number } | { ok: false; error: string; ms: number }>
   /** 把 HTML 渲染成長圖（PNG）並讓使用者選擇儲存位置 */
-  exportImage(opts: { name: string; html: string; width: number }): Promise<string | null>
+  exportImage(opts: { name: string; html: string; width: number; dir?: string }): Promise<string | null>
   /** 把目前視窗的某個區域（CSS px）截圖放進剪貼簿 */
   /** 輪播圖：每張卡片一份完整 HTML，主程序逐張截圖；zip 打包成單檔，png 寫進所選資料夾 */
   exportCards(opts: { name: string; cards: { html: string }[]; width: number; height: number; mode: 'zip' | 'png' }): Promise<{ path: string; count: number; overflow: number[] } | null>

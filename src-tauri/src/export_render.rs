@@ -123,8 +123,14 @@ fn num(v: &Value) -> f64 {
 }
 
 #[tauri::command]
-pub async fn export_pdf(app: tauri::AppHandle, name: String, html: String, header: Option<String>, footer: Option<String>) -> Result<Option<String>, String> {
-    let Some(path) = pick_save(&app, &name, "pdf", "PDF") else { return Ok(None) };
+pub async fn export_pdf(app: tauri::AppHandle, name: String, html: String, header: Option<String>, footer: Option<String>, dir: Option<String>) -> Result<Option<String>, String> {
+    let path = match &dir {
+        Some(d) => core::unique_file(d, &name, "pdf"),
+        None => match pick_save(&app, &name, "pdf", "PDF") {
+            Some(p) => p,
+            None => return Ok(None),
+        },
+    };
     tauri::async_runtime::spawn_blocking(move || {
         let page = Page::open(&app, &html, 900, 1200, false)?;
         let mut p = json!({ "preferCSSPageSize": true, "printBackground": true, "transferMode": "ReturnAsBase64" });
@@ -169,8 +175,14 @@ pub async fn export_print(app: tauri::AppHandle, html: String) -> Result<Value, 
 }
 
 #[tauri::command]
-pub async fn export_image(app: tauri::AppHandle, name: String, html: String, width: f64) -> Result<Option<String>, String> {
-    let Some(path) = pick_save(&app, &name, "png", "PNG") else { return Ok(None) };
+pub async fn export_image(app: tauri::AppHandle, name: String, html: String, width: f64, dir: Option<String>) -> Result<Option<String>, String> {
+    let path = match &dir {
+        Some(d) => core::unique_file(d, &name, "png"),
+        None => match pick_save(&app, &name, "png", "PNG") {
+            Some(p) => p,
+            None => return Ok(None),
+        },
+    };
     tauri::async_runtime::spawn_blocking(move || {
         let w = core::export::image_width(width);
         let page = Page::open(&app, &html, w, 1400, false)?;

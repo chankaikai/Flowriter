@@ -28,10 +28,14 @@ describe('exportOptions', () => {
     expect(hf!.header).toContain('&lt;b&gt;')
     expect(hf!.footer).toContain('totalPages')
   })
-  it('withToc prepends once', () => {
-    expect(withToc('# a', true)).toBe('[TOC]\n\n# a')
-    expect(withToc('[TOC]\n# a', true)).toBe('[TOC]\n# a')
-    expect(withToc('# a', false)).toBe('# a')
+  it('withToc 把目錄放到第一個一級標題下面（原位置的拿掉）', () => {
+    expect(withToc('# a\n\ntext', true)).toBe('# a\n\n[TOC]\n\ntext')
+    expect(withToc('no title', true)).toBe('[TOC]\n\nno title')
+    expect(withToc('# a\n\n[TOC]\n\n## b', true)).toBe('# a\n\n[TOC]\n\n## b')
+    expect(withToc('# a\n\nintro\n\n[TOC]\n\n## b', true)).toBe('# a\n\n[TOC]\n\nintro\n\n\n## b')
+    expect(withToc('---\nx: 1\n---\n# a', true)).toBe('---\nx: 1\n---\n# a\n\n[TOC]\n')
+    expect(withToc('# a\n\n[TOC]', false)).toBe('# a\n\n[TOC]')
+    expect(withToc('```\n# x\n[TOC]\n```\n# a', true)).toBe('```\n# x\n[TOC]\n```\n# a\n\n[TOC]\n')
   })
   it('preview css swaps width for landscape', () => {
     expect(previewCss({ ...DEFAULT_EXPORT, landscape: true }, 'pdf')).toContain('width:1123px')

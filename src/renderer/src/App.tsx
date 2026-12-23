@@ -2224,6 +2224,7 @@ export default function App() {
         graph={{ current: doc.path, onOpen: (p) => void openPath(p), onOpenGhost: (n) => void openWikiLink(n), onMove: (to) => showGraph(to) }}
         folder={folder}
         bundleDocs={settings.bundleDocs}
+        exportTitle={settings.exportTitle}
         onOpenFolder={openFolder}
         activePath={doc.path}
         onOpenFile={openPath}

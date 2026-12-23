@@ -2,6 +2,7 @@
 //! 真正的邏輯都在 `flowriter-core`，這裡只做參數轉換與對話框。
 
 mod i18n;
+mod merge;
 mod playlist_import;
 mod icons;
 mod export_render;
@@ -120,7 +121,79 @@ fn folder_create(dir: String, name: String) -> Option<String> {
 
 #[tauri::command(rename_all = "camelCase")]
 fn path_rename(path: String, new_name: String) -> Option<String> {
-    core::rename_path(&path, &new_name)
+    core::rename_smart(&path, &new_name)
+}
+
+/// 永久刪除（資料夾連同裡面全部、資料夾式文件連同整個資料夾）
+#[tauri::command]
+fn path_remove(path: String) -> bool {
+    core::remove_forever(&path)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn path_move(path: String, dest_dir: String) -> Option<String> {
+    core::move_into(&path, &dest_dir)
+}
+
+#[tauri::command(rename_all = "camelCase")]
+fn path_copy(path: String, dest_dir: String) -> Option<String> {
+    core::copy_into(&path, &dest_dir)
+}
+
+/// 合併多份文件到 `dir` 底下的新資料夾式文件；資料（標注、引用、語音等）一併併入 resource
+#[tauri::command]
+fn docs_merge(c: tauri::State<Gcm>, dir: String, name: String, paths: Vec<String>) -> Option<String> {
+    if paths.len() < 2 {
+        return None;
+    }
+    let md = core::create_bundle(&dir, &name)?;
+    let root = std::path::Path::new(&md).parent()?.to_path_buf();
+    let pic = root.join("resource").join("pic");
+    let mut text = String::new();
+    for (i, p) in paths.iter().enumerate() {
+        let body = std::fs::read_to_string(p).unwrap_or_default();
+        let doc_dir = std::path::Path::new(p).parent()?;
+        let body = merge::rewrite_links(&body, doc_dir, &pic, i);
+        if !text.is_empty() {
+            text.push_str("\n\n");
+        }
+        text.push_str(body.trim_end());
+    }
+    text.push('\n');
+    std::fs::write(&md, text).ok()?;
+    for name in ["notes", "locks", "refs", "voice"] {
+        let mut acc: Option<serde_json::Value> = None;
+        for p in &paths {
+            let raw = sidecar_read(&c, p, name);
+            if raw.trim().is_empty() {
+                continue;
+            }
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else { continue };
+            acc = Some(match acc {
+                Some(a) => merge::merge_json(a, v),
+                None => v,
+            });
+        }
+        if let Some(v) = acc {
+            sidecar_write(&c, &md, name, &v.to_string());
+        }
+    }
+    let audio = root.join("resource").join("audio");
+    for p in &paths {
+        for d in merge::audio_dirs(p) {
+            let Ok(rd) = std::fs::read_dir(&d) else { continue };
+            for e in rd.flatten() {
+                if e.path().extension().map(|x| x == "webm").unwrap_or(false) {
+                    let _ = std::fs::create_dir_all(&audio);
+                    let to = audio.join(e.file_name());
+                    if !to.exists() {
+                        let _ = std::fs::copy(e.path(), to);
+                    }
+                }
+            }
+        }
+    }
+    Some(md)
 }
 
 #[tauri::command]
@@ -2033,6 +2106,18 @@ enum ExportData {
     Bytes(Vec<u8>),
 }
 
+/// 批次匯出：直接寫到指定資料夾（不跳另存對話框），同名自動加編號
+#[tauri::command]
+fn export_write(dir: String, name: String, ext: String, data: ExportData) -> Option<String> {
+    let path = core::unique_file(&dir, &name, &ext);
+    let bytes = match data {
+        ExportData::Text(t) => t.into_bytes(),
+        ExportData::Bytes(b) => b,
+    };
+    std::fs::write(&path, bytes).ok()?;
+    Some(path.to_string_lossy().into_owned())
+}
+
 /// 另存對話框＋寫檔；取消回 None
 #[tauri::command]
 async fn export_save(app: tauri::AppHandle, name: String, ext: String, filter_name: String, data: ExportData) -> Result<Option<String>, ()> {
@@ -2254,6 +2339,11 @@ pub fn run() {
             file_create,
             path_rename,
             path_trash,
+            path_remove,
+            path_move,
+            path_copy,
+            docs_merge,
+            export_write,
             folder_list_all,
             folder_search,
             folder_ask,
