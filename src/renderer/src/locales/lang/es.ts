@@ -1620,5 +1620,7 @@ export const ES: Dict = {
   "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Al combinar documentos, las citas idénticas (notas) y los párrafos con el mismo inicio (notas de voz) vuelven a su posición original. Los documentos de origen y sus datos no se modifican",
   "自訂寬度百分比（5–100），按 Enter 套用": "Ancho personalizado en % (5–100), Enter para aplicar",
   "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Corregido: los botones de ancho de imagen no hacían nada. 25 %/50 %/75 %/100 % ahora cambian el tamaño y muestran la selección; también puedes escribir un valor de 5 a 100, y los botones se han rediseñado",
-  "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "El documento de bienvenida de una instalación nueva incluye ahora una guía detallada de la hoja de cálculo (univer) con ejemplos editables: fórmulas, varias hojas, importar/exportar, fuente de datos, gráficos, SQL, cifras enlazadas al texto, pies de figura y melodía de datos"
+  "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "El documento de bienvenida de una instalación nueva incluye ahora una guía detallada de la hoja de cálculo (univer) con ejemplos editables: fórmulas, varias hojas, importar/exportar, fuente de datos, gráficos, SQL, cifras enlazadas al texto, pies de figura y melodía de datos",
+  "開啟試算表（univer）使用指南": "Abrir la guía de la hoja de cálculo (univer)",
+  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Nuevo comando «Abrir la guía de la hoja de cálculo (univer)»: búscalo en la paleta de comandos para abrir la guía en una pestaña nueva, también para usuarios existentes"
 }

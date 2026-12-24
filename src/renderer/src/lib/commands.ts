@@ -54,6 +54,7 @@ export interface Actions {
   auditDoc(): void
   depGraph(): void
   syntaxHelp(): void
+  univerGuide(): void
   replay(): void
   askDocs(): void
   collab(): void
@@ -146,6 +147,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'doc.collab', title: '區域網路協作（同一個 Wi-Fi 一起編輯，不經雲端）', group: '文件', keys: [], run: a.collab },
     { id: 'doc.ask', title: '問本機文件（用一句話找資料夾裡的段落）', group: '文件', keys: [], run: a.askDocs },
     { id: 'doc.replay', title: '書寫回放（看這份文件怎麼寫出來的）', group: '文件', keys: [], run: a.replay },
+    { id: 'doc.univerguide', title: '開啟試算表（univer）使用指南', group: '面板', keys: [], run: a.univerGuide },
     { id: 'doc.syntaxhelp', title: '語法說明與示範（univer、chart、sql、@data、綁定、題註、樂譜…）', group: '面板', keys: [], editorOnly: true, run: a.syntaxHelp },
     { id: 'doc.depgraph', title: '依賴圖：表格、代碼、圖表的關聯與依序重跑', group: '面板', keys: [], editorOnly: true, run: a.depGraph },
     { id: 'panel.runner', title: '執行游標所在的代碼塊（JavaScript／Python）', group: '面板', keys: ['Mod+Alt+E'], editorOnly: true, run: a.runCode },

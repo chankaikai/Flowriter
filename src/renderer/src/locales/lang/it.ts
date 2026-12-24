@@ -1620,5 +1620,7 @@ export const IT: Dict = {
   "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Quando unisci i documenti, le citazioni identiche (note) e i paragrafi con lo stesso inizio (note vocali) tornano alla loro posizione originale. I documenti di origine e i loro dati restano intatti",
   "自訂寬度百分比（5–100），按 Enter 套用": "Larghezza personalizzata in % (5–100), Invio per applicare",
   "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Corretto: i pulsanti di larghezza immagine non facevano nulla. 25%/50%/75%/100% ora ridimensionano davvero e mostrano la selezione; puoi inserire un valore da 5 a 100 e i pulsanti sono stati ridisegnati",
-  "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Il documento di benvenuto dopo una nuova installazione include ora una guida dettagliata al foglio di calcolo (univer) con esempi modificabili: formule, più fogli, importazione/esportazione, origine dati, grafici, SQL, numeri collegati al testo, didascalie e melodia dei dati"
+  "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Il documento di benvenuto dopo una nuova installazione include ora una guida dettagliata al foglio di calcolo (univer) con esempi modificabili: formule, più fogli, importazione/esportazione, origine dati, grafici, SQL, numeri collegati al testo, didascalie e melodia dei dati",
+  "開啟試算表（univer）使用指南": "Apri la guida al foglio di calcolo (univer)",
+  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Nuovo comando «Apri la guida al foglio di calcolo (univer)»: cercalo nella tavolozza dei comandi per aprire la guida in una nuova scheda, anche per gli utenti esistenti"
 }

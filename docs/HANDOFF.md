@@ -160,6 +160,7 @@
 | 2026-12-24 | 1.0.3 | 標注錨點加上出現序號 `occ`（便條／語音便籤，省略＝第 1 次）：`findQuoteRange`／`anchorIndex` 依序號解析，建立時由編輯器算出；`docs_merge` 以 `merge::shift_occ` 把來源條目的 occ 加上前面已併入正文中的同引文次數，相同引文合併後各歸其位。合併只讀來源，原文件與資料不動。 |
 | 2026-12-24 | 1.0.4 | 圖片寬度：Milkdown 的 `ratio` 只在圖片載入時套用且以「貼合容器高度」為基準，原本只改屬性所以畫面不變；`sizePill`（extras.ts）改為同時直接設定 `img.style.height` 並寫入 `ratio`，新增選中狀態與 5–100 自訂輸入。（Windows 上需實測。） |
 | 2026-12-24 | 1.0.5 | `lib/welcome.ts`：歡迎文件後半附上「試算表（univer）使用指南」（活範例：univer 塊、chart、sql、js @data、sonify、{{綁定}}、題註）；只有全新安裝第一次啟動會看到（`INITIAL_DOC`）。 |
+| 2026-12-24 | 1.0.6 | 命令 `doc.univerguide`「開啟試算表（univer）使用指南」：以 `openInTab(null, UNIVER_GUIDE_DOC)` 開成新分頁，讓非全新安裝的用戶也能看到。 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

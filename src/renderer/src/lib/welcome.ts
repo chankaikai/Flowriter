@@ -48,7 +48,7 @@ const fence = (lang: string, body: string): string => `${F}${lang}\n${body}\n${F
 const SALES = JSON.stringify(gridToUniver(DEMO_GRID))
 
 /** 試算表（univer）使用指南：第一次啟動的歡迎文件裡直接附上，每個範例都是可動手改的活範例。 */
-const UNIVER_GUIDE = `
+export const UNIVER_GUIDE = `
 ---
 
 # 試算表（univer）使用指南
@@ -146,3 +146,5 @@ ${fence('sonify', 'data: 銷售!B2:B5\nscale: pentatonic\nrange: C4-C6\ntempo: 1
 - **命令面板搜尋「語法說明」**，可以看到每種區塊的簡短說明，並一鍵插入範例，或「插入完整示範」得到整套互相連動的示範文件。
 `
 export const WELCOME = BASE + UNIVER_GUIDE
+/** 單獨開成一個分頁時不要開頭那條分隔線 */
+export const UNIVER_GUIDE_DOC = UNIVER_GUIDE.replace(/^\s*---\s*/, '')
