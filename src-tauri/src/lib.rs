@@ -161,34 +161,37 @@ fn docs_merge(c: tauri::State<Gcm>, dir: String, name: String, paths: Vec<String
     }
     text.push('\n');
     std::fs::write(&md, text).ok()?;
+    // 便條、鎖定、參考資料、語音便籤的錨點都是文字（引文／段落），不是位置；
+    // 把每份來源自己的條目改掛到新文件的檔名底下，錨點就會跟著正文一起對上
+    let new_name = std::path::Path::new(&md).file_name()?.to_string_lossy().into_owned();
+    let mut voice_ids: Vec<String> = vec![];
     for name in ["notes", "locks", "refs", "voice"] {
-        let mut acc: Option<serde_json::Value> = None;
+        let mut acc: Vec<serde_json::Value> = vec![];
         for p in &paths {
             let raw = sidecar_read(&c, p, name);
-            if raw.trim().is_empty() {
-                continue;
-            }
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else { continue };
-            acc = Some(match acc {
-                Some(a) => merge::merge_json(a, v),
-                None => v,
-            });
+            let fname = std::path::Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            merge::push_unique(&mut acc, merge::entries_of(&raw, &fname));
         }
-        if let Some(v) = acc {
-            sidecar_write(&c, &md, name, &v.to_string());
+        if name == "voice" {
+            voice_ids = acc.iter().filter_map(|v| v.get("id").and_then(|i| i.as_str()).map(String::from)).collect();
+        }
+        if !acc.is_empty() {
+            sidecar_write(&c, &md, name, &merge::sidecar_for(&new_name, acc));
         }
     }
+    // 只複製這次合併帶進來的語音便籤的音檔（不把同資料夾其他文件的音檔帶進來）
     let audio = root.join("resource").join("audio");
-    for p in &paths {
-        for d in merge::audio_dirs(p) {
-            let Ok(rd) = std::fs::read_dir(&d) else { continue };
-            for e in rd.flatten() {
-                if e.path().extension().map(|x| x == "webm").unwrap_or(false) {
+    for id in voice_ids.iter().filter(|i| core::ok_voice_id(i)) {
+        for p in &paths {
+            for d in merge::audio_dirs(p) {
+                let from = d.join(format!("{id}.webm"));
+                if from.is_file() {
                     let _ = std::fs::create_dir_all(&audio);
-                    let to = audio.join(e.file_name());
+                    let to = audio.join(format!("{id}.webm"));
                     if !to.exists() {
-                        let _ = std::fs::copy(e.path(), to);
+                        let _ = std::fs::copy(&from, to);
                     }
+                    break;
                 }
             }
         }
