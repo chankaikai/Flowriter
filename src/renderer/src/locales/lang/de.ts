@@ -1619,5 +1619,6 @@ export const DE: Dict = {
   "移動、複製、重新命名、刪除資料夾式文件時，整個資料夾（含圖片與資料）一起處理": "Beim Verschieben, Kopieren, Umbenennen und Löschen eines Ordner-Dokuments wird der ganze Ordner (mit Bildern und Daten) behandelt",
   "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Beim Zusammenführen von Dokumenten werden gleiche Zitate (Notizen) und Absätze mit gleichem Anfang (Sprachnotizen) wieder an ihrer ursprünglichen Stelle verankert. Die Originaldokumente und ihre Daten bleiben unverändert",
   "自訂寬度百分比（5–100），按 Enter 套用": "Eigene Breite in Prozent (5–100), mit Enter übernehmen",
-  "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Behoben: Die Bildbreiten-Schaltflächen taten nichts. 25 %/50 %/75 %/100 % ändern jetzt wirklich die Größe und zeigen die Auswahl an; eigene Werte von 5–100 sind möglich, die Schaltflächen wurden neu gestaltet"
+  "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Behoben: Die Bildbreiten-Schaltflächen taten nichts. 25 %/50 %/75 %/100 % ändern jetzt wirklich die Größe und zeigen die Auswahl an; eigene Werte von 5–100 sind möglich, die Schaltflächen wurden neu gestaltet",
+  "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Das Willkommensdokument nach der Neuinstallation enthält jetzt eine ausführliche Anleitung zur Tabellenkalkulation (univer). Alle Beispiele sind direkt bearbeitbar: Formeln, mehrere Blätter, Import/Export, Datenquelle, Diagramme, SQL, Zahlen im Text, Beschriftungen und Daten-Melodie"
 }

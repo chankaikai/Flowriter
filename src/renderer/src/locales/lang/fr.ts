@@ -1619,5 +1619,6 @@ export const FR: Dict = {
   "移動、複製、重新命名、刪除資料夾式文件時，整個資料夾（含圖片與資料）一起處理": "Déplacer, copier, renommer et supprimer un document en dossier traite désormais tout le dossier (images et données comprises)",
   "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Lors de la fusion, les citations identiques (notes) et les paragraphes au même début (notes vocales) retrouvent leur emplacement d’origine. Les documents sources et leurs données restent intacts",
   "自訂寬度百分比（5–100），按 Enter 套用": "Largeur personnalisée en % (5–100), Entrée pour appliquer",
-  "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Correction : les boutons de largeur d’image n’avaient aucun effet. 25 %/50 %/75 %/100 % redimensionnent vraiment l’image et indiquent la sélection ; une valeur de 5 à 100 peut être saisie, et les boutons ont été redessinés"
+  "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Correction : les boutons de largeur d’image n’avaient aucun effet. 25 %/50 %/75 %/100 % redimensionnent vraiment l’image et indiquent la sélection ; une valeur de 5 à 100 peut être saisie, et les boutons ont été redessinés",
+  "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Le document d’accueil d’une nouvelle installation inclut désormais un guide détaillé du tableur (univer), avec des exemples modifiables : formules, plusieurs feuilles, import/export, source de données, graphiques, SQL, nombres liés au texte, légendes et mélodie des données"
 }

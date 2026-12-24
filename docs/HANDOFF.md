@@ -159,6 +159,7 @@
 | 2026-12-24 | 1.0.2 | 檔案樹：Shift／Ctrl 多選、拖放移動、複製／剪下／貼上、永久刪除（先提示不可逆）、右鍵刷新＋焦點／5 秒自動刷新；核心新增 `fsops.rs`（`move_into`／`copy_into`／`remove_forever`／`rename_smart`，資料夾式文件整個資料夾一起動，一般 md 帶走 assets 圖片）；合併：`docs_merge`（src-tauri `merge.rs`，圖片改寫到 resource/pic、notes／locks／refs／voice 合併、語音檔複製）＋ `MergeDialog` 排序、完成後新文件進入重命名狀態；資料夾「分別匯出」`lib/batchExport.ts`（`export_write`、`export_pdf/export_image` 加 `dir` 參數）；`withToc` 改為把目錄放到第一個一級標題下面並拿掉原位 [TOC]；版本 1.0.2 |
 | 2026-12-24 | 1.0.3 | 標注錨點加上出現序號 `occ`（便條／語音便籤，省略＝第 1 次）：`findQuoteRange`／`anchorIndex` 依序號解析，建立時由編輯器算出；`docs_merge` 以 `merge::shift_occ` 把來源條目的 occ 加上前面已併入正文中的同引文次數，相同引文合併後各歸其位。合併只讀來源，原文件與資料不動。 |
 | 2026-12-24 | 1.0.4 | 圖片寬度：Milkdown 的 `ratio` 只在圖片載入時套用且以「貼合容器高度」為基準，原本只改屬性所以畫面不變；`sizePill`（extras.ts）改為同時直接設定 `img.style.height` 並寫入 `ratio`，新增選中狀態與 5–100 自訂輸入。（Windows 上需實測。） |
+| 2026-12-24 | 1.0.5 | `lib/welcome.ts`：歡迎文件後半附上「試算表（univer）使用指南」（活範例：univer 塊、chart、sql、js @data、sonify、{{綁定}}、題註）；只有全新安裝第一次啟動會看到（`INITIAL_DOC`）。 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
