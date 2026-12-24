@@ -1939,26 +1939,7 @@ function imageBar(n: number, node: import('@milkdown/kit/prose/model').Node, vie
             const img = dom?.querySelector('img')
             return !!img && (await imgToPng(img))
           }
-        },
-        ...[25, 50, 75, 100].map((pct) => ({
-          label: `${pct}%`,
-          title: trf('把圖片調整為內容寬度的 {0}%', String(pct)),
-          enabled: () => getHide('image', n) !== 'render',
-          run: async () => {
-            const end = getPos()
-            if (end === undefined) return false
-            const dom = view.nodeDOM(end - size) as HTMLElement | null
-            const img = dom?.querySelector('img') as HTMLImageElement | null
-            if (!dom || !img || !img.naturalWidth) return false
-            const box = (dom.parentElement ?? dom).getBoundingClientRect().width || dom.getBoundingClientRect().width
-            const ratio = Math.min(1, Math.max(0.05, (box * (pct / 100)) / img.naturalWidth))
-            const at = end - size
-            const cur = view.state.doc.nodeAt(at)
-            if (!cur || cur.type.name !== 'image-block') return false
-            view.dispatch(view.state.tr.setNodeMarkup(at, undefined, { ...cur.attrs, ratio: Math.round(ratio * 100) / 100 }))
-            return true
-          }
-        }))
+        }
       ],
       hide: {
         get: () => getHide('image', n),
@@ -1971,7 +1952,102 @@ function imageBar(n: number, node: import('@milkdown/kit/prose/model').Node, vie
       }
     })
   )
+  row.appendChild(sizePill(size, view, getPos, () => getHide('image', n) !== 'render'))
   return row
+}
+
+/** 圖片寬度（佔內容寬度的百分比）：25/50/75/100 快捷鍵＋可輸入 5–100 的自訂值。 */
+function sizePill(size: number, view: EditorView, getPos: () => number | undefined, enabled: () => boolean): HTMLElement {
+  const pill = document.createElement('div')
+  pill.className = 'size-pill'
+  pill.contentEditable = 'false'
+  const locate = () => {
+    const end = getPos()
+    if (end === undefined) return null
+    const at = end - size
+    const dom = view.nodeDOM(at) as HTMLElement | null
+    const img = dom?.querySelector('img') as HTMLImageElement | null
+    if (!dom || !img || !img.naturalWidth) return null
+    const host = (img.closest('.milkdown-image-block') as HTMLElement | null) ?? dom
+    return { at, img, host }
+  }
+  const current = (): number | null => {
+    const l = locate()
+    if (!l) return null
+    const hw = l.host.getBoundingClientRect().width
+    const w = l.img.getBoundingClientRect().width
+    return hw && w ? Math.round((w / hw) * 100) : null
+  }
+  const apply = (pctRaw: number): boolean => {
+    const l = locate()
+    if (!l || !Number.isFinite(pctRaw)) return false
+    const pct = Math.min(100, Math.max(5, Math.round(pctRaw)))
+    const hostW = l.host.getBoundingClientRect().width
+    const nw = l.img.naturalWidth
+    const nh = l.img.naturalHeight
+    if (!hostW || !nh) return false
+    // Milkdown 的 ratio 是相對於「貼合容器寬度（圖片較小時為原尺寸）」那個高度的倍率
+    const originH = Number(l.img.dataset.origin) || (nw < hostW ? nh : hostW * (nh / nw))
+    const originW = originH * (nw / nh)
+    const ratio = Math.round(((hostW * pct) / 100 / originW) * 100) / 100
+    const cur = view.state.doc.nodeAt(l.at)
+    if (!cur || cur.type.name !== 'image-block') return false
+    // 先直接改畫面上的圖片（Milkdown 只在圖片載入時才套用 ratio），再把 ratio 寫進文件
+    l.img.style.height = `${(originH * ratio).toFixed(2)}px`
+    l.img.dataset.height = (originH * ratio).toFixed(2)
+    view.dispatch(view.state.tr.setNodeMarkup(l.at, undefined, { ...cur.attrs, ratio }))
+    paint(pct)
+    return true
+  }
+  const btns = [25, 50, 75, 100].map((pct) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'sz-btn'
+    b.textContent = `${pct}%`
+    b.title = trf('把圖片調整為內容寬度的 {0}%', String(pct))
+    b.dataset.pct = String(pct)
+    b.addEventListener('mousedown', (e) => e.preventDefault())
+    b.addEventListener('click', (e) => {
+      e.stopPropagation()
+      if (enabled()) apply(pct)
+    })
+    pill.appendChild(b)
+    return b
+  })
+  const box = document.createElement('label')
+  box.className = 'sz-input'
+  box.title = tr('自訂寬度百分比（5–100），按 Enter 套用')
+  const input = document.createElement('input')
+  input.type = 'number'
+  input.min = '5'
+  input.max = '100'
+  input.step = '1'
+  input.placeholder = '—'
+  const unit = document.createElement('span')
+  unit.textContent = '%'
+  box.append(input, unit)
+  pill.appendChild(box)
+  const paint = (pct: number | null) => {
+    for (const b of btns) b.classList.toggle('on', pct !== null && Math.abs(Number(b.dataset.pct) - pct) <= 1)
+    if (document.activeElement !== input) input.value = pct === null ? '' : String(pct)
+  }
+  const commit = () => {
+    const v = Number(input.value)
+    if (input.value.trim() !== '' && enabled()) apply(v)
+  }
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation()
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      commit()
+      input.blur()
+    }
+  })
+  input.addEventListener('keyup', (e) => e.stopPropagation())
+  input.addEventListener('blur', () => paint(current()))
+  pill.addEventListener('mouseenter', () => paint(current()))
+  window.setTimeout(() => paint(current()), 400)
+  return pill
 }
 
 function buildImages(doc: import('@milkdown/kit/prose/model').Node): DecorationSet {

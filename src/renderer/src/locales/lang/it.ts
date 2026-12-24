@@ -1617,5 +1617,7 @@ export const IT: Dict = {
   "多選文件或資料夾後可合併成一個新文件：合併前可拖曳調整順序，圖片、標注、語音等資料一起併入新文件的 resource 資料夾；資料夾也可以分別匯出每個文件": "Seleziona più documenti o cartelle per unirli in un nuovo documento: riordina prima di unire; immagini, annotazioni, note vocali e altri dati confluiscono nella cartella resource del nuovo documento; una cartella può anche esportare ogni suo documento separatamente",
   "修正匯出時「在最前面加入目錄」不生效：目錄一律放在一級標題下面，沒有一級標題時用檔名補上": "Corretto: «Aggiungi l’indice all’inizio» non funzionava in esportazione; l’indice sta sempre sotto il titolo di livello 1 e, se manca, si usa il nome del file",
   "移動、複製、重新命名、刪除資料夾式文件時，整個資料夾（含圖片與資料）一起處理": "Spostare, copiare, rinominare ed eliminare un documento in cartella ora riguarda l’intera cartella (immagini e dati inclusi)",
-  "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Quando unisci i documenti, le citazioni identiche (note) e i paragrafi con lo stesso inizio (note vocali) tornano alla loro posizione originale. I documenti di origine e i loro dati restano intatti"
+  "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Quando unisci i documenti, le citazioni identiche (note) e i paragrafi con lo stesso inizio (note vocali) tornano alla loro posizione originale. I documenti di origine e i loro dati restano intatti",
+  "自訂寬度百分比（5–100），按 Enter 套用": "Larghezza personalizzata in % (5–100), Invio per applicare",
+  "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Corretto: i pulsanti di larghezza immagine non facevano nulla. 25%/50%/75%/100% ora ridimensionano davvero e mostrano la selezione; puoi inserire un valore da 5 a 100 e i pulsanti sono stati ridisegnati"
 }
