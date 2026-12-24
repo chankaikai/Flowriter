@@ -1622,5 +1622,21 @@ export const IT: Dict = {
   "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Corretto: i pulsanti di larghezza immagine non facevano nulla. 25%/50%/75%/100% ora ridimensionano davvero e mostrano la selezione; puoi inserire un valore da 5 a 100 e i pulsanti sono stati ridisegnati",
   "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Il documento di benvenuto dopo una nuova installazione include ora una guida dettagliata al foglio di calcolo (univer) con esempi modificabili: formule, più fogli, importazione/esportazione, origine dati, grafici, SQL, numeri collegati al testo, didascalie e melodia dei dati",
   "開啟試算表（univer）使用指南": "Apri la guida al foglio di calcolo (univer)",
-  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Nuovo comando «Apri la guida al foglio di calcolo (univer)»: cercalo nella tavolozza dei comandi per aprire la guida in una nuova scheda, anche per gli utenti esistenti"
+  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Nuovo comando «Apri la guida al foglio di calcolo (univer)»: cercalo nella tavolozza dei comandi per aprire la guida in una nuova scheda, anche per gli utenti esistenti",
+  "指南": "Guida",
+  "指南手冊總覽": "Manuale: panoramica",
+  "資料與數據": "Dati e numeri",
+  "試算表（univer）使用指南": "Guida al foglio di calcolo (univer)",
+  "數據旋律": "Melodia dei dati",
+  "樂譜": "Spartiti",
+  "樂譜總覽（五線譜、簡譜、六線譜、工尺譜）": "Spartiti: panoramica (pentagramma, jianpu, tablatura, gongche)",
+  "簡譜語法": "Sintassi jianpu",
+  "六線譜語法": "Sintassi della tablatura",
+  "工尺譜語法": "Sintassi gongche",
+  "LilyPond 排版": "Impaginazione LilyPond",
+  "MEI 與 MusicXML": "MEI e MusicXML",
+  "協作與保護": "Collaborazione e protezione",
+  "封存與驗證": "Sigillo e verifica",
+  "互動網頁匯出": "Esportazione web interattiva",
+  "選單列最後新增「指南」選單：指南手冊涵蓋試算表、五線譜／簡譜／六線譜／工尺譜／LilyPond、數據旋律、區域網路協作、封存與回放等 Flowriter 獨有功能，點選後在新分頁打開，範例都能直接修改": "In fondo alla barra dei menu c’è ora il menu «Guida»: foglio di calcolo, spartiti (pentagramma, jianpu, tablatura, gongche, LilyPond), melodia dei dati, collaborazione in rete locale, sigillo e replay. Ogni capitolo si apre in una nuova scheda e gli esempi sono modificabili"
 }

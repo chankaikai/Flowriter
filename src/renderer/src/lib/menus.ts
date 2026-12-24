@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/Icon'
 import { THEMES } from './themes'
+import { GUIDES, guideCmdId } from './guides'
 
 /** 選單項：以命令 id 為準，標題與快捷鍵都取自命令表，避免兩處不一致。 */
 export type MenuItem =
@@ -15,6 +16,8 @@ export interface MenuDef {
 
 const SEP: MenuItem = { sep: true }
 const c = (cmd: string, label?: string, check?: string): MenuItem => ({ cmd, label, check })
+
+const guideItems = (group: string): MenuItem[] => GUIDES.filter((g) => g.group === group).map((g) => c(guideCmdId(g.id)))
 
 export const MENUS: MenuDef[] = [
   {
@@ -205,6 +208,17 @@ export const MENUS: MenuDef[] = [
     id: 'help',
     label: '說明',
     items: [c('nav.commands'), c('app.settings', '快捷鍵與偏好設定…'), SEP, c('app.checkUpdate', '檢查更新…'), c('app.about', '關於 Flowriter／說明與回饋…')]
+  },
+  {
+    id: 'guide',
+    label: '指南',
+    items: [
+      ...guideItems(''),
+      SEP,
+      { sub: '資料與數據', items: guideItems('資料與數據') },
+      { sub: '樂譜', items: guideItems('樂譜') },
+      { sub: '協作與保護', items: guideItems('協作與保護') }
+    ]
   }
 ]
 

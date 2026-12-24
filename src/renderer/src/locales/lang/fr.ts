@@ -1622,5 +1622,21 @@ export const FR: Dict = {
   "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Correction : les boutons de largeur d’image n’avaient aucun effet. 25 %/50 %/75 %/100 % redimensionnent vraiment l’image et indiquent la sélection ; une valeur de 5 à 100 peut être saisie, et les boutons ont été redessinés",
   "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Le document d’accueil d’une nouvelle installation inclut désormais un guide détaillé du tableur (univer), avec des exemples modifiables : formules, plusieurs feuilles, import/export, source de données, graphiques, SQL, nombres liés au texte, légendes et mélodie des données",
   "開啟試算表（univer）使用指南": "Ouvrir le guide du tableur (univer)",
-  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Nouvelle commande « Ouvrir le guide du tableur (univer) » : cherchez-la dans la palette de commandes pour ouvrir le guide dans un nouvel onglet, y compris pour les utilisateurs existants"
+  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Nouvelle commande « Ouvrir le guide du tableur (univer) » : cherchez-la dans la palette de commandes pour ouvrir le guide dans un nouvel onglet, y compris pour les utilisateurs existants",
+  "指南": "Guide",
+  "指南手冊總覽": "Manuel – vue d’ensemble",
+  "資料與數據": "Données et chiffres",
+  "試算表（univer）使用指南": "Guide du tableur (univer)",
+  "數據旋律": "Mélodie des données",
+  "樂譜": "Partitions",
+  "樂譜總覽（五線譜、簡譜、六線譜、工尺譜）": "Partitions – vue d’ensemble (portée, jianpu, tablature, gongche)",
+  "簡譜語法": "Syntaxe jianpu",
+  "六線譜語法": "Syntaxe de tablature",
+  "工尺譜語法": "Syntaxe gongche",
+  "LilyPond 排版": "Mise en page LilyPond",
+  "MEI 與 MusicXML": "MEI et MusicXML",
+  "協作與保護": "Collaboration et protection",
+  "封存與驗證": "Scellement et vérification",
+  "互動網頁匯出": "Export web interactif",
+  "選單列最後新增「指南」選單：指南手冊涵蓋試算表、五線譜／簡譜／六線譜／工尺譜／LilyPond、數據旋律、區域網路協作、封存與回放等 Flowriter 獨有功能，點選後在新分頁打開，範例都能直接修改": "Un menu « Guide » ferme désormais la barre de menus : tableur, partitions (portée, jianpu, tablature, gongche, LilyPond), mélodie des données, collaboration en réseau local, scellement et relecture. Chaque chapitre s’ouvre dans un nouvel onglet et les exemples sont modifiables"
 }

@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.7',
+    items: ['選單列最後新增「指南」選單：指南手冊涵蓋試算表、五線譜／簡譜／六線譜／工尺譜／LilyPond、數據旋律、區域網路協作、封存與回放等 Flowriter 獨有功能，點選後在新分頁打開，範例都能直接修改']
+  },
+  {
     version: '1.0.6',
     items: ['新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到']
   },

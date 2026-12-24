@@ -79,6 +79,7 @@ import { dismissUpdate, dismissedUpdate, isNewerVersion } from '@/lib/versionCmp
 import { AboutPanel, UpdateBanner } from '@/components/AboutPanel'
 import type { UpdateStatus } from '../../shared/update'
 import { WELCOME, UNIVER_GUIDE_DOC } from '@/lib/welcome'
+import { GUIDES } from '@/lib/guides'
 import { INITIAL_DOC, lastSeenVersion, markWelcomeDocShown, setSeenVersion, suggestedName } from '@/lib/startup'
 import { hiddenModeFor as musicHiddenMode } from '@/editor/blockTools'
 import { readAppLook, frameOverrideCss } from '@/export/appTheme'
@@ -1309,7 +1310,11 @@ export default function App() {
     auditDoc: () => editorRef.current?.audit(),
     depGraph: () => editorRef.current?.depGraph(),
     syntaxHelp: () => editorRef.current?.syntaxHelp(),
-    univerGuide: () => void openInTab(null, UNIVER_GUIDE_DOC),
+    univerGuide: () => void openInTab(null, tr(UNIVER_GUIDE_DOC)),
+    openGuide: (id) => {
+      const g = GUIDES.find((x) => x.id === id)
+      if (g) void openInTab(null, tr(g.md()))
+    },
     sealDoc: async () => {
       const d = docRef.current
       if (!d.path) return showToast(tr('先儲存文件，封存檔才有地方放'))

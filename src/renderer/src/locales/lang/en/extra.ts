@@ -338,5 +338,21 @@ export const EXTRA: Record<string, string> = {
   "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Fixed the image width buttons doing nothing: 25%/50%/75%/100% now really resize the image and show the selected state, you can type any width from 5–100%, and the buttons were redesigned",
   "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "The welcome document on a fresh install now includes a detailed spreadsheet (univer) guide with editable examples: formulas, multiple sheets, import/export, data sources, charts, SQL, numbers bound into text, captions and data melodies",
   "開啟試算表（univer）使用指南": "Open the spreadsheet (univer) guide",
-  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "New command “Open the spreadsheet (univer) guide”: search for it in the command palette to open the guide in a new tab, available to existing users too"
+  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "New command “Open the spreadsheet (univer) guide”: search for it in the command palette to open the guide in a new tab, available to existing users too",
+  "指南": "Guide",
+  "指南手冊總覽": "Handbook overview",
+  "資料與數據": "Data and numbers",
+  "試算表（univer）使用指南": "Spreadsheet (univer) guide",
+  "數據旋律": "Data melody",
+  "樂譜": "Scores",
+  "樂譜總覽（五線譜、簡譜、六線譜、工尺譜）": "Scores overview (staff, jianpu, tab, gongche)",
+  "簡譜語法": "Jianpu syntax",
+  "六線譜語法": "Tab syntax",
+  "工尺譜語法": "Gongche syntax",
+  "LilyPond 排版": "LilyPond engraving",
+  "MEI 與 MusicXML": "MEI and MusicXML",
+  "協作與保護": "Collaboration and protection",
+  "封存與驗證": "Sealing and verification",
+  "互動網頁匯出": "Interactive web export",
+  "選單列最後新增「指南」選單：指南手冊涵蓋試算表、五線譜／簡譜／六線譜／工尺譜／LilyPond、數據旋律、區域網路協作、封存與回放等 Flowriter 獨有功能，點選後在新分頁打開，範例都能直接修改": "A new “Guide” menu ends the menu bar, with chapters on the spreadsheet, scores (staff, jianpu, tab, gongche, LilyPond), data melody, LAN collaboration, sealing and replay. Each chapter opens in a new tab and the examples are editable"
 }

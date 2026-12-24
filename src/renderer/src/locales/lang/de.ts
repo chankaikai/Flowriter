@@ -1622,5 +1622,21 @@ export const DE: Dict = {
   "修正圖片寬度按鈕點了沒反應：現在 25%／50%／75%／100% 會真正改變圖片大小並有選中狀態，也可以輸入 5–100 的百分比自訂寬度，按鈕外觀重新設計": "Behoben: Die Bildbreiten-Schaltflächen taten nichts. 25 %/50 %/75 %/100 % ändern jetzt wirklich die Größe und zeigen die Auswahl an; eigene Werte von 5–100 sind möglich, die Schaltflächen wurden neu gestaltet",
   "新安裝後的歡迎文件附上詳細的「試算表（univer）使用指南」，每個範例都能直接修改：公式、多工作表、匯入匯出、資料來源、圖表、SQL、正文數字綁定、題註引用與數據旋律": "Das Willkommensdokument nach der Neuinstallation enthält jetzt eine ausführliche Anleitung zur Tabellenkalkulation (univer). Alle Beispiele sind direkt bearbeitbar: Formeln, mehrere Blätter, Import/Export, Datenquelle, Diagramme, SQL, Zahlen im Text, Beschriftungen und Daten-Melodie",
   "開啟試算表（univer）使用指南": "Anleitung zur Tabellenkalkulation (univer) öffnen",
-  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Neuer Befehl „Anleitung zur Tabellenkalkulation (univer) öffnen“: In der Befehlspalette suchen, die Anleitung öffnet sich in einem neuen Tab – auch für bestehende Nutzer"
+  "新增命令「開啟試算表（univer）使用指南」：在命令面板搜尋即可把指南開成新分頁，老用戶也能看到": "Neuer Befehl „Anleitung zur Tabellenkalkulation (univer) öffnen“: In der Befehlspalette suchen, die Anleitung öffnet sich in einem neuen Tab – auch für bestehende Nutzer",
+  "指南": "Anleitung",
+  "指南手冊總覽": "Handbuch – Übersicht",
+  "資料與數據": "Daten und Zahlen",
+  "試算表（univer）使用指南": "Anleitung zur Tabellenkalkulation (univer)",
+  "數據旋律": "Daten-Melodie",
+  "樂譜": "Noten",
+  "樂譜總覽（五線譜、簡譜、六線譜、工尺譜）": "Noten – Übersicht (Notensystem, Jianpu, Tabulatur, Gongche)",
+  "簡譜語法": "Jianpu-Syntax",
+  "六線譜語法": "Tabulatur-Syntax",
+  "工尺譜語法": "Gongche-Syntax",
+  "LilyPond 排版": "LilyPond-Satz",
+  "MEI 與 MusicXML": "MEI und MusicXML",
+  "協作與保護": "Zusammenarbeit und Schutz",
+  "封存與驗證": "Versiegeln und Prüfen",
+  "互動網頁匯出": "Interaktiver Web-Export",
+  "選單列最後新增「指南」選單：指南手冊涵蓋試算表、五線譜／簡譜／六線譜／工尺譜／LilyPond、數據旋律、區域網路協作、封存與回放等 Flowriter 獨有功能，點選後在新分頁打開，範例都能直接修改": "Am Ende der Menüleiste gibt es jetzt das Menü „Anleitung“ mit Kapiteln zu Tabellenkalkulation, Notation (Notensystem, Jianpu, Tabulatur, Gongche, LilyPond), Daten-Melodie, LAN-Zusammenarbeit, Versiegelung und Wiedergabe. Jedes Kapitel öffnet sich in einem neuen Tab, Beispiele sind direkt editierbar"
 }

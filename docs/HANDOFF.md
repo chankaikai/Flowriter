@@ -161,6 +161,7 @@
 | 2026-12-24 | 1.0.4 | 圖片寬度：Milkdown 的 `ratio` 只在圖片載入時套用且以「貼合容器高度」為基準，原本只改屬性所以畫面不變；`sizePill`（extras.ts）改為同時直接設定 `img.style.height` 並寫入 `ratio`，新增選中狀態與 5–100 自訂輸入。（Windows 上需實測。） |
 | 2026-12-24 | 1.0.5 | `lib/welcome.ts`：歡迎文件後半附上「試算表（univer）使用指南」（活範例：univer 塊、chart、sql、js @data、sonify、{{綁定}}、題註）；只有全新安裝第一次啟動會看到（`INITIAL_DOC`）。 |
 | 2026-12-24 | 1.0.6 | 命令 `doc.univerguide`「開啟試算表（univer）使用指南」：以 `openInTab(null, UNIVER_GUIDE_DOC)` 開成新分頁，讓非全新安裝的用戶也能看到。 |
+| 2026-12-24 | 1.0.7 | 選單列最後新增「指南」選單：`lib/guides.ts` 的 `GUIDES`（總覽、試算表、數據旋律、樂譜總覽＋簡譜／六線譜／工尺譜／LilyPond／MEI、協作、問答、封存、回放、互動網頁），命令 `guide.<id>` 以 `openInTab(null, tr(md))` 開成新分頁；`docs/*.md` 以 Vite `?raw` 直接引入，改文件即改指南。 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）
