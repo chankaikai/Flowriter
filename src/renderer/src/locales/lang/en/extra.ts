@@ -333,4 +333,5 @@ export const EXTRA: Record<string, string> = {
   "多選文件或資料夾後可合併成一個新文件：合併前可拖曳調整順序，圖片、標注、語音等資料一起併入新文件的 resource 資料夾；資料夾也可以分別匯出每個文件": "Select several documents or folders to merge them into one new document: reorder before merging, and images, annotations, voice notes and other data are merged into the new document's resource folder; a folder can also export each of its documents separately",
   "修正匯出時「在最前面加入目錄」不生效：目錄一律放在一級標題下面，沒有一級標題時用檔名補上": "Fixed “Add table of contents at the top” not working on export: the TOC always goes under the level-1 heading, and the file name is used as the title when there is none",
   "移動、複製、重新命名、刪除資料夾式文件時，整個資料夾（含圖片與資料）一起處理": "Moving, copying, renaming and deleting a folder-style document now handles the whole folder (images and data included)",
+  "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "When merging documents, identical quotes (notes) and paragraphs with the same opening (voice notes) now attach back to their own original positions. Source documents and their data are left untouched"
 }

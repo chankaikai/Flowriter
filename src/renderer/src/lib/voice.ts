@@ -12,6 +12,8 @@ export interface VoiceNote {
   text?: string
   /** 文字框收起 */
   hidden?: boolean
+  /** 同樣開頭的段落中的第幾個（0 起算；省略＝第 1 個） */
+  occ?: number
 }
 export interface VoiceFile {
   version: 1
@@ -41,7 +43,8 @@ export function parseVoice(raw: string): VoiceFile {
           peaks: normPeaks(Array.isArray(n.peaks) ? n.peaks : []),
           ts: Number(n.ts) || 0,
           ...(typeof n.text === 'string' && n.text ? { text: n.text.slice(0, 20000) } : {}),
-          ...(n.hidden === true ? { hidden: true } : {})
+          ...(n.hidden === true ? { hidden: true } : {}),
+          ...(Number(n.occ) > 0 ? { occ: Math.floor(Number(n.occ)) } : {})
         }))
     }
     return { version: 1, files }
@@ -94,10 +97,24 @@ const plain = (t: string) => t.replace(/\s+/g, ' ').trim()
 export const anchorOf = (blockText: string): string => plain(blockText).slice(0, 80)
 
 /** 為每則便籤找出所在的區塊索引；找不到回 -1（失聯）。同一段只比對開頭。 */
-export function anchorIndex(blocks: string[], quote: string): number {
+export function anchorIndex(blocks: string[], quote: string, occ = 0): number {
   const q = plain(quote)
   if (!q) return -1
-  return blocks.findIndex((b) => plain(b).startsWith(q))
+  let seen = 0
+  for (let i = 0; i < blocks.length; i++) {
+    if (!plain(blocks[i]).startsWith(q)) continue
+    if (seen === occ) return i
+    seen++
+  }
+  return -1
+}
+/** 第 index 個區塊之前，有幾個區塊和它有同樣的錨點開頭（建立語音便籤時算 occ 用） */
+export function anchorOcc(blocks: string[], index: number, quote: string): number {
+  const q = plain(quote)
+  if (!q) return 0
+  let n = 0
+  for (let i = 0; i < index && i < blocks.length; i++) if (plain(blocks[i]).startsWith(q)) n++
+  return n
 }
 
 export const fmtDur = (s: number): string => {

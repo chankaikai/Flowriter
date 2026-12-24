@@ -53,6 +53,85 @@ pub fn entries_of(raw: &str, file_name: &str) -> Vec<Value> {
     v.get("files").and_then(|f| f.get(file_name)).and_then(|l| l.as_array()).cloned().unwrap_or_default()
 }
 
+/// 把一行 Markdown 還原成接近編輯器裡看到的純文字（去掉區塊記號與常見行內記號，空白合併）
+fn plain_line(line: &str) -> String {
+    let mut t = line.trim();
+    loop {
+        let before = t;
+        for pre in ["> ", "- [ ] ", "- [x] ", "- [X] ", "- ", "* ", "+ "] {
+            if let Some(r) = t.strip_prefix(pre) {
+                t = r.trim_start();
+            }
+        }
+        let hashes = t.chars().take_while(|c| *c == '#').count();
+        if (1..=6).contains(&hashes) && t[hashes..].starts_with(' ') {
+            t = t[hashes..].trim_start();
+        }
+        let digits = t.chars().take_while(|c| c.is_ascii_digit()).count();
+        if digits > 0 && t[digits..].starts_with(". ") {
+            t = t[digits + 2..].trim_start();
+        }
+        if t == before {
+            break;
+        }
+    }
+    let mut out = String::new();
+    let mut rest = t;
+    while let Some(c) = rest.chars().next() {
+        if rest.starts_with("](") {
+            // 連結網址不是文字：跳到 ")"
+            match rest.find(')') {
+                Some(e) => rest = &rest[e + 1..],
+                None => rest = "",
+            }
+            continue;
+        }
+        rest = &rest[c.len_utf8()..];
+        if matches!(c, '*' | '`' | '[' | '~' | '\\') {
+            continue;
+        }
+        out.push(c);
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn clean(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `quote` 在 `text`（Markdown）裡出現幾次。`starts` 為 true 時只算「以引文開頭的行」（語音便籤錨定段落開頭），
+/// 否則算行內所有出現處（便條錨定選取的文字）。
+pub fn count_quote(text: &str, quote: &str, starts: bool) -> usize {
+    let q = clean(quote);
+    if q.is_empty() {
+        return 0;
+    }
+    let q80: String = q.chars().take(80).collect();
+    text.lines()
+        .map(plain_line)
+        .map(|l| if starts { usize::from(l.starts_with(&q80)) } else { l.matches(q80.as_str()).count() })
+        .sum()
+}
+
+/// 合併時，把條目的「第幾次出現」往後推：前面已併入的正文裡有幾處同樣的引文，就加上幾。
+/// 這樣不同來源文件裡完全相同的引文，在合併後仍會掛回各自原本的位置。
+pub fn shift_occ(items: &mut [Value], prior: &str, starts: bool) {
+    if prior.trim().is_empty() {
+        return;
+    }
+    for it in items.iter_mut() {
+        let Some(q) = it.get("quote").and_then(|q| q.as_str()).map(String::from) else { continue };
+        let add = count_quote(prior, &q, starts) as u64;
+        if add == 0 {
+            continue;
+        }
+        let old = it.get("occ").and_then(|o| o.as_u64()).unwrap_or(0);
+        if let Some(m) = it.as_object_mut() {
+            m.insert("occ".into(), Value::from(old + add));
+        }
+    }
+}
+
 /// 條目去重：物件用 `id` 判斷（語音音檔以 id 命名，不能重複），字串（鎖定段落）用內容判斷
 pub fn push_unique(acc: &mut Vec<Value>, items: Vec<Value>) {
     for it in items {
@@ -99,6 +178,18 @@ mod tests {
         push_unique(&mut locks, vec![json!("段落一")]);
         push_unique(&mut locks, vec![json!("段落一"), json!("段落二")]);
         assert_eq!(locks.len(), 2);
+    }
+
+    #[test]
+    fn duplicate_quotes_get_shifted_occurrence() {
+        let a = "# 甲\n\n重複的句子在這裡。\n\n**重複的句子** 又一次\n";
+        assert_eq!(count_quote(a, "重複的句子", false), 2);
+        assert_eq!(count_quote(a, "重複的句子", true), 2);
+        assert_eq!(count_quote("- 項目 [連結](http://x/重複)\n1. 項目", "項目", true), 2);
+        let mut items = vec![json!({"id":"n","quote":"重複的句子"}), json!({"id":"m","quote":"獨有","occ":1})];
+        shift_occ(&mut items, a, false);
+        assert_eq!(items[0]["occ"], 2);
+        assert!(items[1].get("occ").map(|o| o == 1).unwrap_or(false), "沒出現過就不動");
     }
 
     #[test]

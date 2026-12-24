@@ -1617,4 +1617,5 @@ export const PT: Dict = {
   "多選文件或資料夾後可合併成一個新文件：合併前可拖曳調整順序，圖片、標注、語音等資料一起併入新文件的 resource 資料夾；資料夾也可以分別匯出每個文件": "Selecione vários documentos ou pastas para mesclá-los em um novo documento: reordene antes de mesclar; imagens, anotações, notas de voz e outros dados vão para a pasta resource do novo documento; uma pasta também pode exportar cada documento separadamente",
   "修正匯出時「在最前面加入目錄」不生效：目錄一律放在一級標題下面，沒有一級標題時用檔名補上": "Corrigido: “Adicionar sumário no início” não funcionava na exportação; o sumário fica sempre abaixo do título de nível 1 e, sem título, usa-se o nome do arquivo",
   "移動、複製、重新命名、刪除資料夾式文件時，整個資料夾（含圖片與資料）一起處理": "Mover, copiar, renomear e excluir um documento em pasta agora trata a pasta inteira (com imagens e dados)",
+  "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Ao mesclar documentos, citações idênticas (notas) e parágrafos com o mesmo início (notas de voz) voltam à posição original. Os documentos de origem e seus dados permanecem intactos"
 }

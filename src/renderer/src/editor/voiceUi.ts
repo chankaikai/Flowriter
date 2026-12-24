@@ -6,7 +6,7 @@ import { $prose } from '@milkdown/kit/utils'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import type { EditorView } from '@milkdown/kit/prose/view'
-import { anchorIndex, anchorOf, fmtDur, type VoiceNote } from '@/lib/voice'
+import { anchorIndex, anchorOcc, anchorOf, fmtDur, type VoiceNote } from '@/lib/voice'
 import { tr } from '@/lib/i18n'
 
 const key = new PluginKey<{ notes: VoiceNote[]; deco: DecorationSet }>('inkwell-voice')
@@ -161,7 +161,7 @@ function build(doc: any, notes: VoiceNote[]): DecorationSet {
   const texts = blocks.map((b) => b.text)
   const decos: Decoration[] = []
   for (const n of notes) {
-    const i = anchorIndex(texts, n.quote)
+    const i = anchorIndex(texts, n.quote, n.occ ?? 0)
     const pos = i >= 0 ? blocks[i].end : doc.content.size
     decos.push(Decoration.widget(pos, () => card(n, i < 0), { side: 1, key: `voice-${n.id}-${i < 0 ? 'o' : i}-${n.text ? 1 : 0}${n.hidden ? 'h' : ''}-${(n.text ?? '').length}`, ignoreSelection: true, stopEvent: () => true }))
   }
@@ -201,3 +201,22 @@ export function caretAnchor(view: EditorView): string | null {
   return a || null
 }
 export const stopVoicePlayback = stopCurrent
+
+/** 游標所在區塊前面，有幾個同樣開頭的區塊（與 build() 走訪的區塊一致）。 */
+export function caretOcc(view: EditorView): number {
+  const sel = view.state.selection.head
+  const texts: string[] = []
+  let idx = -1
+  view.state.doc.descendants((n: any, pos: number) => {
+    if (n.isTextblock) {
+      if (!n.type.spec.code) {
+        if (sel >= pos && sel <= pos + n.nodeSize) idx = texts.length
+        texts.push(n.textContent)
+      }
+      return false
+    }
+    return true
+  })
+  if (idx < 0) return 0
+  return anchorOcc(texts, idx, anchorOf(texts[idx]))
+}

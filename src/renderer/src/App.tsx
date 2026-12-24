@@ -1958,6 +1958,7 @@ export default function App() {
   const [voiceFile, setVoiceFile] = useState<VoiceFile>(emptyVoice)
   const voiceLoaded = useRef<string | null>(null)
   const [recAnchor, setRecAnchor] = useState<string | null>(null)
+  const recOcc = useRef(0)
   useEffect(() => {
     const path = doc.path
     voiceLoaded.current = null
@@ -2033,6 +2034,7 @@ export default function App() {
     const a = editorRef.current?.voiceAnchor()
     if (!a) return showToast(tr('游標要放在有文字的段落裡，語音才有地方釘'))
     editorRef.current?.stopVoice()
+    recOcc.current = editorRef.current?.voiceOcc() ?? 0
     setRecAnchor(a)
   }
   async function finishVoice(r: VoiceResult) {
@@ -2044,7 +2046,7 @@ export default function App() {
     if (!ok) return showToast(tr('語音存檔失敗，沒有加入'))
     if (docRef.current.path !== path) return
     setVoiceFile((cur) => {
-      const next = addVoice(cur, basename(path), { ...r.note, quote: anchorOf(quote) })
+      const next = addVoice(cur, basename(path), { ...r.note, quote: anchorOf(quote), ...(recOcc.current > 0 ? { occ: recOcc.current } : {}) })
       if (voiceLoaded.current === path) void window.api.voiceWrite(path, serializeVoice(next))
       return next
     })
@@ -2643,7 +2645,7 @@ export default function App() {
                 notes={notesFile.files[notesKey] ?? []}
                 md={mdRef.current}
                 selection={aiSel}
-                onAdd={(q, t) => commitNotes(addNote(notesFile, notesKey, q, t))}
+                onAdd={(q, t) => commitNotes(addNote(notesFile, notesKey, q, t, Date.now(), editorRef.current?.noteOcc(q.trim().slice(0, 80)) ?? 0))}
                 onToggle={(id, done) => commitNotes(updateNote(notesFile, notesKey, id, { done }))}
                 onRemove={(id) => commitNotes(removeNote(notesFile, notesKey, id))}
                 onJump={(q) => { if (!jumpText(q)) showToast(tr('找不到對應位置（可能內含格式符號）')) }}

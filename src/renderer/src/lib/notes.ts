@@ -6,6 +6,8 @@ export interface Note {
   text: string
   ts: number
   done?: boolean
+  /** 引文在全文第幾次出現（0 起算；省略＝第 1 次）。合併文件後相同引文靠它掛回正確位置 */
+  occ?: number
 }
 export interface NotesFile {
   version: 1
@@ -24,7 +26,7 @@ export function parseNotes(raw: string): NotesFile {
       if (!Array.isArray(v)) continue
       files[k] = v
         .filter((n) => n && typeof n.id === 'string' && typeof n.text === 'string')
-        .map((n) => ({ id: n.id, quote: String(n.quote ?? ''), text: n.text, ts: Number(n.ts) || 0, done: !!n.done }))
+        .map((n) => ({ id: n.id, quote: String(n.quote ?? ''), text: n.text, ts: Number(n.ts) || 0, done: !!n.done, ...(Number(n.occ) > 0 ? { occ: Math.floor(Number(n.occ)) } : {}) }))
     }
     return { version: 1, files }
   } catch {
@@ -36,8 +38,8 @@ export const serializeNotes = (f: NotesFile): string => JSON.stringify(f, null, 
 
 export const noteId = (): string => Math.random().toString(36).slice(2, 9) + Date.now().toString(36)
 
-export function addNote(f: NotesFile, file: string, quote: string, text: string, ts = Date.now()): NotesFile {
-  const n: Note = { id: noteId(), quote: quote.trim().slice(0, 120), text: text.trim(), ts }
+export function addNote(f: NotesFile, file: string, quote: string, text: string, ts = Date.now(), occ = 0): NotesFile {
+  const n: Note = { id: noteId(), quote: quote.trim().slice(0, 120), text: text.trim(), ts, ...(occ > 0 ? { occ } : {}) }
   return { ...f, files: { ...f.files, [file]: [...(f.files[file] ?? []), n] } }
 }
 

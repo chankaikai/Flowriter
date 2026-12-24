@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.3',
+    items: ['合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響']
+  },
+  {
     version: '1.0.2',
     items: [
       '檔案樹支援 Shift／Ctrl 多選、拖曳移動、複製／剪下／貼上與刪除（刪除前提示不可逆），右鍵可刷新，在檔案管理器裡改動後會自動更新',

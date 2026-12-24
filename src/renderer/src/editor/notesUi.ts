@@ -8,20 +8,20 @@ import { Decoration, DecorationSet } from '@milkdown/kit/prose/view'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import type { Node as PMNode } from '@milkdown/kit/prose/model'
 
-export interface NoteMark { id: string; quote: string; text: string; done?: boolean }
+export interface NoteMark { id: string; quote: string; text: string; done?: boolean; occ?: number }
 
 interface St { notes: NoteMark[]; hover: string | null; deco: DecorationSet }
 const key = new PluginKey<St>('inkwell-notes-marks')
 const bridge: { onOpen: (id: string) => void } = { onOpen: () => {} }
 const MAX = 200
 
-/** 在文件裡找 text 第一次出現的範圍（只比對單一文字區塊內）。 */
-export function findQuoteRange(doc: PMNode, quote: string): { from: number; to: number } | null {
+/** 逐個文字區塊列出引文的所有出現位置（同一區塊內可有多處）。 */
+function quoteRanges(doc: PMNode, quote: string, stopAt = Infinity): { from: number; to: number }[] {
   const needle = quote.trim().slice(0, 80)
-  if (!needle) return null
-  let hit: { from: number; to: number } | null = null
+  const hits: { from: number; to: number }[] = []
+  if (!needle) return hits
   doc.descendants((node, pos) => {
-    if (hit) return false
+    if (hits.length >= stopAt) return false
     if (!node.isTextblock) return true
     let str = ''
     const map: number[] = []
@@ -34,11 +34,25 @@ export function findQuoteRange(doc: PMNode, quote: string): { from: number; to: 
         str += '￼'
       }
     })
-    const at = str.indexOf(needle)
-    if (at >= 0) hit = { from: map[at], to: (map[at + needle.length - 1] ?? map[at]) + 1 }
+    let at = str.indexOf(needle)
+    while (at >= 0 && hits.length < stopAt) {
+      hits.push({ from: map[at], to: (map[at + needle.length - 1] ?? map[at]) + 1 })
+      at = str.indexOf(needle, at + needle.length)
+    }
     return false
   })
-  return hit
+  return hits
+}
+
+/** 在文件裡找引文第 occ 次（0 起算）出現的範圍；occ 超過實際次數時退回最後一處，避免標註消失。 */
+export function findQuoteRange(doc: PMNode, quote: string, occ = 0): { from: number; to: number } | null {
+  const hits = quoteRanges(doc, quote, occ + 1)
+  return hits[occ] ?? hits[hits.length - 1] ?? null
+}
+
+/** 選取起點之前，同樣引文出現過幾次（建立便條時算 occ 用）。 */
+export function quoteOccBefore(doc: PMNode, quote: string, from: number): number {
+  return quoteRanges(doc, quote).filter((r) => r.from < from).length
 }
 
 function icon(n: NoteMark): HTMLElement {
@@ -60,7 +74,7 @@ function icon(n: NoteMark): HTMLElement {
 function build(doc: PMNode, notes: NoteMark[], hover: string | null): DecorationSet {
   const decos: Decoration[] = []
   for (const n of notes.slice(0, MAX)) {
-    const r = findQuoteRange(doc, n.quote)
+    const r = findQuoteRange(doc, n.quote, n.occ ?? 0)
     if (!r) continue
     if (hover === n.id) decos.push(Decoration.inline(r.from, r.to, { class: 'note-hl' }))
     decos.push(Decoration.widget(r.to, () => {

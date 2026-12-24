@@ -157,6 +157,7 @@
 | 2026-12-09 | 1.0.0 | 版本升到 1.0.0（package.json／tauri.conf.json／兩個 Cargo.toml／package-lock／core 的 Cargo.lock 一致）；新增 docs/showcase.md 功能全覽（含 univer、chart、sql、樂譜等示範，供截圖與導出長圖）；README 版本與連結更新；更新日誌 0.9.1 條目併入 1.0.0 |
 | 2026-12-23 | 1.0.1 | 檔案樹可新建資料夾；新建文件自動建「同名資料夾 + resource」（`core::create_bundle`；圖片存 resource/pic、標注 resource/tag、其他資料 resource/data、語音 resource/audio；沒有 resource 的舊文件維持 .inkwell／assets）；檔案樹隱藏 resource、加資料夾／md 圖示；設定新增 bundleDocs、exportTitle（匯出無一級標題時用檔名，`withTitle`）；圖片 25／50／75／100% 寬度按鈕、圖片工具列不再蓋住圖片；分割線加深；更新提示同版本只彈一次且已是最新不彈（`lib/versionCmp.ts`） |
 | 2026-12-24 | 1.0.2 | 檔案樹：Shift／Ctrl 多選、拖放移動、複製／剪下／貼上、永久刪除（先提示不可逆）、右鍵刷新＋焦點／5 秒自動刷新；核心新增 `fsops.rs`（`move_into`／`copy_into`／`remove_forever`／`rename_smart`，資料夾式文件整個資料夾一起動，一般 md 帶走 assets 圖片）；合併：`docs_merge`（src-tauri `merge.rs`，圖片改寫到 resource/pic、notes／locks／refs／voice 合併、語音檔複製）＋ `MergeDialog` 排序、完成後新文件進入重命名狀態；資料夾「分別匯出」`lib/batchExport.ts`（`export_write`、`export_pdf/export_image` 加 `dir` 參數）；`withToc` 改為把目錄放到第一個一級標題下面並拿掉原位 [TOC]；版本 1.0.2 |
+| 2026-12-24 | 1.0.3 | 標注錨點加上出現序號 `occ`（便條／語音便籤，省略＝第 1 次）：`findQuoteRange`／`anchorIndex` 依序號解析，建立時由編輯器算出；`docs_merge` 以 `merge::shift_occ` 把來源條目的 occ 加上前面已併入正文中的同引文次數，相同引文合併後各歸其位。合併只讀來源，原文件與資料不動。 |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

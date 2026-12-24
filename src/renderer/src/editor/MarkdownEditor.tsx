@@ -45,8 +45,8 @@ import { openDepGraph } from './depGraph'
 import { openSyntaxHelp } from './syntaxHelp'
 import { languages } from '@codemirror/language-data'
 import { LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language'
-import { caretAnchor, setVoiceNotes, stopVoicePlayback, type VoiceBridge } from './voiceUi'
-import { setNotesMarks, type NoteMark } from './notesUi'
+import { caretAnchor, caretOcc, setVoiceNotes, stopVoicePlayback, type VoiceBridge } from './voiceUi'
+import { quoteOccBefore, setNotesMarks, type NoteMark } from './notesUi'
 import { convertList } from './listOps'
 import type { VoiceNote } from '@/lib/voice'
 import { blockTexts } from './extras'
@@ -91,6 +91,10 @@ export interface EditorHandle {
   refreshLens(): void
   /** 游標所在段落的語音錨點；不在文字段落回 null */
   voiceAnchor(): string | null
+  /** 游標所在段落是同開頭段落中的第幾個（0 起算） */
+  voiceOcc(): number
+  /** 目前選取的引文是全文第幾次出現（0 起算） */
+  noteOcc(quote: string): number
   /** 所有文字區塊（index 與 gotoBlock 一致），逆向大綱用 */
   blockTexts(): { index: number; text: string; skip: boolean }[]
   /** 同步語音便籤清單與刪除回呼 */
@@ -397,6 +401,14 @@ export const MarkdownEditor = forwardRef<EditorHandle, Props>(function MarkdownE
     blockTexts: () => {
       const v = view()
       return v ? blockTexts(v) : []
+    },
+    voiceOcc: () => {
+      const v = view()
+      return v ? caretOcc(v) : 0
+    },
+    noteOcc: (quote) => {
+      const v = view()
+      return v ? quoteOccBefore(v.state.doc, quote, v.state.selection.from) : 0
     },
     voiceAnchor: () => {
       const v = view()

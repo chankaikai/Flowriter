@@ -1617,4 +1617,5 @@ export const DE: Dict = {
   "多選文件或資料夾後可合併成一個新文件：合併前可拖曳調整順序，圖片、標注、語音等資料一起併入新文件的 resource 資料夾；資料夾也可以分別匯出每個文件": "Mehrere Dokumente oder Ordner lassen sich zu einem neuen Dokument zusammenführen: vorher per Ziehen sortieren; Bilder, Anmerkungen, Sprachnotizen und weitere Daten wandern in den resource-Ordner des neuen Dokuments; ein Ordner kann auch jedes seiner Dokumente einzeln exportieren",
   "修正匯出時「在最前面加入目錄」不生效：目錄一律放在一級標題下面，沒有一級標題時用檔名補上": "Behoben: „Inhaltsverzeichnis an den Anfang“ wirkte beim Export nicht – das Verzeichnis steht jetzt immer unter der Überschrift der Ebene 1, ohne Überschrift wird der Dateiname verwendet",
   "移動、複製、重新命名、刪除資料夾式文件時，整個資料夾（含圖片與資料）一起處理": "Beim Verschieben, Kopieren, Umbenennen und Löschen eines Ordner-Dokuments wird der ganze Ordner (mit Bildern und Daten) behandelt",
+  "合併文件時，相同的引文（便條）或相同開頭的段落（語音便籤）會依序掛回各自原本的位置，不再全部掛到第一處；原文件與它的資料不受影響": "Beim Zusammenführen von Dokumenten werden gleiche Zitate (Notizen) und Absätze mit gleichem Anfang (Sprachnotizen) wieder an ihrer ursprünglichen Stelle verankert. Die Originaldokumente und ihre Daten bleiben unverändert"
 }

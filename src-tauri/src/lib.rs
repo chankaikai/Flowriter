@@ -150,7 +150,10 @@ fn docs_merge(c: tauri::State<Gcm>, dir: String, name: String, paths: Vec<String
     let root = std::path::Path::new(&md).parent()?.to_path_buf();
     let pic = root.join("resource").join("pic");
     let mut text = String::new();
+    // prior[i]＝第 i 份來源之前已經併入的正文，用來換算「第幾次出現」
+    let mut prior: Vec<String> = vec![];
     for (i, p) in paths.iter().enumerate() {
+        prior.push(text.clone());
         let body = std::fs::read_to_string(p).unwrap_or_default();
         let doc_dir = std::path::Path::new(p).parent()?;
         let body = merge::rewrite_links(&body, doc_dir, &pic, i);
@@ -167,10 +170,16 @@ fn docs_merge(c: tauri::State<Gcm>, dir: String, name: String, paths: Vec<String
     let mut voice_ids: Vec<String> = vec![];
     for name in ["notes", "locks", "refs", "voice"] {
         let mut acc: Vec<serde_json::Value> = vec![];
-        for p in &paths {
+        for (i, p) in paths.iter().enumerate() {
             let raw = sidecar_read(&c, p, name);
             let fname = std::path::Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            merge::push_unique(&mut acc, merge::entries_of(&raw, &fname));
+            let mut items = merge::entries_of(&raw, &fname);
+            match name {
+                "notes" => merge::shift_occ(&mut items, &prior[i], false),
+                "voice" => merge::shift_occ(&mut items, &prior[i], true),
+                _ => {}
+            }
+            merge::push_unique(&mut acc, items);
         }
         if name == "voice" {
             voice_ids = acc.iter().filter_map(|v| v.get("id").and_then(|i| i.as_str()).map(String::from)).collect();
