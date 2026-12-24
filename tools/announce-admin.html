@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flowriter 後台</title>
+<style>
+:root {
+  --bg: #fbfaf7; --bg-side: #f3f1ec; --bg-elev: #ffffff; --fg: #26241f; --fg-muted: #57534a; --fg-faint: #6e685d;
+  --line: rgba(38,36,31,.09); --line-strong: rgba(38,36,31,.18); --hover: rgba(38,36,31,.06); --active: rgba(38,36,31,.1);
+  --accent: #b5412c; --danger: #b3261e; --warn: #8a5700; --shadow: 0 12px 40px rgba(38,36,31,.14), 0 2px 8px rgba(38,36,31,.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1b19; --bg-side: #171614; --bg-elev: #262522; --fg: #d9d5cc; --fg-muted: #aaa59a; --fg-faint: #959086;
+    --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.15); --hover: rgba(255,255,255,.06); --active: rgba(255,255,255,.1);
+    --accent: #e0715a; --danger: #ff8f84; --warn: #e6b45a; --shadow: 0 16px 48px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.3); color-scheme: dark; }
+}
+/*__THEME__*/
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.lv-red { --ann: #e5484d; } .lv-orange { --ann: #f08a24; } .lv-blue { --ann: #3b82f6; } .lv-green { --ann: #30a46c; }
+
+.btn { height: 30px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--bg-elev); cursor: pointer; transition: background .12s, transform .08s; }
+.btn:hover { background: var(--hover); } .btn:active { transform: scale(.97); } .btn:disabled { opacity: .5; cursor: default; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; } .btn.pri:hover { filter: brightness(1.07); }
+.btn.dng { color: var(--danger); } .btn.sm { height: 26px; padding: 0 10px; font-size: 12.5px; }
+input[type=text], input[type=password], input[type=datetime-local], textarea, select {
+  width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--bg); outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+textarea { resize: vertical; min-height: 80px; line-height: 1.55; }
+label.f { display: block; margin: 12px 0 0; font-size: 12.5px; color: var(--fg-muted); }
+label.f > :last-child { margin-top: 5px; color: var(--fg); }
+.hint { font-size: 12px; color: var(--fg-faint); margin-top: 4px; }
+.row { display: flex; gap: 10px; align-items: center; } .row > * { flex: 1; } .row > .fix { flex: none; }
+.grow { flex: 1; }
+.card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+h2 { margin: 0 0 4px; font-size: 16px; } h3 { margin: 0 0 8px; font-size: 14px; }
+
+/* 解鎖畫面 */
+#lock { min-height: 100%; display: grid; place-items: center; padding: 24px; background: radial-gradient(900px 400px at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent), var(--bg); }
+#lock .box { width: min(420px, 100%); background: var(--bg-elev); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: var(--shadow); padding: 26px; }
+#lock .logo { font: 700 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .12em; color: var(--accent); }
+#lock h1 { margin: 8px 0 2px; font-size: 20px; }
+#lock .err { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); font-size: 13px; }
+#lock .btns { display: flex; gap: 8px; margin-top: 18px; } #lock .btns .btn { flex: 1; height: 36px; }
+
+/* 主畫面 */
+#main { height: 100%; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--bg-side); }
+.top .brand { font-weight: 700; } .top .st { font-size: 12.5px; color: var(--fg-faint); }
+.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg-side); }
+.tab { padding: 9px 14px; border: 0; background: transparent; color: var(--fg-muted); cursor: pointer; border-bottom: 2px solid transparent; font-weight: 600; }
+.tab:hover { color: var(--fg); } .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.pane { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+.split { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; height: 100%; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; height: auto; } }
+.list { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.item { position: relative; text-align: left; padding: 10px 12px 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ann, var(--fg)) 6%, var(--bg-elev)); cursor: pointer; }
+.item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--ann, var(--line-strong)); }
+.item.on { border-color: var(--ann, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ann, var(--accent)) 25%, transparent); }
+.item b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item small { color: var(--fg-faint); font-size: 11.5px; }
+.pill { display: inline-block; padding: 0 7px; margin-right: 4px; border-radius: 999px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--ann, var(--fg)) 16%, transparent); color: var(--ann, var(--fg-muted)); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--ann) 45%, var(--line)); background: transparent; cursor: pointer; font-weight: 600; color: var(--fg-muted); transition: all .12s; }
+.chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--ann); }
+.chip:hover { background: color-mix(in srgb, var(--ann) 10%, transparent); }
+.chip.on { background: var(--ann); border-color: var(--ann); color: #fff; } .chip.on i { background: #fff; }
+.sw { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; }
+.sw input { display: none; } .sw .tr { width: 38px; height: 22px; border-radius: 999px; background: var(--line-strong); position: relative; transition: background .15s; flex: none; }
+.sw .tr::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.sw input:checked + .tr { background: var(--accent); } .sw input:checked + .tr::after { left: 19px; }
+.sw.danger input:checked + .tr { background: var(--danger); }
+.langs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 10px; }
+.lang { padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 12.5px; color: var(--fg-muted); }
+.lang.on { background: var(--active); color: var(--fg); border-color: var(--line-strong); font-weight: 600; } .lang.has::after { content: " •"; color: var(--accent); }
+.two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; } @media (max-width: 1100px) { .two { grid-template-columns: 1fr; } }
+.os { display: flex; gap: 14px; margin-top: 6px; } .os label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.warn { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 13px; background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--fg); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.ok { color: #2f9e63; } .bad { color: var(--danger); }
+.log { white-space: pre-wrap; font: 12.5px/1.6 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; max-height: 260px; overflow: auto; }
+.feat { margin-bottom: 12px; border-left: 4px solid var(--ok, #2f9e63); } .feat.off { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 5%, var(--bg-elev)); }
+.pick { max-height: 150px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; background: var(--bg); }
+.pick button { display: flex; width: 100%; gap: 8px; padding: 5px 10px; border: 0; background: transparent; cursor: pointer; text-align: left; font-size: 12.5px; }
+.pick button:hover { background: var(--hover); } .pick code { color: var(--fg-faint); margin-left: auto; }
+code, .mono { font-family: ui-monospace, Consolas, monospace; }
+.toast { position: fixed; right: 18px; bottom: 18px; padding: 10px 14px; border-radius: 10px; background: var(--fg); color: var(--bg); box-shadow: var(--shadow); z-index: 20; font-size: 13px; }
+
+/* 預覽：與軟體裡完全相同的外觀 */
+.pv-wrap { background: var(--bg-side); border: 1px dashed var(--line-strong); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.ann-item { position: relative; padding: 10px 12px 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ann) 7%, var(--bg-elev)); }
+.ann-item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--ann); }
+.ann-item h4 { margin: 6px 0 2px; font-size: 14px; } .ann-item p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--fg-muted); white-space: pre-wrap; }
+.ann-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--ann); background: color-mix(in srgb, var(--ann) 16%, transparent); }
+.ann-link { margin-top: 6px; color: var(--ann); font-size: 12.5px; font-weight: 600; }
+.ann-pop { position: relative; width: min(420px, 100%); border-radius: 16px; background: color-mix(in srgb, var(--ann) 5%, var(--bg-elev)); border: 1px solid color-mix(in srgb, var(--ann) 35%, var(--line-strong)); box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--ann) 10%, transparent); overflow: hidden; }
+.ann-pop-band { height: 6px; background: linear-gradient(90deg, var(--ann), color-mix(in srgb, var(--ann) 45%, transparent)); }
+.ann-pop-x { position: absolute; top: 14px; right: 12px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--bg-elev); color: var(--fg-muted); }
+.ann-pop-body { padding: 18px 20px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ann-pop-ico { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: #fff; background: var(--ann); font-size: 20px; }
+.ann-pop h3 { margin: 4px 0 0; font-size: 17px; padding-right: 34px; } .ann-pop p { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--fg-muted); white-space: pre-wrap; }
+.ann-pop .go { margin-top: 6px; padding: 6px 16px; border-radius: 8px; background: var(--ann); color: #fff; font-weight: 600; font-size: 13px; }
+</style>
+</head>
+<body>
+<section id="lock" hidden></section>
+<section id="main" hidden></section>
+<div id="toast" class="toast" hidden></div>
+<script>
+'use strict';
+// 公告與功能開關的核心：不依賴任何模組（可被軟體、後台網頁、倉庫 Action 共用）。
+// 檔案格式：{ v, iv, ct, sig }。ct 是 AES-GCM 加密後的 JSON，sig 是對 iv+ct 的 ECDSA P-256 簽名。
+// 先驗簽、再解密：簽名不對的內容一律丟棄，所以沒有私鑰的人無法偽造公告或遠端關閉功能。
+
+const LEVELS = ['red', 'orange', 'blue', 'green']         
+                                           
+const LEVEL_RANK                        = { red: 0, orange: 1, blue: 2, green: 3 }
+const LANGS = ['zh-TW', 'zh-CN', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'it', 'pt', 'ru', 'ar', 'hi']         
+
+                         
+            
+              
+                
+            
+                  
+                 
+                 
+               
+                               
+                              
+                                                        
+ 
+                                
+            
+               
+              
+                 
+                                                  
+                
+ 
+                          
+      
+                                      
+             
+                
+                   
+                           
+ 
+                           
+      
+            
+            
+             
+ 
+
+/* ------------------------------ base64 ------------------------------ */
+function b64e(buf                          )         {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf)
+  let s = ''
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+function b64d(s        )             {
+  const bin = atob(s)
+  const u = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i)
+  return u
+}
+const te = new TextEncoder()
+const td = new TextDecoder()
+const subtle = ()               => globalThis.crypto.subtle
+const cat = (a            , b            )             => {
+  const o = new Uint8Array(a.length + b.length)
+  o.set(a, 0)
+  o.set(b, a.length)
+  return o
+}
+const ECDSA = { name: 'ECDSA', hash: 'SHA-256' }
+
+async function aesKey(appKeyB64        , usage                       )                     {
+  return subtle().importKey('raw', b64d(appKeyB64)                , 'AES-GCM', false, [usage])
+}
+
+/* ------------------------------ 校驗 ------------------------------ */
+const str = (x         , max        )         => (typeof x === 'string' ? x.slice(0, max) : '')
+function textMap(x         , max        )                         {
+  const out                         = {}
+  if (x && typeof x === 'object') for (const [k, v] of Object.entries(x                           )) if (typeof v === 'string' && v.trim()) out[k.slice(0, 12)] = v.slice(0, max)
+  return out
+}
+const num = (x         )                     => (typeof x === 'number' && Number.isFinite(x) ? x : undefined)
+
+/** 把未知輸入整理成安全的 Payload；欄位不合法就丟掉，整體不合法就丟出錯誤。 */
+function normalizePayload(x         )          {
+  const o = x                           
+  if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('格式版本不符')
+  const notices           = []
+  for (const r of Array.isArray(o.notices) ? (o.notices                             ) : []) {
+    const id = str(r?.id, 64)
+    const level = LEVELS.includes(r?.level         ) ? (r.level         ) : null
+    const title = textMap(r?.title, 200)
+    if (!id || !level || !Object.keys(title).length) continue
+    const link = r.link                                                  
+    const url = typeof link?.url === 'string' && /^https:\/\//i.test(link.url) ? link.url.slice(0, 500) : ''
+    notices.push({
+      id,
+      level,
+      popup: r.popup === true,
+      ts: num(r.ts) ?? 0,
+      ...(num(r.expires) ? { expires: num(r.expires) } : {}),
+      ...(str(r.minVer, 20) ? { minVer: str(r.minVer, 20) } : {}),
+      ...(str(r.maxVer, 20) ? { maxVer: str(r.maxVer, 20) } : {}),
+      ...(Array.isArray(r.os) && r.os.length ? { os: (r.os             ).map((s) => str(s, 12)).filter(Boolean) } : {}),
+      title,
+      body: textMap(r.body, 4000),
+      ...(url ? { link: { url, label: textMap(link?.label, 60) } } : {})
+    })
+  }
+  const features                  = []
+  for (const r of Array.isArray(o.features) ? (o.features                             ) : []) {
+    const id = str(r?.id, 64)
+    if (!id) continue
+    const cmds = (Array.isArray(r.cmds) ? (r.cmds             ) : []).map((s) => str(s, 80)).filter(Boolean)
+    features.push({ id, label: str(r.label, 80) || id, off: r.off === true, ...(str(r.reason, 300) ? { reason: str(r.reason, 300) } : {}), cmds })
+  }
+  return { v: 1, seq: num(o.seq) ?? 0, issued: num(o.issued) ?? 0, notices, features }
+}
+
+/* ------------------------------ 封裝 / 開封 ------------------------------ */
+async function seal(payload         , appKeyB64        , privateJwk            )                    {
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv                 }, await aesKey(appKeyB64, 'encrypt'), te.encode(JSON.stringify(payload))                ))
+  const key = await subtle().importKey('jwk', privateJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+  const sig = new Uint8Array(await subtle().sign(ECDSA, key, cat(iv, ct)                ))
+  return { v: 1, iv: b64e(iv), ct: b64e(ct), sig: b64e(sig) }
+}
+
+async function open(env         , appKeyB64        , publicJwk            )                   {
+  const e = env            
+  if (!e || e.v !== 1 || typeof e.iv !== 'string' || typeof e.ct !== 'string' || typeof e.sig !== 'string') throw new Error('信封格式不對')
+  const iv = b64d(e.iv)
+  const ct = b64d(e.ct)
+  const pub = await subtle().importKey('jwk', publicJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+  const ok = await subtle().verify(ECDSA, pub, b64d(e.sig)                , cat(iv, ct)                )
+  if (!ok) throw new Error('簽名驗證失敗')
+  const plain = await subtle().decrypt({ name: 'AES-GCM', iv: iv                 }, await aesKey(appKeyB64, 'decrypt'), ct                )
+  return normalizePayload(JSON.parse(td.decode(plain)))
+}
+
+/* ------------------------------ 篩選與排序 ------------------------------ */
+function cmpVer(a        , b        )         {
+  const pa = a.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0)
+  const pb = b.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0)
+  for (let i = 0; i < Math.max(pa.length, pb.length, 3); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (d) return d < 0 ? -1 : 1
+  }
+  return 0
+}
+                      
+             
+                 
+            
+ 
+function noticeActive(n        , c     )          {
+  if (n.expires && n.expires < c.now) return false
+  if (n.ts && n.ts > c.now + 5 * 60_000) return false
+  if (n.minVer && c.version && cmpVer(c.version, n.minVer) < 0) return false
+  if (n.maxVer && c.version && cmpVer(c.version, n.maxVer) > 0) return false
+  if (n.os && n.os.length && !n.os.includes(c.os)) return false
+  return true
+}
+/** 紅 > 橙 > 藍 > 綠；同級新的在前。 */
+function activeNotices(p                , c     )           {
+  if (!p) return []
+  return p.notices.filter((n) => noticeActive(n, c)).sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || b.ts - a.ts)
+}
+/** 依介面語言挑文字：完全相同 → 同語系 → 英文 → 繁中 → 任一種。 */
+function pickText(m                                    , lang        )         {
+  if (!m) return ''
+  if (m[lang]) return m[lang]
+  const base = lang.split('-')[0]
+  const hit = Object.keys(m).find((k) => k.split('-')[0] === base)
+  return (hit && m[hit]) || m.en || m['zh-TW'] || Object.values(m)[0] || ''
+}
+
+/* ------------------------------ 功能開關 ------------------------------ */
+function globMatch(pattern        , id        )          {
+  return pattern.endsWith('*') ? id.startsWith(pattern.slice(0, -1)) : pattern === id
+}
+function offSwitches(p                )                  {
+  return p ? p.features.filter((f) => f.off) : []
+}
+function cmdOff(p                , id        )                       {
+  for (const f of offSwitches(p)) if (f.cmds.some((g) => globMatch(g, id))) return f
+  return null
+}
+
+/* ------------------------------ 後台保險箱 ------------------------------ */
+                        
+           
+            
+            
+            
+ 
+async function vaultKey(account        , pass        , pin        , salt            , iter        )                     {
+  const base = await subtle().importKey('raw', te.encode([account.trim().toLowerCase(), pass, pin].join('\u0000'))                , 'PBKDF2', false, ['deriveKey'])
+  return subtle().deriveKey({ name: 'PBKDF2', salt: salt                , iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+/** 帳號、密碼、驗證口令三項缺一不可；任何一項不對都只會得到「解不開」，不會透露是哪一項錯。 */
+async function vaultSeal(data         , account        , pass        , pin        , iter = 310_000)                 {
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16))
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  const key = await vaultKey(account, pass, pin, salt, iter)
+  const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv: iv                 }, key, te.encode(JSON.stringify(data))                ))
+  return { s: b64e(salt), iv: b64e(iv), it: iter, ct: b64e(ct) }
+}
+async function vaultOpen   (v       , account        , pass        , pin        )             {
+  const key = await vaultKey(account, pass, pin, b64d(v.s), v.it)
+  const plain = await subtle().decrypt({ name: 'AES-GCM', iv: b64d(v.iv)                 }, key, b64d(v.ct)                )
+  return JSON.parse(td.decode(plain))     
+}
+
+// 公告通道的公開參數。這裡沒有任何秘密：
+// - APP_KEY 只是讓倉庫裡的檔案不能被一眼看穿（混淆，不是保密）；
+// - PUBLIC_JWK 用來驗證簽名：只有持有私鑰的人發出的公告和功能開關才會被接受。
+const APP_KEY_B64 = 'DMs0VuNn/3JU9ALqNw+XynrLu9pYJxPAAJe1OHdwrgY='
+const PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'ZotHSW_vxOescA0_WSDuCXtoMvMCU85UG6gfEBe2Szw', y: 'pmkNt0UplOlb82Bo0mEf0hilMaNh5AB-xh0yxftH5Zw', ext: true, key_ops: ['verify'] }
+const DEFAULT_REPO = 'chankaikai/Flowriter'
+const DEFAULT_BRANCH = 'main'
+const DEFAULT_PATH = '.github/.cache/fw-n.dat'
+const DEFAULT_SOURCES = [
+  `https://raw.githubusercontent.com/${DEFAULT_REPO}/${DEFAULT_BRANCH}/${DEFAULT_PATH}`,
+  `https://cdn.jsdelivr.net/gh/${DEFAULT_REPO}@${DEFAULT_BRANCH}/${DEFAULT_PATH}`
+]
+
+const CATALOG = [{"id":"file.new","title":"新建文件"},{"id":"file.open","title":"開啟檔案…"},{"id":"doc.compare","title":"文件比對…"},{"id":"file.newWindow","title":"新視窗"},{"id":"tree.open","title":"開啟文件樹"},{"id":"tree.close","title":"關閉文件樹（不關閉已開啟的文件）"},{"id":"tree.change","title":"更換文件樹資料夾…"},{"id":"file.openFolder","title":"開啟資料夾…"},{"id":"tab.close","title":"關閉分頁"},{"id":"tab.next","title":"下一個分頁"},{"id":"tab.prev","title":"上一個分頁"},{"id":"file.save","title":"儲存"},{"id":"file.saveAs","title":"另存為…"},{"id":"export.html","title":"匯出為 HTML…"},{"id":"file.print","title":"列印…"},{"id":"export.pdf","title":"匯出為 PDF…"},{"id":"export.docx","title":"匯出為 Word…"},{"id":"export.app","title":"打包成互動網頁（表格可改、圖表與數字即時更新）…"},{"id":"export.png","title":"匯出為分享長圖…"},{"id":"export.cards","title":"匯出為輪播圖 3:4（ZIP）…"},{"id":"export.cards45","title":"匯出為輪播圖 4:5（ZIP）…"},{"id":"export.cardsPng","title":"匯出為輪播圖（多張 PNG，存到資料夾）…"},{"id":"export.md","title":"匯出為 Markdown…"},{"id":"nav.quickOpen","title":"快速開啟檔案"},{"id":"nav.recent","title":"最近開啟…"},{"id":"nav.commands","title":"命令面板"},{"id":"nav.find","title":"查找"},{"id":"nav.replace","title":"替換"},{"id":"nav.folderSearch","title":"在資料夾中搜尋"},{"id":"nav.outline","title":"顯示大綱"},{"id":"nav.files","title":"顯示文件樹"},{"id":"view.sidebar","title":"切換側邊欄"},{"id":"view.source","title":"切換源碼模式"},{"id":"view.focus","title":"聚焦模式"},{"id":"view.typewriter","title":"打字機模式"},{"id":"view.fullscreen","title":"全螢幕"},{"id":"view.zoomIn","title":"放大字體"},{"id":"view.zoomOut","title":"縮小字體"},{"id":"view.theme","title":"切換主題"},{"id":"theme.system","title":"主題：跟隨系統"},{"id":"view.reading","title":"閱讀模式"},{"id":"view.sticky","title":"迷你置頂便籤模式"},{"id":"doc.resumeHint","title":"添加接續提示（記住目前位置，下次打開時回到這裡）"},{"id":"workspace.left","title":"目前面板：停靠到左側"},{"id":"workspace.float","title":"目前面板：浮動視窗"},{"id":"workspace.right","title":"目前面板：停靠到右側"},{"id":"workspace.reset","title":"重置工作區佈局"},{"id":"panel.history","title":"版本時光機"},{"id":"panel.ai","title":"AI 改寫選取文字"},{"id":"panel.focus","title":"番茄鐘"},{"id":"panel.ambient","title":"氛圍音"},{"id":"panel.dashboard","title":"寫作儀表板"},{"id":"panel.radar","title":"本地知識雷達"},{"id":"panel.kb","title":"知識庫：問答、查重、自動大綱"},{"id":"panel.reverse","title":"逆向大綱與重複段落（AI）"},{"id":"panel.refs","title":"參考資料抽屜"},{"id":"doc.audit","title":"文件體檢：數字一致性＋重跑代碼塊"},{"id":"doc.seal","title":"封存目前文件（重跑代碼並簽名）"},{"id":"doc.perf","title":"效能自檢（量一下這份文件各步驟花多久）"},{"id":"doc.verifyseal","title":"驗證封存（文件與計算結果有沒有被改過）"},{"id":"doc.collab","title":"區域網路協作（同一個 Wi-Fi 一起編輯，不經雲端）"},{"id":"doc.ask","title":"問本機文件（用一句話找資料夾裡的段落）"},{"id":"doc.replay","title":"書寫回放（看這份文件怎麼寫出來的）"},{"id":"doc.univerguide","title":"開啟試算表（univer）使用指南"},{"id":"doc.syntaxhelp","title":"語法說明與示範（univer、chart、sql、@data、綁定、題註、樂譜…）"},{"id":"doc.depgraph","title":"依賴圖：表格、代碼、圖表的關聯與依序重跑"},{"id":"panel.runner","title":"執行游標所在的代碼塊（JavaScript／Python）"},{"id":"panel.resumes","title":"接續列表"},{"id":"panel.notes","title":"頁邊便條"},{"id":"panel.tasks","title":"任務收集"},{"id":"panel.vault","title":"時間膠囊與加密抽屜"},{"id":"doc.milestone","title":"標記目前版本為里程碑…"},{"id":"panel.diag","title":"排版檢驗、文風與 AI 檢查"},{"id":"panel.clips","title":"剪貼簿收集"},{"id":"view.lens","title":"讀者視角（標出未解釋的縮寫與跳躍的轉折）"},{"id":"insert.voice","title":"錄製語音便籤（釘在游標所在段落）"},{"id":"view.weight","title":"顯示／隱藏段落權重"},{"id":"nav.graph","title":"連結關係圖"},{"id":"file.git","title":"發佈到 Git（GitHub／Gitee…）…"},{"id":"image.uploadAll","title":"上傳本文的本地圖片到圖床"},{"id":"doc.speak","title":"朗讀校對（選取處或從游標開始）"},{"id":"panel.links","title":"連結與反向連結"},{"id":"app.about","title":"關於 Flowriter／說明與回饋"},{"id":"app.checkUpdate","title":"檢查更新"},{"id":"view.lineHeight","title":"行高設定（段落內／段落間／清單）"},{"id":"tool.aiModel","title":"AI 模型設定"},{"id":"app.settings","title":"偏好設定"},{"id":"edit.cut","title":"剪下"},{"id":"edit.copy","title":"複製"},{"id":"edit.paste","title":"貼上"},{"id":"edit.selectAll","title":"全選"},{"id":"edit.lock","title":"鎖定／解鎖游標所在段落"},{"id":"inbox.capture","title":"快速收集到收件匣…"},{"id":"inbox.open","title":"開啟收件匣檔案"},{"id":"app.quit","title":"結束"},{"id":"edit.undo","title":"復原"},{"id":"edit.redo","title":"重做"},{"id":"fmt.strong","title":"粗體"},{"id":"fmt.em","title":"斜體"},{"id":"fmt.strike","title":"刪除線"},{"id":"fmt.code","title":"行內代碼"},{"id":"fmt.wikilink","title":"插入筆記連結 [[ ]]"},{"id":"fmt.link","title":"插入鏈接"},{"id":"fmt.h1","title":"標題 1"},{"id":"fmt.h2","title":"標題 2"},{"id":"fmt.h3","title":"標題 3"},{"id":"fmt.h4","title":"標題 4"},{"id":"fmt.h5","title":"標題 5"},{"id":"fmt.h6","title":"標題 6"},{"id":"fmt.p","title":"正文段落"},{"id":"fmt.quote","title":"引用"},{"id":"fmt.ul","title":"無序列表"},{"id":"fmt.ol","title":"有序列表"},{"id":"fmt.task","title":"任務列表"},{"id":"fmt.codeblock","title":"代碼塊"},{"id":"fmt.math","title":"數學公式塊"},{"id":"fmt.table","title":"插入表格"},{"id":"fmt.toc","title":"插入目錄 [TOC]"},{"id":"fmt.footnote","title":"腳註（新建／引用）"},{"id":"table.sortAsc","title":"表格依目前欄位升序排序"},{"id":"table.sortDesc","title":"表格依目前欄位降序排序"},{"id":"fmt.bilingual","title":"插入雙語對照"},{"id":"fmt.callout","title":"插入提示框"},{"id":"fmt.callout.tip","title":"提示框：提醒"},{"id":"fmt.callout.warning","title":"提示框：警告"},{"id":"fmt.callout.important","title":"提示框：重點"},{"id":"fmt.callout.note","title":"提示框：備註"},{"id":"fmt.callout.summary","title":"提示框：總結"},{"id":"fmt.callout.quote","title":"提示框：引言"},{"id":"fmt.frontmatter.remove","title":"移除前置資料"},{"id":"fmt.frontmatter","title":"前置資料（插入／移除）"},{"id":"fmt.hr","title":"分隔線"},{"id":"guide.index","title":"指南：指南手冊總覽"},{"id":"guide.univer","title":"指南：試算表（univer）使用指南"},{"id":"guide.sonify","title":"指南：數據旋律"},{"id":"guide.music","title":"指南：樂譜總覽（五線譜、簡譜、六線譜、工尺譜）"},{"id":"guide.jianpu","title":"指南：簡譜語法"},{"id":"guide.tab","title":"指南：六線譜語法"},{"id":"guide.gongche","title":"指南：工尺譜語法"},{"id":"guide.lilypond","title":"指南：LilyPond 排版"},{"id":"guide.mei","title":"指南：MEI 與 MusicXML"},{"id":"guide.collab","title":"指南：區域網路協作"},{"id":"guide.ask","title":"指南：問本機文件"},{"id":"guide.seal","title":"指南：封存與驗證"},{"id":"guide.replay","title":"指南：書寫回放"},{"id":"guide.app","title":"指南：互動網頁匯出"}];
+const PROTECTED = ['nav.commands', 'app.settings', 'app.about', 'app.checkUpdate', 'file.save', 'file.open', 'file.new'];
+const LEVEL_INFO = { red: ['緊急', '最高優先級'], orange: ['重要', '高優先級'], blue: ['通知', '一般'], green: ['提示', '最低優先級'] };
+const LANG_NAME = { 'zh-TW': '繁體中文', 'zh-CN': '简体中文', en: 'English', ja: '日本語', ko: '한국어', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', pt: 'Português', ru: 'Русский', ar: 'العربية', hi: 'हिन्दी' };
+const VAULT_KEY = 'fw.admin.vault';
+const FAIL_KEY = 'fw.admin.fail';
+
+/* ---------- 小工具 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === false || v == null) continue;
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
+const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const fmtLocal = (ts) => { if (!ts) return ''; const d = new Date(ts - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+const fromLocal = (s) => (s ? new Date(s).getTime() : undefined);
+
+/* ---------- 對話框（不用瀏覽器內建的 confirm/prompt，桌面軟體的內嵌網頁裡它們不一定能用） ---------- */
+function dialog(msg, withInput, danger) {
+  return new Promise((res) => {
+    const inp = withInput ? h('textarea', { rows: 4, class: 'mono', spellcheck: 'false' }) : null;
+    const done = (v) => { ov.remove(); res(v); };
+    const ov = h('div', { style: 'position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,10,12,.45);padding:20px' },
+      h('div', { class: 'card', style: 'width:min(420px,100%);box-shadow:var(--shadow)' }, h('div', { style: 'white-space:pre-wrap;margin-bottom:12px' }, msg), inp,
+        h('div', { class: 'row', style: 'margin-top:14px;justify-content:flex-end' }, h('button', { class: 'btn fix', onclick: () => done(withInput ? null : false) }, '取消'),
+          h('button', { class: 'btn fix ' + (danger ? 'dng' : 'pri'), onclick: () => done(withInput ? inp.value : true) }, '確定'))));
+    document.body.append(ov); (inp || ov.querySelector('.btn.pri,.btn.dng')).focus();
+  });
+}
+const confirmX = (m, danger) => dialog(m, false, danger);
+const promptX = (m) => dialog(m, true, false);
+
+/* ---------- 狀態 ---------- */
+const S = { cfg: null, cred: null, payload: { v: 1, seq: 0, issued: 0, notices: [], features: [] }, sha: null, sel: 0, lang: 'zh-TW', tab: 'notices', loaded: false, dirty: false, log: '' };
+const markDirty = () => { S.dirty = true; renderTop(); };
+
+/* ---------- 解鎖 / 初次設定 ---------- */
+function failDelay() { const n = Number(store.get(FAIL_KEY) || 0); return Math.min(60, n ? 2 ** (n - 1) : 0); }
+function renderLock(err) {
+  const vault = store.get(VAULT_KEY);
+  const first = !vault;
+  const root = $('#lock'); root.replaceChildren(); root.hidden = false; $('#main').hidden = true;
+  const acc = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false' });
+  const pw = h('input', { type: 'password', autocomplete: 'off' });
+  const pin = h('input', { type: 'password', autocomplete: 'off' });
+  const cfg = first ? {
+    key: h('textarea', { rows: 4, spellcheck: 'false', placeholder: '貼上私鑰 JSON，或選擇檔案', class: 'mono' }),
+    file: h('input', { type: 'file', accept: '.json,application/json' }),
+    token: h('input', { type: 'password', autocomplete: 'off', placeholder: 'github_pat_… 或 ghp_…' }),
+    repo: h('input', { type: 'text', value: DEFAULT_REPO }), branch: h('input', { type: 'text', value: DEFAULT_BRANCH }), path: h('input', { type: 'text', value: DEFAULT_PATH })
+  } : null;
+  if (cfg) cfg.file.addEventListener('change', async () => { const f = cfg.file.files[0]; if (f) cfg.key.value = await f.text(); });
+  const msg = h('div', { class: 'err', hidden: !err }, err || '');
+  const go = async () => {
+    const wait = failDelay();
+    if (!first && wait) return showErr(`請稍候 ${wait} 秒再試`);
+    btn.disabled = true;
+    try {
+      if (first) {
+        if (!acc.value.trim() || pw.value.length < 8 || !pin.value) throw new Error('帳號、密碼（至少 8 個字元）與驗證口令都要填');
+        const priv = JSON.parse(cfg.key.value.trim());
+        await checkKeyPair(priv);
+        const c = { priv, token: cfg.token.value.trim(), repo: cfg.repo.value.trim(), branch: cfg.branch.value.trim() || 'main', path: cfg.path.value.trim(), translate: { url: '', key: '', model: '' } };
+        if (!c.token) throw new Error('請填入 GitHub 令牌');
+        store.set(VAULT_KEY, JSON.stringify(await vaultSeal(c, acc.value, pw.value, pin.value)));
+        S.cfg = c; S.cred = [acc.value, pw.value, pin.value];
+      } else {
+        try { S.cfg = await vaultOpen(JSON.parse(vault), acc.value, pw.value, pin.value); } catch { store.set(FAIL_KEY, String(Number(store.get(FAIL_KEY) || 0) + 1)); throw new Error('驗證失敗'); }
+        S.cred = [acc.value, pw.value, pin.value];
+      }
+      store.set(FAIL_KEY, '0');
+      root.hidden = true; enter();
+    } catch (e) { btn.disabled = false; showErr(e.message || String(e)); }
+  };
+  const showErr = (m) => { msg.hidden = false; msg.textContent = m; };
+  const btn = h('button', { class: 'btn pri', onclick: go }, first ? '建立保險箱並進入' : '解鎖');
+  for (const el of [acc, pw, pin]) el.addEventListener('keydown', (e) => e.key === 'Enter' && go());
+  root.append(h('div', { class: 'box' },
+    h('div', { class: 'logo' }, 'FLOWRITER · ADMIN'),
+    h('h1', {}, first ? '初次設定' : '管理員驗證'),
+    h('div', { class: 'hint' }, first ? '這些資料會用你設定的三項憑證加密後，只存在這台電腦的瀏覽器裡。' : '請輸入帳號、密碼與驗證口令。'),
+    h('label', { class: 'f' }, '帳號', acc), h('label', { class: 'f' }, '密碼', pw), h('label', { class: 'f' }, '驗證口令', pin),
+    cfg && h('div', {},
+      h('label', { class: 'f' }, '簽名私鑰（只有你持有，用來證明公告是你發的）', cfg.key, cfg.file),
+      h('label', { class: 'f' }, 'GitHub 令牌（Fine-grained，只授權這個倉庫的「Contents：讀寫」）', cfg.token),
+      h('div', { class: 'row' }, h('label', { class: 'f' }, '倉庫', cfg.repo), h('label', { class: 'f fix', style: 'width:110px' }, '分支', cfg.branch)),
+      h('label', { class: 'f' }, '公告檔案路徑', cfg.path)),
+    msg, h('div', { class: 'btns' }, btn,
+      !first && h('button', { class: 'btn dng', onclick: () => { confirmX('清除這台電腦上的保險箱？私鑰與令牌都會被刪除，需要重新匯入。', true).then((ok) => { if (ok) { localStorage.removeItem(VAULT_KEY); renderLock(); } }); } }, '重設'))));
+  acc.focus();
+}
+async function checkKeyPair(priv) {
+  if (priv.kty !== 'EC' || !priv.d) throw new Error('這不是有效的私鑰 JSON');
+  const probe = await seal({ v: 1, seq: 0, issued: 0, notices: [], features: [] }, APP_KEY_B64, priv);
+  try { await open(probe, APP_KEY_B64, PUBLIC_JWK); } catch { throw new Error('這把私鑰和軟體內建的公鑰不是一對：發出去的內容軟體不會接受'); }
+}
+async function saveVault() { store.set(VAULT_KEY, JSON.stringify(await vaultSeal(S.cfg, ...S.cred))); }
+
+/* ---------- GitHub ---------- */
+const api = (p, o = {}) => fetch('https://api.github.com' + p, { ...o, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + S.cfg.token, 'X-GitHub-Api-Version': '2022-11-28', ...(o.headers || {}) } });
+const b64s = (s) => b64e(new TextEncoder().encode(s));
+async function loadRemote() {
+  const { repo, branch, path } = S.cfg;
+  const r = await api(`/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`);
+  if (r.status === 404) { S.sha = null; S.loaded = true; log('遠端還沒有公告檔案，會在第一次發布時建立。'); return; }
+  if (!r.ok) throw new Error(`讀取失敗（${r.status}）：${r.status === 401 || r.status === 403 ? '令牌無效或權限不足' : '請檢查倉庫與分支'}`);
+  const j = await r.json(); S.sha = j.sha;
+  const env = JSON.parse(new TextDecoder().decode(b64d(j.content.replace(/\s/g, ''))));
+  S.payload = await open(env, APP_KEY_B64, PUBLIC_JWK); S.loaded = true; S.dirty = false;
+  log(`已讀取遠端：${S.payload.notices.length} 則公告、${S.payload.features.length} 個功能開關（版本 ${S.payload.seq}）。`);
+}
+function log(m) { S.log += `[${new Date().toLocaleTimeString()}] ${m}\n`; const el = $('#logbox'); if (el) { el.textContent = S.log; el.scrollTop = el.scrollHeight; } }
+function problems() {
+  const out = [];
+  S.payload.notices.forEach((n, i) => {
+    if (!n.title['zh-TW']?.trim()) out.push(`第 ${i + 1} 則公告缺少繁體中文標題`);
+    if (n.link && !/^https:\/\//i.test(n.link.url || '')) out.push(`「${n.title['zh-TW'] || i + 1}」的連結必須是 https 網址`);
+    if (n.minVer && n.maxVer && cmpVer(n.minVer, n.maxVer) > 0) out.push(`「${n.title['zh-TW'] || i + 1}」的最低版本大於最高版本`);
+  });
+  S.payload.features.forEach((f) => {
+    if (!f.cmds.length) out.push(`功能開關「${f.label}」沒有指定任何命令`);
+    const hit = f.off ? f.cmds.filter((c) => PROTECTED.includes(c)) : [];
+    if (hit.length) out.push(`「${f.label}」包含受保護命令 ${hit.join('、')}（軟體會忽略它們）`);
+  });
+  return out;
+}
+async function publish() {
+  const bad = problems().filter((p) => !p.includes('受保護'));
+  if (bad.length) return toast('請先修正：' + bad[0]);
+  const offs = S.payload.features.filter((f) => f.off);
+  if (offs.length && !(await confirmX(`目前有 ${offs.length} 個功能處於「關閉」狀態，發布後所有用戶的軟體都會隱藏它們。確定發布？`, true))) return;
+  const p = { ...S.payload, v: 1, seq: Math.floor(Date.now() / 1000), issued: Date.now() };
+  const env = await seal(p, APP_KEY_B64, S.cfg.priv);
+  const body = JSON.stringify(env);
+  const { repo, branch, path } = S.cfg;
+  const url = `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const put = async () => api(url, { method: 'PUT', body: JSON.stringify({ message: 'chore: sync', content: b64s(body), branch, ...(S.sha ? { sha: S.sha } : {}) }) });
+  let r = await put();
+  if (r.status === 409 || r.status === 422) { const g = await api(url + '?ref=' + encodeURIComponent(branch)); if (g.ok) { S.sha = (await g.json()).sha; r = await put(); } }
+  if (!r.ok) { const t = await r.text(); log('發布失敗：' + r.status + ' ' + t.slice(0, 200)); return toast('發布失敗（' + r.status + '）'); }
+  S.sha = (await r.json()).content.sha; S.payload = p; S.dirty = false;
+  log('發布成功。軟體通常在幾分鐘內拉到（GitHub 有短暫快取；備用鏡像可能更久）。'); toast('已發布'); render();
+}
+
+/* ---------- 主畫面 ---------- */
+async function enter() {
+  const m = $('#main'); m.hidden = false; renderShell();
+  try { await loadRemote(); } catch (e) { log(String(e.message || e)); toast('連線失敗：' + (e.message || e), 5000); }
+  render();
+}
+function renderShell() {
+  const m = $('#main'); m.replaceChildren(h('div', { class: 'top', id: 'top' }), h('div', { class: 'tabs', id: 'tabs' }), h('div', { class: 'pane', id: 'pane' }));
+  render();
+}
+function renderTop() {
+  const t = $('#top'); if (!t) return;
+  t.replaceChildren(h('span', { class: 'brand' }, 'Flowriter 後台'), h('span', { class: 'st' }, `${S.cfg.repo} · ${S.cfg.branch}`),
+    h('span', { class: 'grow' }), S.dirty && h('span', { class: 'st bad' }, '● 有未發布的修改'),
+    h('button', { class: 'btn sm', onclick: async () => { if (S.dirty && !(await confirmX('有未發布的修改，重新讀取會丟掉它們。繼續？', true))) return; try { await loadRemote(); } catch (e) { log(e.message); } render(); } }, '重新讀取'),
+    h('button', { class: 'btn sm pri', onclick: () => setTab('publish') }, '發布…'),
+    h('button', { class: 'btn sm', onclick: () => { S.cfg = null; S.cred = null; renderLock(); } }, '鎖定'));
+}
+function setTab(t) { S.tab = t; render(); }
+function render() {
+  renderTop();
+  const tabs = [['notices', '公告'], ['features', '功能開關'], ['conn', '連線與密鑰'], ['publish', '發布']];
+  $('#tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => setTab(k) }, l, k === 'features' && S.payload.features.some((f) => f.off) ? ' ⚠' : '')));
+  const pane = $('#pane'); pane.replaceChildren();
+  ({ notices: viewNotices, features: viewFeatures, conn: viewConn, publish: viewPublish })[S.tab](pane);
+}
+
+/* ---------- 公告 ---------- */
+function newNotice() { return { id: uid(), level: 'blue', popup: false, ts: Date.now(), title: { 'zh-TW': '' }, body: {} }; }
+function viewNotices(pane) {
+  const ns = S.payload.notices; if (S.sel >= ns.length) S.sel = Math.max(0, ns.length - 1);
+  const list = h('div', { class: 'list' },
+    h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => { ns.unshift(newNotice()); S.sel = 0; markDirty(); render(); } }, '＋ 新公告')),
+    ...ns.map((n, i) => h('button', { class: `item lv-${n.level}` + (i === S.sel ? ' on' : ''), onclick: () => { S.sel = i; render(); } },
+      h('div', {}, h('span', { class: 'pill' }, LEVEL_INFO[n.level][0]), n.popup && h('span', { class: 'pill' }, '彈窗'), n.expires && n.expires < Date.now() && h('span', { class: 'pill' }, '已過期')),
+      h('b', {}, n.title['zh-TW'] || '（未命名）'), h('small', {}, new Date(n.ts).toLocaleString()))),
+    !ns.length && h('div', { class: 'hint' }, '還沒有公告。'));
+  pane.append(h('div', { class: 'split' }, list, ns.length ? editNotice(ns[S.sel]) : h('div', { class: 'card hint' }, '按左上角「＋ 新公告」開始。')));
+}
+function editNotice(n) {
+  const L = S.lang; const set = (fn) => (e) => { fn(e); markDirty(); };
+  const t = h('input', { type: 'text', value: n.title[L] || '', placeholder: L === 'zh-TW' ? '標題（必填）' : '留空＝改用繁體中文或英文', oninput: set((e) => { n.title[L] = e.target.value; if (!e.target.value) delete n.title[L]; pv(); }) });
+  const b = h('textarea', { rows: 6, placeholder: '內容', oninput: set((e) => { n.body[L] = e.target.value; if (!e.target.value) delete n.body[L]; pv(); }) }); b.value = n.body[L] || '';
+  const lk = h('input', { type: 'text', placeholder: 'https://…（選填）', value: n.link?.url || '', oninput: set((e) => { const v = e.target.value.trim(); if (v) n.link = { url: v, label: n.link?.label || {} }; else delete n.link; pv(); }) });
+  const ll = h('input', { type: 'text', placeholder: '按鈕文字（選填，預設「了解詳情」）', value: n.link?.label?.[L] || '', oninput: set((e) => { if (!n.link) return; n.link.label ||= {}; n.link.label[L] = e.target.value; if (!e.target.value) delete n.link.label[L]; pv(); }) });
+  const prev = h('div', { class: 'pv-wrap' });
+  const pv = () => prev.replaceChildren(...previewOf(n));
+  pv();
+  const tr = S.cfg.translate?.url && S.cfg.translate?.key;
+  return h('div', { class: 'two' },
+    h('div', { class: 'card' },
+      h('h2', {}, '編輯公告'),
+      h('label', { class: 'f' }, '等級（紅色優先級最高，綠色最低）'),
+      h('div', { class: 'chips' }, ...['red', 'orange', 'blue', 'green'].map((k) => h('button', { class: `chip lv-${k}` + (n.level === k ? ' on' : ''), onclick: () => { n.level = k; markDirty(); render(); } }, h('i'), `${LEVEL_INFO[k][0]} · ${LEVEL_INFO[k][1]}`))),
+      h('div', { style: 'margin-top:14px' }, h('label', { class: 'sw' }, h('input', { type: 'checkbox', checked: n.popup, onchange: set((e) => { n.popup = e.target.checked; render(); }) }), h('span', { class: 'tr' }), '彈窗提醒（用戶必須點叉才能關閉）'),
+        h('div', { class: 'hint' }, '關閉＝只在鈴鐺裡出現角標，不打斷用戶。第一次安裝後的第一次啟動不會彈窗，避免和歡迎頁衝突。')),
+      h('div', { class: 'langs' }, ...Object.keys(LANG_NAME).map((k) => h('button', { class: 'lang' + (k === L ? ' on' : '') + (n.title[k] ? ' has' : ''), onclick: () => { S.lang = k; render(); } }, LANG_NAME[k]))),
+      h('label', { class: 'f' }, '標題', t), h('label', { class: 'f' }, '內容', b),
+      h('label', { class: 'f' }, '連結', lk), n.link && h('label', { class: 'f' }, '連結按鈕文字', ll),
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn fix', style: 'white-space:nowrap', disabled: !tr, title: tr ? '' : '到「連線與密鑰」填入翻譯介面後才能用', onclick: () => translateNotice(n) }, '一鍵翻譯其他語言（選用）'), h('span', { class: 'hint fix', style: 'flex:2' }, tr ? '只補空白語言，已填的不會被蓋掉。' : '未設定翻譯介面，可逐語言手寫。')),
+      h('h3', { style: 'margin-top:18px' }, '有效期與適用範圍'),
+      h('div', { class: 'row' }, h('label', { class: 'f' }, '過期時間（空＝永久）', h('input', { type: 'datetime-local', value: fmtLocal(n.expires), onchange: set((e) => { const v = fromLocal(e.target.value); if (v) n.expires = v; else delete n.expires; render(); }) }))),
+      h('div', { class: 'row' }, h('label', { class: 'f' }, '最低版本', h('input', { type: 'text', value: n.minVer || '', placeholder: '例如 1.0.5', oninput: set((e) => { if (e.target.value.trim()) n.minVer = e.target.value.trim(); else delete n.minVer; }) })), h('label', { class: 'f' }, '最高版本', h('input', { type: 'text', value: n.maxVer || '', placeholder: '例如 1.0.9', oninput: set((e) => { if (e.target.value.trim()) n.maxVer = e.target.value.trim(); else delete n.maxVer; }) }))),
+      h('label', { class: 'f' }, '作業系統（都不勾＝全部）'),
+      h('div', { class: 'os' }, ...[['windows', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux']].map(([k, l]) => h('label', {}, h('input', { type: 'checkbox', checked: !!n.os?.includes(k), onchange: set((e) => { const s = new Set(n.os || []); e.target.checked ? s.add(k) : s.delete(k); if (s.size) n.os = [...s]; else delete n.os; }) }), l))),
+      h('div', { class: 'row', style: 'margin-top:16px' },
+        h('button', { class: 'btn', onclick: () => { const c = JSON.parse(JSON.stringify(n)); c.id = uid(); c.ts = Date.now(); S.payload.notices.splice(S.sel, 0, c); markDirty(); render(); } }, '複製這則'),
+        h('button', { class: 'btn dng', onclick: async () => { if (await confirmX('刪除這則公告？發布後用戶就看不到它了。', true)) { S.payload.notices.splice(S.sel, 1); markDirty(); render(); } } }, '刪除'))),
+    h('div', {}, h('h2', {}, `預覽（${LANG_NAME[L]}）`), h('div', { class: 'hint', style: 'margin-bottom:8px' }, '用戶看到的就是這個樣子；上面是彈窗，下面是鈴鐺裡的列表。'), prev));
+}
+function txt(m, lang) { if (!m) return ''; if (m[lang]) return m[lang]; const base = lang.split('-')[0]; const k = Object.keys(m).find((x) => x.split('-')[0] === base); return (k && m[k]) || m.en || m['zh-TW'] || Object.values(m)[0] || ''; }
+function previewOf(n) {
+  const L = S.lang, ti = txt(n.title, L) || '（標題）', bo = txt(n.body, L), lb = txt(n.link?.label, L) || '了解詳情';
+  const tag = LEVEL_INFO[n.level][0];
+  const pop = h('div', { class: `ann-pop lv-${n.level}` }, h('div', { class: 'ann-pop-band' }), h('div', { class: 'ann-pop-x' }, '✕'),
+    h('div', { class: 'ann-pop-body' }, h('div', { class: 'ann-pop-ico' }, '🔔'), h('span', { class: 'ann-tag' }, tag), h('h3', {}, ti), bo && h('p', {}, bo), n.link && h('div', { class: 'go' }, lb)));
+  const item = h('article', { class: `ann-item lv-${n.level}` }, h('div', {}, h('span', { class: 'ann-tag' }, tag)), h('h4', {}, ti), bo && h('p', {}, bo), n.link && h('div', { class: 'ann-link' }, lb + ' →'));
+  return [n.popup ? pop : h('div', { class: 'hint' }, '（這則沒有開彈窗，只會出現在列表裡）'), item];
+}
+async function translateNotice(n) {
+  const T = S.cfg.translate; const src = { title: n.title['zh-TW'] || '', body: n.body['zh-TW'] || '', label: n.link?.label?.['zh-TW'] || '' };
+  if (!src.title) return toast('先寫好繁體中文標題');
+  const want = Object.keys(LANG_NAME).filter((k) => k !== 'zh-TW' && !n.title[k]);
+  if (!want.length) return toast('其他語言都已經有內容');
+  toast('翻譯中…', 30000);
+  try {
+    const r = await fetch(T.url.replace(/\/$/, '') + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + T.key }, body: JSON.stringify({ model: T.model || 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: '你是軟體公告翻譯。把使用者給的繁體中文公告翻成指定語言，保持語氣簡潔、不要增減資訊。只輸出 JSON：{"<語言代碼>":{"title":"","body":"","label":""}}，空欄位保持空字串。' }, { role: 'user', content: JSON.stringify({ languages: want, source: src }) }] }) });
+    if (!r.ok) throw new Error('翻譯介面回應 ' + r.status);
+    const out = JSON.parse((await r.json()).choices[0].message.content);
+    for (const k of want) { const o = out[k]; if (!o) continue; if (o.title) n.title[k] = String(o.title).slice(0, 200); if (o.body) n.body[k] = String(o.body).slice(0, 4000); if (o.label && n.link) (n.link.label ||= {})[k] = String(o.label).slice(0, 60); }
+    markDirty(); render(); toast('翻譯完成，記得逐語言檢查');
+  } catch (e) { toast('翻譯失敗：' + (e.message || e), 5000); }
+}
+
+/* ---------- 功能開關 ---------- */
+function viewFeatures(pane) {
+  const fs = S.payload.features;
+  pane.append(h('div', { style: 'max-width:900px;margin:0 auto' },
+    h('div', { class: 'warn' }, '關閉的功能會在所有用戶的選單、功能區、命令面板和快捷鍵裡一起消失（用戶重新開啟軟體或下次連線更新時生效）。出現嚴重 Bug 時，找到那個功能、打開「已關閉」、發布即可。'),
+    h('div', { class: 'row', style: 'margin-bottom:12px' }, h('button', { class: 'btn pri fix', onclick: () => { fs.push({ id: 'f' + Date.now().toString(36), label: '新功能開關', off: false, cmds: [] }); markDirty(); render(); } }, '＋ 新增功能開關'), h('span', { class: 'hint' }, '一個開關可以包含多個命令；新功能上線時，加一個開關就能隨時遠端控制。')),
+    ...fs.map((f, i) => featureCard(f, i)), !fs.length && h('div', { class: 'hint' }, '還沒有任何功能開關。')));
+}
+function featureCard(f, i) {
+  const ta = h('textarea', { rows: 3, class: 'mono', placeholder: '每行一個命令 id，結尾可加 * 當萬用字元，例如 guide.*', oninput: (e) => { f.cmds = e.target.value.split(/[\s,]+/).filter(Boolean); markDirty(); } }); ta.value = f.cmds.join('\n');
+  const q = h('input', { type: 'text', placeholder: '搜尋命令（中文名稱或 id）後點選加入' });
+  const pick = h('div', { class: 'pick', hidden: true });
+  const upd = () => { const k = q.value.trim().toLowerCase(); pick.hidden = !k; if (!k) return; pick.replaceChildren(...CATALOG.filter((c) => (c.id + c.title).toLowerCase().includes(k)).slice(0, 40).map((c) => h('button', { onclick: () => { if (!f.cmds.includes(c.id)) f.cmds.push(c.id); ta.value = f.cmds.join('\n'); markDirty(); } }, c.title, h('code', {}, c.id)))); };
+  q.addEventListener('input', upd);
+  return h('div', { class: 'card feat' + (f.off ? ' off' : '') },
+    h('div', { class: 'row' }, h('input', { type: 'text', value: f.label, oninput: (e) => { f.label = e.target.value; markDirty(); } }),
+      h('label', { class: 'sw danger fix' }, h('input', { type: 'checkbox', checked: f.off, onchange: (e) => { f.off = e.target.checked; markDirty(); render(); } }), h('span', { class: 'tr' }), f.off ? '已關閉' : '正常'),
+      h('button', { class: 'btn sm dng fix', onclick: async () => { if (await confirmX('刪除這個開關？（發布後該功能會恢復正常）', true)) { S.payload.features.splice(i, 1); markDirty(); render(); } } }, '刪除')),
+    f.off && h('label', { class: 'f' }, '關閉原因（內部備註，用戶看不到）', h('input', { type: 'text', value: f.reason || '', oninput: (e) => { f.reason = e.target.value; markDirty(); } })),
+    h('label', { class: 'f' }, '包含的命令', ta), h('label', { class: 'f' }, '從命令清單挑選', q, pick),
+    f.cmds.some((c) => PROTECTED.includes(c)) && h('div', { class: 'hint bad' }, '其中有受保護的命令（設定、存檔、開啟、更新…），軟體不會關掉它們。'));
+}
+
+/* ---------- 連線與密鑰 ---------- */
+function viewConn(pane) {
+  const c = S.cfg; const T = (c.translate ||= { url: '', key: '', model: '' });
+  const bind = (obj, k, type = 'text') => h('input', { type, value: obj[k] || '', oninput: (e) => { obj[k] = e.target.value.trim(); }, spellcheck: 'false' });
+  pane.append(h('div', { style: 'max-width:760px;margin:0 auto' },
+    h('div', { class: 'card' }, h('h2', {}, 'GitHub 連線'),
+      h('div', { class: 'row' }, h('label', { class: 'f' }, '倉庫（用戶名/倉庫名）', bind(c, 'repo')), h('label', { class: 'f fix', style: 'width:140px' }, '分支', bind(c, 'branch'))),
+      h('label', { class: 'f' }, '公告檔案路徑（建議放在隱藏資料夾）', bind(c, 'path')),
+      h('label', { class: 'f' }, 'GitHub 令牌', bind(c, 'token', 'password'), h('div', { class: 'hint' }, '到 GitHub → Settings → Developer settings → Fine-grained tokens 建立，只勾這個倉庫，權限只開 Contents: Read and write，並設定過期時間。')),
+      h('label', { class: 'f' }, '簽名私鑰（已儲存，不顯示）', h('div', { class: 'row' }, h('span', { class: 'ok' }, '✔ 已匯入'), h('button', { class: 'btn sm fix', onclick: replaceKey }, '更換私鑰…')))),
+    h('div', { class: 'card', style: 'margin-top:14px' }, h('h2', {}, '一鍵翻譯（選用）'), h('div', { class: 'hint' }, '支援 OpenAI 相容介面（/chat/completions）。不填就只能手寫各語言。金鑰會和上面的資料一起加密保存。'),
+      h('label', { class: 'f' }, '介面網址', Object.assign(bind(T, 'url'), { placeholder: 'https://api.openai.com/v1' })), h('div', { class: 'row' }, h('label', { class: 'f' }, '金鑰', bind(T, 'key', 'password')), h('label', { class: 'f' }, '模型', Object.assign(bind(T, 'model'), { placeholder: 'gpt-4o-mini' })))),
+    h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'btn pri fix', onclick: async () => { await saveVault(); toast('已加密保存'); } }, '保存設定'),
+      h('button', { class: 'btn fix', onclick: async () => { try { const r = await api('/repos/' + c.repo); toast(r.ok ? '連線正常 ✔' : '連線失敗（' + r.status + '）'); } catch { toast('網路連不上'); } } }, '測試連線'),
+      h('button', { class: 'btn fix', onclick: exportVault }, '匯出保險箱'), h('button', { class: 'btn fix', onclick: importVault }, '匯入保險箱'))));
+}
+function replaceKey() { (async () => { const v = await promptX('貼上新的私鑰 JSON：'); if (!v) return; try { const k = JSON.parse(v); await checkKeyPair(k); S.cfg.priv = k; await saveVault(); toast('已更換'); } catch (e) { toast(e.message, 5000); } })(); }
+function exportVault() { const b = new Blob([store.get(VAULT_KEY) || ''], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(b), download: 'flowriter-admin-vault.json' }); a.click(); }
+function importVault() { const i = h('input', { type: 'file', accept: '.json' }); i.onchange = async () => { const t = await i.files[0].text(); try { JSON.parse(t); store.set(VAULT_KEY, t); toast('已匯入，請重新解鎖'); S.cfg = null; renderLock(); } catch { toast('檔案格式不對'); } }; i.click(); }
+
+/* ---------- 發布 ---------- */
+function viewPublish(pane) {
+  const ps = problems(); const P = S.payload;
+  const offs = P.features.filter((f) => f.off);
+  pane.append(h('div', { style: 'max-width:760px;margin:0 auto' }, h('div', { class: 'card' }, h('h2', {}, '發布'),
+    h('p', {}, `將發布 ${P.notices.length} 則公告（紅 ${P.notices.filter((n) => n.level === 'red').length} · 橙 ${P.notices.filter((n) => n.level === 'orange').length} · 藍 ${P.notices.filter((n) => n.level === 'blue').length} · 綠 ${P.notices.filter((n) => n.level === 'green').length}；彈窗 ${P.notices.filter((n) => n.popup).length}）與 ${P.features.length} 個功能開關${offs.length ? `，其中 ${offs.length} 個處於關閉` : ''}。`),
+    ps.length ? h('div', { class: 'warn' }, ...ps.map((x) => h('div', {}, '• ' + x))) : h('div', { class: 'ok' }, '✔ 檢查通過'),
+    h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn pri fix', onclick: () => publish().catch((e) => { log('發布出錯：' + e.message); toast('發布出錯：' + e.message, 5000); }) }, '簽名並發布'),
+      h('button', { class: 'btn fix', onclick: async () => { const env = await seal({ ...P, seq: Math.floor(Date.now() / 1000), issued: Date.now() }, APP_KEY_B64, S.cfg.priv); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(env)])), download: 'fw-n.dat' }); a.click(); } }, '只下載加密檔'),
+      h('button', { class: 'btn fix', onclick: () => { navigator.clipboard.writeText(JSON.stringify(P, null, 2)).then(() => toast('已複製明文 JSON（可貼到倉庫草稿檔）')); } }, '複製明文 JSON')),
+    h('div', { class: 'hint' }, '發布＝用你的私鑰簽名並加密，再透過 GitHub 提交一次。沒有私鑰的人即使改了倉庫，軟體也不會接受。')),
+    h('h3', { style: 'margin:16px 0 6px' }, '紀錄'), h('div', { class: 'log', id: 'logbox' }, S.log || '（還沒有紀錄）')));
+}
+
+/* ---------- 啟動 ---------- */
+if (!globalThis.crypto?.subtle) { document.body.textContent = '這個環境不支援 WebCrypto，請用 Chrome、Edge 或 Firefox 的 https 或 file 頁面開啟。'; } else renderLock();
+</script>
+</body>
+</html>

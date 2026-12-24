@@ -162,6 +162,7 @@
 | 2026-12-24 | 1.0.5 | `lib/welcome.ts`：歡迎文件後半附上「試算表（univer）使用指南」（活範例：univer 塊、chart、sql、js @data、sonify、{{綁定}}、題註）；只有全新安裝第一次啟動會看到（`INITIAL_DOC`）。 |
 | 2026-12-24 | 1.0.6 | 命令 `doc.univerguide`「開啟試算表（univer）使用指南」：以 `openInTab(null, UNIVER_GUIDE_DOC)` 開成新分頁，讓非全新安裝的用戶也能看到。 |
 | 2026-12-24 | 1.0.7 | 選單列最後新增「指南」選單：`lib/guides.ts` 的 `GUIDES`（總覽、試算表、數據旋律、樂譜總覽＋簡譜／六線譜／工尺譜／LilyPond／MEI、協作、問答、封存、回放、互動網頁），命令 `guide.<id>` 以 `openInTab(null, tr(md))` 開成新分頁；`docs/*.md` 以 Vite `?raw` 直接引入，改文件即改指南。 |
+| 2026-12-25 | 1.0.8 | 公告系統：`lib/announce/{core,keys,store}.ts`（ECDSA 簽名＋AES-GCM 加密的 `.github/.cache/fw-n.dat`，每 4 小時拉取，多來源，防回滾）；狀態列鈴鐺＋角標＋列表（打開即已讀）、紅橙藍綠四級、`popup` 強制彈窗（只能點叉，首次安裝與開屏／更新說明時不彈）；功能開關 `features` 以命令 id（支援 `*`）從 `commands` memo 過濾，受保護命令不可關；後台 `tools/announce-admin.html`（由 `scripts/build-admin.mjs` 產生，獨立使用或在軟體內以 iframe 載入，連點關於頁版本號 7 次→輸入 `admin`）；Action `announce.yml` 簽名草稿。私鑰不在倉庫。詳見 `docs/announcements.md`。（Windows 上需實測。） |
 
 
 ## 區塊工具藥丸（流程圖／圖表／試算表／樂譜／圖片）

@@ -77,6 +77,9 @@ import { Splash, welcomed } from '@/components/Splash'
 import { changelogFor } from '@/lib/changelog'
 import { dismissUpdate, dismissedUpdate, isNewerVersion } from '@/lib/versionCmp'
 import { AboutPanel, UpdateBanner } from '@/components/AboutPanel'
+import { AdminConsole } from '@/components/AdminConsole'
+import { AnnPanel, AnnPopup, BellButton, useAnn } from '@/components/Announce'
+import { nextPopup, offFeatureForCmd, startAnn } from '@/lib/announce/store'
 import type { UpdateStatus } from '../../shared/update'
 import { WELCOME, UNIVER_GUIDE_DOC } from '@/lib/welcome'
 import { GUIDES } from '@/lib/guides'
@@ -167,6 +170,14 @@ export default function App() {
   const [updHidden, setUpdHidden] = useState(false)
   const [splashOn, setSplashOn] = useState(() => !welcomed())
   const [logOpen, setLogOpen] = useState(false)
+  const [annOpen, setAnnOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
+  const ann = useAnn()
+  useEffect(() => {
+    const on = (): void => setAdminOpen(true)
+    window.addEventListener('fw-admin', on)
+    return () => window.removeEventListener('fw-admin', on)
+  }, [])
   // 升級後第一次啟動：先看歡迎畫面，再顯示這個版本的更新日誌
   const [updatedFrom, setUpdatedFrom] = useState<string | null | undefined>(undefined)
   const [stats, setStats] = useState<DocStats>(() => computeStats(INITIAL_DOC))
@@ -1527,7 +1538,12 @@ export default function App() {
       ),
     []
   )
-  const commands = useMemo(() => applyKeyMap(baseCommands, settings.keyMap), [baseCommands, settings.keyMap])
+  // 後台遠端關閉的功能：從選單、功能區、命令面板和快捷鍵一起拿掉
+  const commands = useMemo(
+    () => applyKeyMap(baseCommands, settings.keyMap).filter((c) => !offFeatureForCmd(c.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseCommands, settings.keyMap, ann.payload]
+  )
 
   // 全域快捷鍵（捕獲階段，優先於編輯器自身的按鍵處理）
   useEffect(() => {
@@ -1837,6 +1853,7 @@ export default function App() {
   useEffect(() => {
     void window.api.appVersion().then((v) => {
       setAppVersion(v)
+      startAnn(v)
       const prev = lastSeenVersion()
       if (prev !== v) {
         setSeenVersion(v)
@@ -2752,11 +2769,19 @@ export default function App() {
         /></Suspense>
       )}
       <Pomodoro getWords={() => wordsRef.current} openSignal={pomoSignal} slot={popSlot} otherPanelOpen={panel !== null} onDockOpen={() => setPanel(null)} />
+      {adminOpen && <AdminConsole onClose={() => setAdminOpen(false)} />}
+      {annOpen && <AnnPanel onClose={() => setAnnOpen(false)} />}
+      {(() => {
+        // 彈窗公告：開屏動畫、更新說明、全新安裝的歡迎頁都不打斷（全新安裝的第一次啟動完全不彈）
+        const p = !splashOn && !logOpen && INITIAL_DOC === '' && !annOpen ? nextPopup(ann) : null
+        return p ? <AnnPopup n={p} more={ann.notices.filter((n) => n.popup && !ann.read.has(n.id) && n.id !== p.id).length} /> : null
+      })()}
       <footer className="statusbar">
         <button className="sb-btn gear" onClick={() => setSettingsOpen(true)} title={`偏好設定 (${hint('app.settings') ?? ''})`}>
           <Icon name="gear" size={15} />
           <span>{tr('設定')}</span>
         </button>
+        <BellButton open={annOpen} onToggle={() => setAnnOpen((v) => !v)} />
         <button className={`sb-btn${settings.sidebarOpen ? ' on' : ''}`} onClick={() => update({ sidebarOpen: !settings.sidebarOpen })} title={tr('側邊欄')}>
           <Icon name="sidebar" size={14} />
         </button>

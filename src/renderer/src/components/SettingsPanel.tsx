@@ -18,6 +18,8 @@ import { DataPanel } from './DataPanel'
 import { ToolchainPanel } from './ToolchainPanel'
 import { ImageHostPanel } from './ImageHostPanel'
 import { LANGS, tr, trf } from '@/lib/i18n'
+import { useAnn } from './Announce'
+import { getCustomSources, refreshAnn, setAnnEnabled, setCustomSources } from '@/lib/announce/store'
 import { specFromEvent, findConflict } from '@/lib/keyMap'
 import { PersonalizePlus } from './PersonalizePlus'
 import { RibbonEditor } from './RibbonEditor'
@@ -43,6 +45,31 @@ function Row({ label, children, value }: { label: string; children: React.ReactN
       </div>
       {children}
     </div>
+  )
+}
+
+/** 公告通知：總開關、自訂備用來源、立即檢查。 */
+function AnnSettings(): JSX.Element {
+  const a = useAnn()
+  const [src, setSrc] = useState(() => getCustomSources().join('\n'))
+  const [busy, setBusy] = useState(false)
+  return (
+    <>
+      <Row label={tr('接收公告通知')}>
+        <Toggle on={a.enabled} onChange={setAnnEnabled} />
+      </Row>
+      <Row label={tr('備用公告來源（每行一個 https 網址，選填）')}>
+        <textarea
+          className="ai-input" rows={2} spellCheck={false} value={src} placeholder="https://"
+          onChange={(e) => setSrc(e.target.value)} onBlur={() => setCustomSources(src.split(/\s+/))}
+        />
+      </Row>
+      <Row label={tr('立即檢查公告')} value={a.lastCheck ? `${new Date(a.lastCheck).toLocaleTimeString()} · ${a.lastOk ? tr('已取得') : a.lastOk === false ? tr('暫時連不上') : ''}` : tr('尚未檢查')}>
+        <button className="btn sm" disabled={busy} onClick={() => { setCustomSources(src.split(/\s+/)); setBusy(true); void refreshAnn().finally(() => setBusy(false)) }}>
+          {tr('檢查')}
+        </button>
+      </Row>
+    </>
   )
 }
 
@@ -379,6 +406,7 @@ export function SettingsPanel({
               <Row label={tr('匯出時，沒有一級標題的文件自動用檔名當標題')}>
                 <Toggle on={settings.exportTitle} onChange={(v) => update({ exportTitle: v })} />
               </Row>
+              <AnnSettings />
               <Row label={tr('輸入時的墨水漣漪')}>
                 <Toggle on={settings.inkRipple} onChange={(v) => update({ inkRipple: v })} />
               </Row>

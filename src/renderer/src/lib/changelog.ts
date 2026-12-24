@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.8',
+    items: ['加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能']
+  },
+  {
     version: '1.0.7',
     items: ['選單列最後新增「指南」選單：指南手冊涵蓋試算表、五線譜／簡譜／六線譜／工尺譜／LilyPond、數據旋律、區域網路協作、封存與回放等 Flowriter 獨有功能，點選後在新分頁打開，範例都能直接修改']
   },

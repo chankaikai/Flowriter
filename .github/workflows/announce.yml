@@ -1,0 +1,32 @@
+name: Announce
+
+# 在 GitHub 網頁直接改 .github/.cache/src.json（明文草稿），這個流程會用私鑰簽名並加密成 fw-n.dat。
+# 需要先在倉庫 Settings → Secrets and variables → Actions 新增 ANNOUNCE_SIGN_KEY（私鑰 JSON）。
+on:
+  push:
+    branches: [main]
+    paths: ['.github/.cache/src.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 簽名並加密
+        env:
+          ANNOUNCE_SIGN_KEY: ${{ secrets.ANNOUNCE_SIGN_KEY }}
+        run: node --experimental-strip-types scripts/announce-build.ts
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/.cache/fw-n.dat
+          git diff --cached --quiet || git commit -m "chore: sync [skip ci]"
+          git push
