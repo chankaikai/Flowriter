@@ -1765,5 +1765,6 @@ export const ES: Dict = {
   "包含文字": "contiene el texto",
   "是空的": "está vacía",
   "第 {0} 列": "Columna {0}",
-  "加入表格「聯動閃動」與「條件格式」、樂譜匯出 PDF／MIDI、主題市場：改了表格儲存格，它自己和依賴它的圖表、程式碼塊會短暫閃一下；表格工具列可依規則替儲存格上色；譜的工具列多了「下載 PDF」「下載 MIDI」；「檢視 → 主題市場」像商店一樣瀏覽、一鍵安裝或移除主題，主題隨簽名公告檔下發": "Al cambiar una celda de una tabla, parpadean brevemente ella y los gráficos y bloques de código que dependen de ella. La barra de tablas colorea celdas según reglas (formato condicional) y la de partituras suma «Descargar PDF» y «Descargar MIDI». En «Ver → Tienda de temas» puedes explorar, instalar o quitar temas con un clic (llegan por el archivo de anuncios firmado)"
+  "加入表格「聯動閃動」與「條件格式」、樂譜匯出 PDF／MIDI、主題市場：改了表格儲存格，它自己和依賴它的圖表、程式碼塊會短暫閃一下；表格工具列可依規則替儲存格上色；譜的工具列多了「下載 PDF」「下載 MIDI」；「檢視 → 主題市場」像商店一樣瀏覽、一鍵安裝或移除主題，主題隨簽名公告檔下發": "Al cambiar una celda de una tabla, parpadean brevemente ella y los gráficos y bloques de código que dependen de ella. La barra de tablas colorea celdas según reglas (formato condicional) y la de partituras suma «Descargar PDF» y «Descargar MIDI». En «Ver → Tienda de temas» puedes explorar, instalar o quitar temas con un clic (llegan por el archivo de anuncios firmado)",
+  "Univer 試算表加入「條件格式」、「資料驗證」（下拉清單、數值範圍限制）與「篩選／排序」，在工具列和右鍵選單裡使用；這三項是選配功能，載入失敗時不影響試算表本身": "Las hojas de Univer incorporan «formato condicional», «validación de datos» (listas desplegables, rangos numéricos) y «filtrar/ordenar», en la barra de herramientas y el menú contextual. Son módulos opcionales: si no cargan, la hoja no se ve afectada"
 }

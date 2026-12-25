@@ -39,6 +39,60 @@ function installFocusGuard(): void {
   )
 }
 
+/**
+ * 條件格式、資料驗證、篩選／排序：都是 Univer 官方的選配預設。
+ * 每個單獨載入，載不到（版本不一致、沒裝）就略過那一項，不拖垮整張表。
+ */
+async function loadExtraPresets(): Promise<{ presets: unknown[]; locales: Record<string, unknown>[] }> {
+  const presets: unknown[] = []
+  const locales: Record<string, unknown>[] = []
+  const one = async (load: () => Promise<{ preset: () => unknown; locale: Record<string, unknown> | null }>) => {
+    try {
+      const r = await load()
+      presets.push(r.preset())
+      if (r.locale) locales.push(r.locale)
+    } catch (e) {
+      console.warn('[univer] 選配功能未載入：', e)
+    }
+  }
+  // 這三個選配套件只用簡中語言包（每個預設都一定有）；介面字少，混用影響不大
+  const loc = async (load: () => Promise<any>) => {
+    try {
+      const m = await load()
+      return (m.default ?? m) as Record<string, unknown>
+    } catch {
+      return null
+    }
+  }
+  await Promise.all([
+    one(async () => {
+      const m = await import('@univerjs/preset-sheets-conditional-formatting')
+      await import('@univerjs/preset-sheets-conditional-formatting/lib/index.css')
+      return {
+        preset: () => m.UniverSheetsConditionalFormattingPreset(),
+        locale: await loc(() => import('@univerjs/preset-sheets-conditional-formatting/locales/zh-CN'))
+      }
+    }),
+    one(async () => {
+      const m = await import('@univerjs/preset-sheets-data-validation')
+      await import('@univerjs/preset-sheets-data-validation/lib/index.css')
+      return {
+        preset: () => m.UniverSheetsDataValidationPreset(),
+        locale: await loc(() => import('@univerjs/preset-sheets-data-validation/locales/zh-CN'))
+      }
+    }),
+    one(async () => {
+      const m = await import('@univerjs/preset-sheets-filter')
+      await import('@univerjs/preset-sheets-filter/lib/index.css')
+      return {
+        preset: () => m.UniverSheetsFilterPreset(),
+        locale: await loc(() => import('@univerjs/preset-sheets-filter/locales/zh-CN'))
+      }
+    })
+  ])
+  return { presets, locales }
+}
+
 export async function mountUniver(
   container: HTMLElement,
   json: string,
@@ -50,17 +104,18 @@ export async function mountUniver(
     import('@univerjs/preset-sheets-core/locales/zh-TW'),
     import('@univerjs/preset-sheets-core/lib/index.css')
   ])
+  const extra = await loadExtraPresets()
   installFocusGuard()
   let created: ReturnType<typeof createUniver>
   try {
     created = createUniver({
       locale: LocaleType.ZH_TW,
-      locales: { [LocaleType.ZH_TW]: mergeLocales((zhTW as any).default ?? zhTW) },
+      locales: { [LocaleType.ZH_TW]: mergeLocales((zhTW as any).default ?? zhTW, ...(extra.locales as any[])) },
       darkMode: document.documentElement.dataset.tone === 'dark',
-      presets: [UniverSheetsCorePreset({ container })]
+      presets: [UniverSheetsCorePreset({ container }), ...extra.presets]
     })
   } catch (e) {
-    throw new Error(String((e as Error)?.message ?? e) + '（請確認 @univerjs/presets 與 preset-sheets-core 為同一版本，重新 npm install）')
+    throw new Error(String((e as Error)?.message ?? e) + '（請確認 @univerjs/presets 與各個 preset-sheets-* 為同一版本，重新 npm install）')
   }
   const { univer, univerAPI } = created
   try {
