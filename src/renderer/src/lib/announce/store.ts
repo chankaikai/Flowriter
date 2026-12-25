@@ -1,6 +1,6 @@
 // 公告與功能開關的軟體端：定時拉取 → 驗簽解密 → 本機快取 → 已讀記錄。
 import { getLang } from '@/lib/i18n'
-import { activeNotices, cmdOff, open, pickText, type FeatureSwitch, type Notice, type Payload } from './core'
+import { activeNotices, cmdOff, offSwitches, open, pickText, type FeatureSwitch, type Notice, type Payload } from './core'
 import { APP_KEY_B64, DEFAULT_SOURCES, PUBLIC_JWK } from './keys'
 
 const K_ENV = 'fw.ann.env'
@@ -8,6 +8,15 @@ const K_SEQ = 'fw.ann.seq'
 const K_READ = 'fw.ann.read'
 const K_SRC = 'fw.ann.sources'
 const K_OFF = 'fw.ann.off'
+/** 這台裝置的固定隨機編號（只存在本機，不上傳）：灰度發布靠它決定誰先看到。 */
+export function getDeviceId(): string {
+  let d = ls.get('fw.did')
+  if (!d || d.length < 12) {
+    d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')
+    ls.set('fw.did', d)
+  }
+  return d
+}
 const REFRESH_MS = 4 * 3600_000
 
 const ls = {
@@ -59,7 +68,7 @@ const osName = (): string => (/Windows/i.test(navigator.userAgent) ? 'windows' :
 const enabled = (): boolean => ls.get(K_OFF) !== '1'
 
 function build(): AnnSnapshot {
-  const notices = enabled() ? activeNotices(payload, { now: Date.now(), version, os: osName() }) : []
+  const notices = enabled() ? activeNotices(payload, { now: Date.now(), version, os: osName(), did: getDeviceId() }) : []
   return { payload, notices, unread: notices.filter((n) => !read.has(n.id)).length, read, lastCheck, lastOk, enabled: enabled() }
 }
 function emit(): void {
@@ -165,9 +174,9 @@ export function nextPopup(s: AnnSnapshot): Notice | null {
 const PROTECTED = new Set(['nav.commands', 'app.settings', 'app.about', 'app.checkUpdate', 'file.save', 'file.open', 'file.new'])
 export function offFeatureForCmd(id: string): FeatureSwitch | null {
   if (PROTECTED.has(id)) return null // 就算後台誤設，也要保證還能存檔、開啟、更新
-  return cmdOff(payload, id)
+  return cmdOff(payload, id, getDeviceId())
 }
-export const hasOffFeatures = (): boolean => !!payload?.features.some((f) => f.off)
+export const offFeatureList = (): FeatureSwitch[] => offSwitches(payload, getDeviceId())
 export const noticeText = (n: Notice): { title: string; body: string; label: string } => {
   const lang = getLang()
   return { title: pickText(n.title, lang), body: pickText(n.body, lang), label: pickText(n.link?.label, lang) }

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { FEEDBACK_EMAIL, REPO_URL, type UpdateStatus } from '../../../shared/update'
-import { tr } from '@/lib/i18n'
+import { tr, trf } from '@/lib/i18n'
 import { CHANGELOG } from '@/lib/changelog'
+import { clearErrors, diagReport, getErrors } from '@/lib/diag'
 
 interface Props {
   version: string
@@ -33,6 +34,8 @@ export function updateText(s: UpdateStatus): string {
 /** 「關於 Flowriter」：版本、檢查更新、回饋信箱。 */
 export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () => void }) {
   const [copied, setCopied] = useState(false)
+  const [diagCopied, setDiagCopied] = useState(false)
+  const [errCount, setErrCount] = useState(() => getErrors().length)
   const taps = useRef<number[]>([])
   // 連點版本號 7 次（4 秒內）：打開隱藏的管理員命令提示
   const tapVersion = (): void => {
@@ -97,6 +100,18 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
         <button className="btn ghost" onClick={copy}>{copied ? '已複製' : '複製信箱'}</button>
       </div>
       <p className="about-hint">{tr('來信時附上版本號和操作步驟（最好附截圖），我們比較容易重現問題。')}</p>
+
+      <div className="about-sec">{tr('診斷')}</div>
+      <p className="about-desc">{trf('出問題時，複製診斷資訊貼給開發者就能快速定位。內容只存在本機，不會自動上傳。目前記錄了 {0} 筆異常。', errCount)}</p>
+      <div className="about-row">
+        <button
+          className="btn"
+          onClick={() => void navigator.clipboard.writeText(diagReport(version)).then(() => { setDiagCopied(true); window.setTimeout(() => setDiagCopied(false), 1800) })}
+        >
+          {diagCopied ? tr('已複製') : tr('複製診斷資訊')}
+        </button>
+        <button className="btn ghost" disabled={!errCount} onClick={() => { clearErrors(); setErrCount(0) }}>{tr('清除異常紀錄')}</button>
+      </div>
 
       <div className="about-sec">{tr('專案')}</div>
       <div className="about-row">

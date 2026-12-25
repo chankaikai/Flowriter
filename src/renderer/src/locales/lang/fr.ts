@@ -1656,5 +1656,10 @@ export const FR: Dict = {
   "暫時連不上": "Connexion impossible pour le moment",
   "尚未檢查": "Pas encore vérifié",
   "檢查": "Vérifier",
-  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Nouveau système d’annonces : la cloche de la barre d’état affiche un badge de non-lus et ouvre la liste. Quatre niveaux de priorité (rouge, orange, bleu, vert), les urgentes s’affichent en fenêtre. Le contenu est chiffré et signé, et en cas de problème grave une fonction peut être suspendue à distance"
+  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Nouveau système d’annonces : la cloche de la barre d’état affiche un badge de non-lus et ouvre la liste. Quatre niveaux de priorité (rouge, orange, bleu, vert), les urgentes s’affichent en fenêtre. Le contenu est chiffré et signé, et en cas de problème grave une fonction peut être suspendue à distance",
+  "診斷": "Diagnostic",
+  "出問題時，複製診斷資訊貼給開發者就能快速定位。內容只存在本機，不會自動上傳。目前記錄了 {0} 筆異常。": "En cas de problème, copiez les informations de diagnostic et envoyez-les au développeur pour localiser rapidement la cause. Elles restent sur cet appareil et ne sont jamais envoyées automatiquement. {0} erreur(s) enregistrée(s) pour le moment.",
+  "複製診斷資訊": "Copier les informations de diagnostic",
+  "清除異常紀錄": "Effacer le journal des erreurs",
+  "加入異常記錄與「複製診斷資訊」：出問題時一鍵複製給開發者；功能開關與公告可以只對一部分用戶生效（灰度）；公告後台加入「歷史與回滾」，能查看每次發布並一鍵回到舊版本": "Ajout du journal des erreurs et de « Copier les informations de diagnostic » : un clic pour les transmettre au développeur. Les interrupteurs de fonctions et les annonces peuvent ne concerner qu’une partie des utilisateurs (déploiement progressif). L’administration propose « Historique et retour arrière » pour consulter les publications passées et revenir à une version antérieure"
 }

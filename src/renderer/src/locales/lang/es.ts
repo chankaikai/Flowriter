@@ -1656,5 +1656,10 @@ export const ES: Dict = {
   "暫時連不上": "Sin conexión por ahora",
   "尚未檢查": "Aún sin comprobar",
   "檢查": "Comprobar",
-  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Nuevo sistema de avisos: la campana de la barra de estado muestra una insignia de no leídos y abre la lista. Cuatro niveles de prioridad (rojo, naranja, azul, verde); los urgentes aparecen en una ventana. El contenido va cifrado y firmado, y ante un problema grave se puede pausar una función de forma remota"
+  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Nuevo sistema de avisos: la campana de la barra de estado muestra una insignia de no leídos y abre la lista. Cuatro niveles de prioridad (rojo, naranja, azul, verde); los urgentes aparecen en una ventana. El contenido va cifrado y firmado, y ante un problema grave se puede pausar una función de forma remota",
+  "診斷": "Diagnóstico",
+  "出問題時，複製診斷資訊貼給開發者就能快速定位。內容只存在本機，不會自動上傳。目前記錄了 {0} 筆異常。": "Si algo falla, copia la información de diagnóstico y envíala al desarrollador para localizar la causa rápido. Solo se guarda en este dispositivo y no se envía automáticamente. Hay {0} errores registrados.",
+  "複製診斷資訊": "Copiar información de diagnóstico",
+  "清除異常紀錄": "Borrar registro de errores",
+  "加入異常記錄與「複製診斷資訊」：出問題時一鍵複製給開發者；功能開關與公告可以只對一部分用戶生效（灰度）；公告後台加入「歷史與回滾」，能查看每次發布並一鍵回到舊版本": "Se añade el registro de errores y «Copiar información de diagnóstico»: con un clic se la pasas al desarrollador. Los interruptores de funciones y los avisos pueden aplicarse solo a una parte de los usuarios (despliegue gradual). El panel de administración incluye «Historial y reversión» para ver publicaciones anteriores y volver a una versión previa"
 }

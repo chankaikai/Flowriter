@@ -207,3 +207,4 @@
 ## 發布流程（Tauri）
 
 推 `v*` 標籤 → `.github/workflows/release.yml` 用 Tauri（Rust）在 Windows 上打包 NSIS 安裝檔（`Flowriter_<版本>_x64-setup.exe`），上傳到該標籤的 Release，並附上 `latest.yml`（舊版 Electron 使用者靠它自動更新到 Rust 版）。舊的 Electron 打包工作流（build.yml）已刪除。新版 Rust 程式自己的更新檢查讀 GitHub Release 的 `-setup.exe`。標籤版本請和 `src-tauri/tauri.conf.json` 的 version 一致。
+| 2026-12-25 | 1.0.9 | 本機異常記錄（`lib/diag.ts`，localStorage `fw.errlog` 最多 40 筆，`showFatal` 會寫入）＋關於頁「複製診斷資訊／清除異常紀錄」；公告與功能開關新增灰度 `rollout`（1–99%，以本機隨機裝置碼 `fw.did` 的 FNV-1a 分桶，比例只增不減地擴大，100 或缺省＝全部人）；後台新增「歷史與回滾」分頁（讀 GitHub commits 歷史、摘要、載入舊版本後以新 seq 重新發布）。修正歷史分頁 render 遞迴。 |

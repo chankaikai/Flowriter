@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
-import { activeNotices, cmdOff, globMatch, normalizePayload, open, pickText, seal, vaultOpen, vaultSeal, cmpVer, type Payload } from '@/lib/announce/core'
+import { activeNotices, bucket, inRollout, cmdOff, globMatch, normalizePayload, open, pickText, seal, vaultOpen, vaultSeal, cmpVer, type Payload } from '@/lib/announce/core'
 import { APP_KEY_B64, PUBLIC_JWK } from '@/lib/announce/keys'
 
 let priv: JsonWebKey
@@ -72,5 +72,27 @@ describe('announce core', () => {
     expect(await vaultOpen<{ token: string }>(v, 'admin', 'pw', 'pin')).toEqual({ token: 't' })
     await expect(vaultOpen(v, 'admin', 'pw', 'x')).rejects.toThrow()
     await expect(vaultOpen(v, 'admin', 'px', 'pin')).rejects.toThrow()
+  })
+  it('rollout buckets are stable and only grow with the percentage', () => {
+    const ids = Array.from({ length: 2000 }, (_, i) => `device-${i}`)
+    const at = (pct: number) => ids.filter((d) => inRollout(d, 'f1', pct))
+    const ten = at(10)
+    expect(ten.length).toBeGreaterThan(120)
+    expect(ten.length).toBeLessThan(280)
+    const fifty = new Set(at(50))
+    expect(ten.every((d) => fifty.has(d))).toBe(true)
+    expect(bucket('device-1', 'f1')).toBe(bucket('device-1', 'f1'))
+    expect(inRollout(undefined, 'f1', 5)).toBe(true)
+  })
+  it('rollout applies to switches and notices; 100 means everyone', () => {
+    const p = sample()
+    p.features[0].rollout = 1
+    const inside = Array.from({ length: 500 }, (_, i) => `d${i}`).find((d) => bucket(d, 'univer') < 1)
+    const outside = Array.from({ length: 500 }, (_, i) => `d${i}`).find((d) => bucket(d, 'univer') >= 1)
+    expect(cmdOff(p, 'guide.univer', inside)?.id).toBe('univer')
+    expect(cmdOff(p, 'guide.univer', outside)).toBeNull()
+    const n = normalizePayload({ v: 1, notices: [{ id: 'a', level: 'red', title: { en: 't' }, rollout: 100 }, { id: 'b', level: 'red', title: { en: 't' }, rollout: 30.7 }], features: [] })
+    expect(n.notices[0].rollout).toBeUndefined()
+    expect(n.notices[1].rollout).toBe(30)
   })
 })

@@ -16,6 +16,8 @@ export interface Notice {
   minVer?: string
   maxVer?: string
   os?: string[]
+  /** 只對這個百分比（1–99）的裝置生效；省略＝全部 */
+  rollout?: number
   title: Record<string, string>
   body: Record<string, string>
   link?: { url: string; label?: Record<string, string> }
@@ -27,6 +29,8 @@ export interface FeatureSwitch {
   reason?: string
   /** 命令 id，支援結尾 * 萬用字元；關閉後從選單、功能區、命令面板和快捷鍵一起消失 */
   cmds: string[]
+  /** 灰度：關閉只對這個百分比（1–99）的裝置生效；省略＝全部。例如 90＝90% 的用戶看不到這個功能 */
+  rollout?: number
 }
 export interface Payload {
   v: 1
@@ -78,6 +82,8 @@ function textMap(x: unknown, max: number): Record<string, string> {
   if (x && typeof x === 'object') for (const [k, v] of Object.entries(x as Record<string, unknown>)) if (typeof v === 'string' && v.trim()) out[k.slice(0, 12)] = v.slice(0, max)
   return out
 }
+/** 1–99 才算灰度；100 或不合法都等於「全部」，不記。 */
+const pct = (x: unknown): number | undefined => (typeof x === 'number' && x >= 1 && x < 100 ? Math.floor(x) : undefined)
 const num = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) ? x : undefined)
 
 /** 把未知輸入整理成安全的 Payload；欄位不合法就丟掉，整體不合法就丟出錯誤。 */
@@ -100,6 +106,7 @@ export function normalizePayload(x: unknown): Payload {
       ...(num(r.expires) ? { expires: num(r.expires) } : {}),
       ...(str(r.minVer, 20) ? { minVer: str(r.minVer, 20) } : {}),
       ...(str(r.maxVer, 20) ? { maxVer: str(r.maxVer, 20) } : {}),
+      ...(pct(r.rollout) ? { rollout: pct(r.rollout) } : {}),
       ...(Array.isArray(r.os) && r.os.length ? { os: (r.os as unknown[]).map((s) => str(s, 12)).filter(Boolean) } : {}),
       title,
       body: textMap(r.body, 4000),
@@ -111,7 +118,7 @@ export function normalizePayload(x: unknown): Payload {
     const id = str(r?.id, 64)
     if (!id) continue
     const cmds = (Array.isArray(r.cmds) ? (r.cmds as unknown[]) : []).map((s) => str(s, 80)).filter(Boolean)
-    features.push({ id, label: str(r.label, 80) || id, off: r.off === true, ...(str(r.reason, 300) ? { reason: str(r.reason, 300) } : {}), cmds })
+    features.push({ id, label: str(r.label, 80) || id, off: r.off === true, ...(pct(r.rollout) ? { rollout: pct(r.rollout) } : {}), ...(str(r.reason, 300) ? { reason: str(r.reason, 300) } : {}), cmds })
   }
   return { v: 1, seq: num(o.seq) ?? 0, issued: num(o.issued) ?? 0, notices, features }
 }
@@ -151,13 +158,26 @@ export interface Ctx {
   now: number
   version: string
   os: string
+  /** 這台裝置的固定隨機編號，用來決定落在灰度的哪一邊 */
+  did?: string
 }
+/** FNV-1a：同一台裝置、同一個項目永遠得到同一個 0–99 的桶，調大比例時只會多納入裝置，不會有人忽進忽出。 */
+export function bucket(did: string, id: string): number {
+  let h = 0x811c9dc5
+  for (const ch of `${did}|${id}`) {
+    h ^= ch.codePointAt(0) as number
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h % 100
+}
+export const inRollout = (did: string | undefined, id: string, pct?: number): boolean => !pct || !did || bucket(did, id) < pct
 export function noticeActive(n: Notice, c: Ctx): boolean {
   if (n.expires && n.expires < c.now) return false
   if (n.ts && n.ts > c.now + 5 * 60_000) return false
   if (n.minVer && c.version && cmpVer(c.version, n.minVer) < 0) return false
   if (n.maxVer && c.version && cmpVer(c.version, n.maxVer) > 0) return false
   if (n.os && n.os.length && !n.os.includes(c.os)) return false
+  if (!inRollout(c.did, n.id, n.rollout)) return false
   return true
 }
 /** 紅 > 橙 > 藍 > 綠；同級新的在前。 */
@@ -178,11 +198,11 @@ export function pickText(m: Record<string, string> | undefined, lang: string): s
 export function globMatch(pattern: string, id: string): boolean {
   return pattern.endsWith('*') ? id.startsWith(pattern.slice(0, -1)) : pattern === id
 }
-export function offSwitches(p: Payload | null): FeatureSwitch[] {
-  return p ? p.features.filter((f) => f.off) : []
+export function offSwitches(p: Payload | null, did?: string): FeatureSwitch[] {
+  return p ? p.features.filter((f) => f.off && inRollout(did, f.id, f.rollout)) : []
 }
-export function cmdOff(p: Payload | null, id: string): FeatureSwitch | null {
-  for (const f of offSwitches(p)) if (f.cmds.some((g) => globMatch(g, id))) return f
+export function cmdOff(p: Payload | null, id: string, did?: string): FeatureSwitch | null {
+  for (const f of offSwitches(p, did)) if (f.cmds.some((g) => globMatch(g, id))) return f
   return null
 }
 

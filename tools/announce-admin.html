@@ -131,6 +131,8 @@ const LANGS = ['zh-TW', 'zh-CN', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'it', 'pt',
                  
                  
                
+                                 
+                  
                                
                               
                                                         
@@ -142,6 +144,8 @@ const LANGS = ['zh-TW', 'zh-CN', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'it', 'pt',
                  
                                                   
                 
+                                                           
+                  
  
                           
       
@@ -193,6 +197,8 @@ function textMap(x         , max        )                         {
   if (x && typeof x === 'object') for (const [k, v] of Object.entries(x                           )) if (typeof v === 'string' && v.trim()) out[k.slice(0, 12)] = v.slice(0, max)
   return out
 }
+/** 1–99 才算灰度；100 或不合法都等於「全部」，不記。 */
+const pct = (x         )                     => (typeof x === 'number' && x >= 1 && x < 100 ? Math.floor(x) : undefined)
 const num = (x         )                     => (typeof x === 'number' && Number.isFinite(x) ? x : undefined)
 
 /** 把未知輸入整理成安全的 Payload；欄位不合法就丟掉，整體不合法就丟出錯誤。 */
@@ -215,6 +221,7 @@ function normalizePayload(x         )          {
       ...(num(r.expires) ? { expires: num(r.expires) } : {}),
       ...(str(r.minVer, 20) ? { minVer: str(r.minVer, 20) } : {}),
       ...(str(r.maxVer, 20) ? { maxVer: str(r.maxVer, 20) } : {}),
+      ...(pct(r.rollout) ? { rollout: pct(r.rollout) } : {}),
       ...(Array.isArray(r.os) && r.os.length ? { os: (r.os             ).map((s) => str(s, 12)).filter(Boolean) } : {}),
       title,
       body: textMap(r.body, 4000),
@@ -226,7 +233,7 @@ function normalizePayload(x         )          {
     const id = str(r?.id, 64)
     if (!id) continue
     const cmds = (Array.isArray(r.cmds) ? (r.cmds             ) : []).map((s) => str(s, 80)).filter(Boolean)
-    features.push({ id, label: str(r.label, 80) || id, off: r.off === true, ...(str(r.reason, 300) ? { reason: str(r.reason, 300) } : {}), cmds })
+    features.push({ id, label: str(r.label, 80) || id, off: r.off === true, ...(pct(r.rollout) ? { rollout: pct(r.rollout) } : {}), ...(str(r.reason, 300) ? { reason: str(r.reason, 300) } : {}), cmds })
   }
   return { v: 1, seq: num(o.seq) ?? 0, issued: num(o.issued) ?? 0, notices, features }
 }
@@ -266,13 +273,26 @@ function cmpVer(a        , b        )         {
              
                  
             
+                                 
+              
  
+/** FNV-1a：同一台裝置、同一個項目永遠得到同一個 0–99 的桶，調大比例時只會多納入裝置，不會有人忽進忽出。 */
+function bucket(did        , id        )         {
+  let h = 0x811c9dc5
+  for (const ch of `${did}|${id}`) {
+    h ^= ch.codePointAt(0)          
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h % 100
+}
+const inRollout = (did                    , id        , pct         )          => !pct || !did || bucket(did, id) < pct
 function noticeActive(n        , c     )          {
   if (n.expires && n.expires < c.now) return false
   if (n.ts && n.ts > c.now + 5 * 60_000) return false
   if (n.minVer && c.version && cmpVer(c.version, n.minVer) < 0) return false
   if (n.maxVer && c.version && cmpVer(c.version, n.maxVer) > 0) return false
   if (n.os && n.os.length && !n.os.includes(c.os)) return false
+  if (!inRollout(c.did, n.id, n.rollout)) return false
   return true
 }
 /** 紅 > 橙 > 藍 > 綠；同級新的在前。 */
@@ -293,11 +313,11 @@ function pickText(m                                    , lang        )         {
 function globMatch(pattern        , id        )          {
   return pattern.endsWith('*') ? id.startsWith(pattern.slice(0, -1)) : pattern === id
 }
-function offSwitches(p                )                  {
-  return p ? p.features.filter((f) => f.off) : []
+function offSwitches(p                , did         )                  {
+  return p ? p.features.filter((f) => f.off && inRollout(did, f.id, f.rollout)) : []
 }
-function cmdOff(p                , id        )                       {
-  for (const f of offSwitches(p)) if (f.cmds.some((g) => globMatch(g, id))) return f
+function cmdOff(p                , id        , did         )                       {
+  for (const f of offSwitches(p, did)) if (f.cmds.some((g) => globMatch(g, id))) return f
   return null
 }
 
@@ -464,6 +484,7 @@ function problems() {
   S.payload.notices.forEach((n, i) => {
     if (!n.title['zh-TW']?.trim()) out.push(`第 ${i + 1} 則公告缺少繁體中文標題`);
     if (n.link && !/^https:\/\//i.test(n.link.url || '')) out.push(`「${n.title['zh-TW'] || i + 1}」的連結必須是 https 網址`);
+    if (n.rollout && (n.rollout < 1 || n.rollout > 99)) out.push(`「${n.title['zh-TW'] || i + 1}」的灰度比例要在 1–99 之間`);
     if (n.minVer && n.maxVer && cmpVer(n.minVer, n.maxVer) > 0) out.push(`「${n.title['zh-TW'] || i + 1}」的最低版本大於最高版本`);
   });
   S.payload.features.forEach((f) => {
@@ -487,7 +508,7 @@ async function publish() {
   let r = await put();
   if (r.status === 409 || r.status === 422) { const g = await api(url + '?ref=' + encodeURIComponent(branch)); if (g.ok) { S.sha = (await g.json()).sha; r = await put(); } }
   if (!r.ok) { const t = await r.text(); log('發布失敗：' + r.status + ' ' + t.slice(0, 200)); return toast('發布失敗（' + r.status + '）'); }
-  S.sha = (await r.json()).content.sha; S.payload = p; S.dirty = false;
+  S.sha = (await r.json()).content.sha; S.payload = p; S.dirty = false; HIST.rows = null;
   log('發布成功。軟體通常在幾分鐘內拉到（GitHub 有短暫快取；備用鏡像可能更久）。'); toast('已發布'); render();
 }
 
@@ -512,10 +533,10 @@ function renderTop() {
 function setTab(t) { S.tab = t; render(); }
 function render() {
   renderTop();
-  const tabs = [['notices', '公告'], ['features', '功能開關'], ['conn', '連線與密鑰'], ['publish', '發布']];
+  const tabs = [['notices', '公告'], ['features', '功能開關'], ['conn', '連線與密鑰'], ['history', '歷史與回滾'], ['publish', '發布']];
   $('#tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => setTab(k) }, l, k === 'features' && S.payload.features.some((f) => f.off) ? ' ⚠' : '')));
   const pane = $('#pane'); pane.replaceChildren();
-  ({ notices: viewNotices, features: viewFeatures, conn: viewConn, publish: viewPublish })[S.tab](pane);
+  ({ notices: viewNotices, features: viewFeatures, conn: viewConn, history: viewHistory, publish: viewPublish })[S.tab](pane);
 }
 
 /* ---------- 公告 ---------- */
@@ -556,6 +577,7 @@ function editNotice(n) {
       h('div', { class: 'row' }, h('label', { class: 'f' }, '最低版本', h('input', { type: 'text', value: n.minVer || '', placeholder: '例如 1.0.5', oninput: set((e) => { if (e.target.value.trim()) n.minVer = e.target.value.trim(); else delete n.minVer; }) })), h('label', { class: 'f' }, '最高版本', h('input', { type: 'text', value: n.maxVer || '', placeholder: '例如 1.0.9', oninput: set((e) => { if (e.target.value.trim()) n.maxVer = e.target.value.trim(); else delete n.maxVer; }) }))),
       h('label', { class: 'f' }, '作業系統（都不勾＝全部）'),
       h('div', { class: 'os' }, ...[['windows', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux']].map(([k, l]) => h('label', {}, h('input', { type: 'checkbox', checked: !!n.os?.includes(k), onchange: set((e) => { const s = new Set(n.os || []); e.target.checked ? s.add(k) : s.delete(k); if (s.size) n.os = [...s]; else delete n.os; }) }), l))),
+      h('label', { class: 'f' }, '只給部分用戶（灰度，%；空＝全部）', h('input', { type: 'text', inputmode: 'numeric', value: n.rollout || '', placeholder: '例如 10＝先給 10% 的用戶', oninput: set((e) => { const v = parseInt(e.target.value, 10); if (v >= 1 && v < 100) n.rollout = v; else delete n.rollout; }) })),
       h('div', { class: 'row', style: 'margin-top:16px' },
         h('button', { class: 'btn', onclick: () => { const c = JSON.parse(JSON.stringify(n)); c.id = uid(); c.ts = Date.now(); S.payload.notices.splice(S.sel, 0, c); markDirty(); render(); } }, '複製這則'),
         h('button', { class: 'btn dng', onclick: async () => { if (await confirmX('刪除這則公告？發布後用戶就看不到它了。', true)) { S.payload.notices.splice(S.sel, 1); markDirty(); render(); } } }, '刪除'))),
@@ -604,6 +626,10 @@ function featureCard(f, i) {
     h('div', { class: 'row' }, h('input', { type: 'text', value: f.label, oninput: (e) => { f.label = e.target.value; markDirty(); } }),
       h('label', { class: 'sw danger fix' }, h('input', { type: 'checkbox', checked: f.off, onchange: (e) => { f.off = e.target.checked; markDirty(); render(); } }), h('span', { class: 'tr' }), f.off ? '已關閉' : '正常'),
       h('button', { class: 'btn sm dng fix', onclick: async () => { if (await confirmX('刪除這個開關？（發布後該功能會恢復正常）', true)) { S.payload.features.splice(i, 1); markDirty(); render(); } } }, '刪除')),
+    f.off && h('label', { class: 'f' }, `關閉範圍（%）：${f.rollout ? `${f.rollout}% 的用戶看不到這個功能，約 ${100 - f.rollout}% 仍可使用` : '100%，所有用戶都看不到'}`,
+      h('div', { class: 'row' }, ...[10, 25, 50, 100].map((v) => h('button', { class: 'btn sm fix' + ((f.rollout || 100) === v ? ' pri' : ''), onclick: () => { if (v === 100) delete f.rollout; else f.rollout = v; markDirty(); render(); } }, v + '%')),
+        h('input', { type: 'text', inputmode: 'numeric', value: f.rollout || '', placeholder: '自訂 1–99，空＝100', oninput: (e) => { const v = parseInt(e.target.value, 10); if (v >= 1 && v < 100) f.rollout = v; else delete f.rollout; markDirty(); } })),
+      h('div', { class: 'hint' }, '用來逐步擴大：先關給 10%，沒事再提高；反過來，新功能想先小範圍放出，就把「關閉範圍」設成 90。同一台裝置每次結果固定，提高比例只會多納入裝置。')),
     f.off && h('label', { class: 'f' }, '關閉原因（內部備註，用戶看不到）', h('input', { type: 'text', value: f.reason || '', oninput: (e) => { f.reason = e.target.value; markDirty(); } })),
     h('label', { class: 'f' }, '包含的命令', ta), h('label', { class: 'f' }, '從命令清單挑選', q, pick),
     f.cmds.some((c) => PROTECTED.includes(c)) && h('div', { class: 'hint bad' }, '其中有受保護的命令（設定、存檔、開啟、更新…），軟體不會關掉它們。'));
@@ -628,6 +654,44 @@ function viewConn(pane) {
 function replaceKey() { (async () => { const v = await promptX('貼上新的私鑰 JSON：'); if (!v) return; try { const k = JSON.parse(v); await checkKeyPair(k); S.cfg.priv = k; await saveVault(); toast('已更換'); } catch (e) { toast(e.message, 5000); } })(); }
 function exportVault() { const b = new Blob([store.get(VAULT_KEY) || ''], { type: 'application/json' }); const a = h('a', { href: URL.createObjectURL(b), download: 'flowriter-admin-vault.json' }); a.click(); }
 function importVault() { const i = h('input', { type: 'file', accept: '.json' }); i.onchange = async () => { const t = await i.files[0].text(); try { JSON.parse(t); store.set(VAULT_KEY, t); toast('已匯入，請重新解鎖'); S.cfg = null; renderLock(); } catch { toast('檔案格式不對'); } }; i.click(); }
+
+/* ---------- 歷史與回滾 ---------- */
+const HIST = { rows: null, cache: {}, err: '', busy: false };
+async function loadHistory() {
+  if (HIST.busy) return;
+  HIST.busy = true; HIST.err = ''; HIST.rows = null;
+  try {
+    const { repo, branch, path } = S.cfg;
+    const r = await api(`/repos/${repo}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=30`);
+    if (!r.ok) throw new Error('讀取歷史失敗（' + r.status + '）');
+    HIST.rows = (await r.json()).map((c) => ({ sha: c.sha, date: c.commit.committer?.date || c.commit.author?.date, msg: c.commit.message.split('\n')[0], who: c.commit.author?.name || '' }));
+  } catch (e) { HIST.err = e.message || String(e); HIST.rows = []; }
+  HIST.busy = false;
+  render();
+}
+async function payloadAt(sha) {
+  if (HIST.cache[sha]) return HIST.cache[sha];
+  const { repo, path } = S.cfg;
+  const r = await api(`/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${sha}`);
+  if (!r.ok) throw new Error('讀取該版本失敗（' + r.status + '）');
+  const j = await r.json();
+  return (HIST.cache[sha] = await open(JSON.parse(new TextDecoder().decode(b64d(j.content.replace(/\s/g, '')))), APP_KEY_B64, PUBLIC_JWK));
+}
+const summary = (p) => `${p.notices.length} 則公告 · ${p.features.length} 個開關（${p.features.filter((f) => f.off).length} 個關閉）`;
+function viewHistory(pane) {
+  if (HIST.rows === null) { loadHistory(); pane.append(h('div', { class: 'hint' }, '讀取中…')); return; }
+  pane.append(h('div', { style: 'max-width:860px;margin:0 auto' },
+    h('div', { class: 'warn' }, '每次發布都是倉庫裡的一次提交，所以歷史永遠保留。「回滾」會把那個版本載入編輯器，再用新的版本號重新發布，軟體會當成一次新的更新，不會被當成舊檔案拒絕。'),
+    h('div', { class: 'row', style: 'margin-bottom:10px' }, h('button', { class: 'btn fix', onclick: () => { HIST.rows = null; render(); } }, '重新整理'), HIST.err && h('span', { class: 'bad' }, HIST.err)),
+    ...HIST.rows.map((c, i) => h('div', { class: 'card', style: 'margin-bottom:8px;padding:12px 14px' },
+      h('div', { class: 'row' }, h('div', {}, h('b', {}, new Date(c.date).toLocaleString()), h('span', { class: 'hint' }, `　${c.msg}${c.who ? ' · ' + c.who : ''}　`), h('code', {}, c.sha.slice(0, 7)), i === 0 && h('span', { class: 'pill', style: '--ann:#30a46c;margin-left:6px' }, '目前線上')),
+        h('span', { class: 'fix', id: 'sum-' + c.sha.slice(0, 7), style: 'font-size:12.5px;color:var(--fg-muted)' }),
+        h('button', { class: 'btn sm fix', onclick: async (e) => { try { const p = await payloadAt(c.sha); $('#sum-' + c.sha.slice(0, 7)).textContent = summary(p); } catch (x) { toast(x.message, 4000); } } }, '摘要'),
+        h('button', { class: 'btn sm fix', disabled: i === 0, onclick: async () => {
+          if (S.dirty && !(await confirmX('編輯器裡有未發布的修改，載入舊版本會覆蓋它們。繼續？', true))) return;
+          try { const p = await payloadAt(c.sha); S.payload = JSON.parse(JSON.stringify(p)); S.dirty = true; S.sel = 0; log('已載入歷史版本 ' + c.sha.slice(0, 7)); toast('已載入，確認內容後到「發布」頁發布就完成回滾', 5000); setTab('publish'); } catch (x) { toast(x.message, 4000); } } }, '回滾到這版')))),
+    !HIST.rows.length && !HIST.err && h('div', { class: 'hint' }, '還沒有任何發布紀錄。')));
+}
 
 /* ---------- 發布 ---------- */
 function viewPublish(pane) {

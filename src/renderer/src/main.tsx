@@ -2,6 +2,7 @@ import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { startDomTranslate } from '@/locales/dom'
 import { installTauriApi } from '@/lib/tauriApi'
+import { recordError } from '@/lib/diag'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/source-serif-4'
 import '@fontsource-variable/jetbrains-mono'
@@ -17,6 +18,7 @@ installTauriApi()
 
 /** 把錯誤直接顯示在視窗裡，避免白屏時什麼線索都沒有。 */
 function showFatal(title: string, err: unknown): void {
+  recordError(title, err)
   const msg = err instanceof Error ? `${err.message}\n\n${err.stack ?? ''}` : String(err)
   console.error(title, err)
   let box = document.getElementById('fatal-error')

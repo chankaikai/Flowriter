@@ -1656,5 +1656,10 @@ export const DE: Dict = {
   "暫時連不上": "Vorübergehend nicht erreichbar",
   "尚未檢查": "Noch nicht geprüft",
   "檢查": "Prüfen",
-  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Neues Mitteilungssystem: Die Glocke in der Statusleiste zeigt ein Abzeichen für Ungelesenes und öffnet die Liste. Vier Prioritätsstufen (Rot, Orange, Blau, Grün), dringende Mitteilungen erscheinen als Pop-up. Inhalte sind verschlüsselt und signiert, und bei schweren Problemen lassen sich betroffene Funktionen aus der Ferne pausieren"
+  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Neues Mitteilungssystem: Die Glocke in der Statusleiste zeigt ein Abzeichen für Ungelesenes und öffnet die Liste. Vier Prioritätsstufen (Rot, Orange, Blau, Grün), dringende Mitteilungen erscheinen als Pop-up. Inhalte sind verschlüsselt und signiert, und bei schweren Problemen lassen sich betroffene Funktionen aus der Ferne pausieren",
+  "診斷": "Diagnose",
+  "出問題時，複製診斷資訊貼給開發者就能快速定位。內容只存在本機，不會自動上傳。目前記錄了 {0} 筆異常。": "Bei Problemen die Diagnoseinformationen kopieren und an den Entwickler senden – so lässt sich die Ursache schnell eingrenzen. Die Daten bleiben nur auf diesem Gerät und werden nicht automatisch gesendet. Aktuell sind {0} Fehler protokolliert.",
+  "複製診斷資訊": "Diagnoseinformationen kopieren",
+  "清除異常紀錄": "Fehlerprotokoll löschen",
+  "加入異常記錄與「複製診斷資訊」：出問題時一鍵複製給開發者；功能開關與公告可以只對一部分用戶生效（灰度）；公告後台加入「歷史與回滾」，能查看每次發布並一鍵回到舊版本": "Fehlerprotokoll und „Diagnoseinformationen kopieren“ hinzugefügt: bei Problemen mit einem Klick an den Entwickler weitergeben. Funktionsschalter und Mitteilungen können nur für einen Teil der Nutzer gelten (schrittweise Ausrollung). Im Admin-Bereich gibt es jetzt „Verlauf und Rollback“, um frühere Veröffentlichungen zu sehen und zurückzugehen"
 }

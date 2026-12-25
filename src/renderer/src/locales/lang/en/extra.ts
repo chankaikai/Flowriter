@@ -372,5 +372,10 @@ export const EXTRA: Record<string, string> = {
   "暫時連不上": "Temporarily unreachable",
   "尚未檢查": "Not checked yet",
   "檢查": "Check",
-  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "New announcements: the bell in the status bar shows an unread badge and opens the list. Four priority levels (red, orange, blue, green), with urgent ones shown as a pop-up. Content is encrypted and signed, and a faulty feature can be paused remotely if something goes seriously wrong"
+  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "New announcements: the bell in the status bar shows an unread badge and opens the list. Four priority levels (red, orange, blue, green), with urgent ones shown as a pop-up. Content is encrypted and signed, and a faulty feature can be paused remotely if something goes seriously wrong",
+  "診斷": "Diagnostics",
+  "出問題時，複製診斷資訊貼給開發者就能快速定位。內容只存在本機，不會自動上傳。目前記錄了 {0} 筆異常。": "If something goes wrong, copy the diagnostics and paste them to the developer to pinpoint the cause quickly. They stay on this device and are never uploaded automatically. {0} errors are logged so far.",
+  "複製診斷資訊": "Copy diagnostics",
+  "清除異常紀錄": "Clear error log",
+  "加入異常記錄與「複製診斷資訊」：出問題時一鍵複製給開發者；功能開關與公告可以只對一部分用戶生效（灰度）；公告後台加入「歷史與回滾」，能查看每次發布並一鍵回到舊版本": "Added an error log and \"Copy diagnostics\": one click to hand details to the developer. Feature switches and notices can now apply to only a share of users (gradual rollout). The admin tool gains \"History and rollback\" to review past publishes and return to an older version"
 }

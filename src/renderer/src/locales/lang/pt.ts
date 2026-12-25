@@ -1656,5 +1656,10 @@ export const PT: Dict = {
   "暫時連不上": "Sem conexão no momento",
   "尚未檢查": "Ainda não verificado",
   "檢查": "Verificar",
-  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Novo sistema de avisos: o sino na barra de status mostra um selo de não lidos e abre a lista. Quatro níveis de prioridade (vermelho, laranja, azul, verde); os urgentes aparecem em uma janela. O conteúdo é cifrado e assinado e, em caso de problema grave, uma função pode ser pausada remotamente"
+  "加入公告系統：狀態列的小鈴鐺會顯示未讀角標，點開可查看公告；公告分紅、橙、藍、綠四級優先級，緊急的會彈窗提醒。公告內容經過加密與簽名，並能在出現嚴重問題時遠端暫停有問題的功能": "Novo sistema de avisos: o sino na barra de status mostra um selo de não lidos e abre a lista. Quatro níveis de prioridade (vermelho, laranja, azul, verde); os urgentes aparecem em uma janela. O conteúdo é cifrado e assinado e, em caso de problema grave, uma função pode ser pausada remotamente",
+  "診斷": "Diagnóstico",
+  "出問題時，複製診斷資訊貼給開發者就能快速定位。內容只存在本機，不會自動上傳。目前記錄了 {0} 筆異常。": "Se algo der errado, copie as informações de diagnóstico e envie ao desenvolvedor para localizar a causa rapidamente. Ficam apenas neste dispositivo e nunca são enviadas automaticamente. Há {0} erros registrados.",
+  "複製診斷資訊": "Copiar informações de diagnóstico",
+  "清除異常紀錄": "Limpar registro de erros",
+  "加入異常記錄與「複製診斷資訊」：出問題時一鍵複製給開發者；功能開關與公告可以只對一部分用戶生效（灰度）；公告後台加入「歷史與回滾」，能查看每次發布並一鍵回到舊版本": "Adicionados o registro de erros e «Copiar informações de diagnóstico»: um clique para passar ao desenvolvedor. Os interruptores de recursos e os avisos podem valer só para parte dos usuários (liberação gradual). O painel de administração ganhou «Histórico e reversão» para ver publicações anteriores e voltar a uma versão antiga"
 }
