@@ -57,6 +57,8 @@ import { Ruler } from '@/components/Ruler'
 import { SelectionBubble } from '@/components/SelectionBubble'
 import { ResumeBubble } from '@/components/ResumeBubble'
 import { TextPrompt, type PromptRequest } from '@/components/TextPrompt'
+import { TemplateDialog } from '@/components/TemplateDialog'
+import { saveUserTemplate } from '@/lib/templates'
 import { CapacityDialog, clampKeep } from '@/components/VersionAdmin'
 import { addResume, getBookmark, getResumes, removeResume, saveCaret, type Resume } from '@/lib/bookmarks'
 import { ResumePanel } from '@/components/ResumePanel'
@@ -188,6 +190,8 @@ export default function App() {
   const [find, setFind] = useState<null | 'find' | 'replace'>(null)
   const [findSignal, setFindSignal] = useState(0)
   const [searchSignal, setSearchSignal] = useState(0)
+  const [replaceSignal, setReplaceSignal] = useState(0)
+  const [tplOpen, setTplOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [toast, setToast] = useState<{ id: number; msg: string } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -1322,6 +1326,20 @@ export default function App() {
     depGraph: () => editorRef.current?.depGraph(),
     syntaxHelp: () => editorRef.current?.syntaxHelp(),
     univerGuide: () => void openInTab(null, tr(UNIVER_GUIDE_DOC)),
+    folderReplace: () => {
+      update({ sidebarOpen: true, sidebarTab: 'search' })
+      setSearchSignal((n) => n + 1)
+      setReplaceSignal((n) => n + 1)
+    },
+    fromTemplate: () => setTplOpen(true),
+    saveAsTemplate: async () => {
+      syncFromEditor()
+      const md = mdRef.current
+      if (!md.trim()) return showToast(tr('文件是空的，沒有內容可以存成模板'))
+      const name = await askText(tr('給這個模板取個名字'), { initial: stripExt(docRef.current.name || ''), placeholder: tr('模板名稱') })
+      if (!name?.trim()) return
+      showToast(saveUserTemplate(name, md) ? trf('已存成模板「{0}」', name.trim()) : tr('存不下這個模板（內容太大或本機儲存空間已滿）'))
+    },
     openGuide: (id) => {
       const g = GUIDES.find((x) => x.id === id)
       if (g) void openInTab(null, tr(g.md()))
@@ -2289,6 +2307,15 @@ export default function App() {
         onJump={jumpToHeading}
         onMoveSection={onMoveSection}
         searchFocusSignal={searchSignal}
+        replaceSignal={replaceSignal}
+        getDirtyPaths={() => {
+          syncFromEditor()
+          return tabsRef.current.filter((t) => t.path && (t.id === activeIdRef.current ? mdRef.current !== savedRef.current : t.md !== t.saved)).map((t) => t.path as string)
+        }}
+        onReplaced={(changed, skipped) => {
+          showToast(changed.length ? trf('已在 {0} 個文件裡完成替換', changed.length) + (skipped ? trf('；另有 {0} 個文件有未儲存的更改，已跳過', skipped) : '') : skipped ? trf('{0} 個文件有未儲存的更改，已跳過；請先儲存再替換', skipped) : tr('沒有任何改動'))
+          void checkExternal()
+        }}
       />
 
       <div
@@ -2495,6 +2522,15 @@ export default function App() {
             ).map(([id, label, icon]) => ({ id, label, icon, run: () => cmdRun(id) }))}
           />
           <TextPrompt req={promptReq} />
+          {tplOpen && (
+            <TemplateDialog
+              onClose={() => setTplOpen(false)}
+              onPick={(md) => {
+                setTplOpen(false)
+                void openInTab(null, md)
+              }}
+            />
+          )}
           {capDlg && (
             <CapacityDialog
               keep={clampKeep(settings.histKeep)}

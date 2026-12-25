@@ -56,6 +56,9 @@ export interface Actions {
   depGraph(): void
   syntaxHelp(): void
   univerGuide(): void
+  folderReplace(): void
+  fromTemplate(): void
+  saveAsTemplate(): void
   openGuide(id: string): void
   replay(): void
   askDocs(): void
@@ -114,6 +117,9 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'nav.find', title: '查找', group: '導航', keys: ['Mod+F'], run: () => a.openFind(false) },
     { id: 'nav.replace', title: '替換', group: '導航', keys: ['Mod+H'], run: () => a.openFind(true) },
     { id: 'nav.folderSearch', title: '在資料夾中搜尋', group: '導航', keys: ['Mod+Shift+F'], run: () => a.showSidebarTab('search') },
+    { id: 'nav.folderReplace', title: '在資料夾中替換', group: '導航', keys: ['Mod+Shift+H'], run: a.folderReplace },
+    { id: 'file.fromTemplate', title: '從模板新建文件…', group: '檔案', keys: [], run: a.fromTemplate },
+    { id: 'file.saveAsTemplate', title: '把目前文件另存為模板…', group: '檔案', keys: [], run: a.saveAsTemplate },
     { id: 'nav.outline', title: '顯示大綱', group: '導航', keys: ['Mod+Shift+L'], run: () => a.showSidebarTab('outline') },
     { id: 'nav.files', title: '顯示文件樹', group: '導航', run: () => a.showSidebarTab('files') },
     { id: 'view.sidebar', title: '切換側邊欄', group: '檢視', keys: ['Mod+Backslash'], run: a.toggleSidebar },

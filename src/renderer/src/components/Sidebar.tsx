@@ -688,12 +688,24 @@ function hitContext(line: string, q: string): string {
 function FolderSearch({
   root,
   focusSignal,
-  onOpen
+  onOpen,
+  activePath,
+  getDirtyPaths,
+  onReplaced,
+  replaceSignal
 }: {
   root: string | null
   focusSignal: number
   onOpen(path: string, query: string, context?: string): void
+  activePath: string | null
+  getDirtyPaths(): string[]
+  onReplaced(changed: string[], skipped: number): void
+  replaceSignal: number
 }) {
+  const [replaceMode, setReplaceMode] = useState(false)
+  useEffect(() => {
+    if (replaceSignal) setReplaceMode(true)
+  }, [replaceSignal])
   const [q, setQ] = useState('')
   const [hits, setHits] = useState<SearchHit[]>([])
   const [busy, setBusy] = useState(false)
@@ -728,6 +740,15 @@ function FolderSearch({
 
   return (
     <div className="fsearch">
+      <Segmented<'find' | 'replace'>
+        className="side-tabs"
+        value={replaceMode ? 'replace' : 'find'}
+        onChange={(v) => setReplaceMode(v === 'replace')}
+        options={[{ value: 'find', label: '搜尋' }, { value: 'replace', label: '替換' }]}
+      />
+      {replaceMode ? (
+        <ReplaceAll root={root} activePath={activePath} getDirtyPaths={getDirtyPaths} onDone={onReplaced} />
+      ) : (<>
       <div className="field">
         <Icon name="search" size={15} />
         <input
@@ -758,6 +779,7 @@ function FolderSearch({
           </div>
         ))}
       </div>
+      </>)}
     </div>
   )
 }
@@ -782,6 +804,9 @@ export interface SidebarProps {
   onJump(index: number, line: number): void
   onMoveSection(from: number, to: number): void
   searchFocusSignal: number
+  getDirtyPaths(): string[]
+  onReplaced(changed: string[], skipped: number): void
+  replaceSignal: number
   /** 關係圖分頁（側欄顯示） */
   graph?: { current: string | null; onOpen(path: string): void; onOpenGhost(name: string): void; onMove(to: 'dialog' | 'sidebar' | 'window'): void }
 }
@@ -789,6 +814,7 @@ export interface SidebarProps {
 import logo from '../assets/logo.png'
 import { tr, trf } from '@/lib/i18n'
 import { GraphDialog } from './GraphDialog'
+import { ReplaceAll } from './ReplaceAll'
 
 export function Sidebar(p: SidebarProps) {
   const [newSignal, setNewSignal] = useState(0)
@@ -864,7 +890,7 @@ export function Sidebar(p: SidebarProps) {
               <div className="side-empty"><p>{tr('開啟資料夾後才能畫出關係圖')}</p></div>
             ))}
           {p.tab === 'search' && (
-            <FolderSearch root={p.folder} focusSignal={p.searchFocusSignal} onOpen={p.onOpenFile} />
+            <FolderSearch root={p.folder} focusSignal={p.searchFocusSignal} onOpen={p.onOpenFile} activePath={p.activePath} getDirtyPaths={p.getDirtyPaths} onReplaced={p.onReplaced} replaceSignal={p.replaceSignal} />
           )}
         </div>
       </div>

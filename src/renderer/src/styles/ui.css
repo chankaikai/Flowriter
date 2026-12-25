@@ -726,3 +726,21 @@ body.d-roomy .snd-card { padding: 16px; gap: 11px; }
   background: var(--bg-elev); color: var(--fg-muted); font-size: 16px; line-height: 1; cursor: pointer;
 }
 .adm-x:hover { background: var(--hover); color: var(--fg); }
+
+/* 全域替換 */
+.repall .field { display: flex; align-items: center; gap: 4px; }
+.repall .field input[type="text"], .repall .field input:not([type]) { flex: 1; min-width: 0; }
+.repall-scope { display: flex; gap: 4px; margin: 8px 0; padding: 3px; border-radius: 9px; background: var(--hover); }
+.repall-scope button { flex: 1; padding: 4px 6px; border-radius: 7px; font-size: 12px; color: var(--fg-muted); }
+.repall-scope button.on { background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.repall-err { font-size: 12px; color: #c0392b; margin: 4px 2px; }
+.repall-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--fg-muted); margin-bottom: 6px; }
+.repall-bar .btn { padding: 4px 10px; font-size: 12px; }
+.repall-file label { display: flex; align-items: center; gap: 6px; cursor: pointer; min-width: 0; }
+.repall-file .link-btn { color: var(--accent); font-size: 12px; background: none; border: 0; cursor: pointer; padding: 0 4px; }
+.repall-line { display: flex; gap: 8px; padding: 3px 8px; font-size: 12px; }
+.repall-line .ln { flex: none; width: 24px; text-align: right; color: var(--fg-faint); }
+.repall-line .tx { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.repall-line del, .repall-line ins { text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; border-radius: 3px; }
+.repall-line del { background: color-mix(in srgb, #e74c3c 18%, transparent); }
+.repall-line ins { background: color-mix(in srgb, #27ae60 20%, transparent); }

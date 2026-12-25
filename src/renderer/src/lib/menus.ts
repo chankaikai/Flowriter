@@ -25,6 +25,8 @@ export const MENUS: MenuDef[] = [
     label: '檔案',
     items: [
       c('file.new'),
+      c('file.fromTemplate'),
+      c('file.saveAsTemplate'),
       c('file.newWindow'),
       c('file.open'),
       c('file.openFolder'),
@@ -63,6 +65,7 @@ export const MENUS: MenuDef[] = [
       c('nav.find'),
       c('nav.replace'),
       c('nav.folderSearch'),
+      c('nav.folderReplace'),
       SEP,
       c('panel.ai'),
       c('tool.aiModel'),
@@ -446,6 +449,7 @@ export const RIBBON: RibbonTab[] = [
           }),
           r('nav.outline', '大綱', { icon: 'list' }),
           r('nav.folderSearch', '全域搜尋', { icon: 'search' }),
+          r('nav.folderReplace', '全域替換', { icon: 'search' }),
           r('nav.quickOpen', '快速開啟', { icon: 'file' }),
           r('nav.recent', '最近開啟', { icon: 'history' }),
           r('nav.commands', '命令面板', { icon: 'prompt' })
