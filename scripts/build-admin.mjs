@@ -12,13 +12,13 @@ const erase = (src) => stripTypeScriptTypes(src, { mode: 'strip' }).replace(/^ex
 
 export function catalog() {
   const out = []
-  const re = /id:\s*'([^']+)',\s*title:\s*'([^']*)'/g
+  const re = /id:\s*'([^']+)',\s*title:\s*'([^']*)'(?:,\s*group:\s*'([^']*)')?/g
   let m
   const cmds = rd('src/renderer/src/lib/commands.ts')
-  while ((m = re.exec(cmds))) out.push({ id: m[1], title: m[2] })
+  while ((m = re.exec(cmds))) out.push({ id: m[1], title: m[2], group: m[3] || '格式' })
   const guides = rd('src/renderer/src/lib/guides.ts')
   const gre = /\{\s*id:\s*'([^']+)',\s*title:\s*'([^']*)',\s*group:/g
-  while ((m = gre.exec(guides))) out.push({ id: `guide.${m[1]}`, title: `指南：${m[2]}` })
+  while ((m = gre.exec(guides))) out.push({ id: `guide.${m[1]}`, title: `指南：${m[2]}`, group: '指南' })
   return out
 }
 

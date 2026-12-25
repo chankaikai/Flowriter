@@ -55,6 +55,8 @@ h2 { margin: 0 0 4px; font-size: 16px; } h3 { margin: 0 0 8px; font-size: 14px; 
 .top .brand { font-weight: 700; } .top .st { font-size: 12.5px; color: var(--fg-faint); }
 .tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg-side); }
 .tab { padding: 9px 14px; border: 0; background: transparent; color: var(--fg-muted); cursor: pointer; border-bottom: 2px solid transparent; font-weight: 600; }
+.cattabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .cattab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--fg-muted); cursor: pointer; font-weight: 600; } .cattab.on { border-color: var(--accent); color: var(--accent); } .cattab small { opacity: .75; font-weight: 400; }
+.crow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: var(--bg-elev); flex-wrap: wrap; } .crow.off { border-color: #d9534f; background: color-mix(in srgb, #d9534f 8%, var(--bg-elev)); } .crow .cn { flex: 1; min-width: 200px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .crow code { color: var(--fg-faint); font-size: 11.5px; }
 .tab:hover { color: var(--fg); } .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
 .pane { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
 .split { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; height: 100%; }
@@ -63,6 +65,7 @@ h2 { margin: 0 0 4px; font-size: 16px; } h3 { margin: 0 0 8px; font-size: 14px; 
 .item { position: relative; text-align: left; padding: 10px 12px 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ann, var(--fg)) 6%, var(--bg-elev)); cursor: pointer; }
 .item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--ann, var(--line-strong)); }
 .item.on { border-color: var(--ann, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ann, var(--accent)) 25%, transparent); }
+.xdel { position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; text-align: center; line-height: 22px; color: var(--fg-faint); } .xdel:hover { background: #d9534f; color: #fff; }
 .item b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item small { color: var(--fg-faint); font-size: 11.5px; }
 .pill { display: inline-block; padding: 0 7px; margin-right: 4px; border-radius: 999px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--ann, var(--fg)) 16%, transparent); color: var(--ann, var(--fg-muted)); }
@@ -320,7 +323,9 @@ function viewNotices(pane) {
     h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => { ns.unshift(newNotice()); S.sel = 0; markDirty(); render(); } }, '＋ 新公告')),
     ...ns.map((n, i) => h('button', { class: `item lv-${n.level}` + (i === S.sel ? ' on' : ''), onclick: () => { S.sel = i; render(); } },
       h('div', {}, h('span', { class: 'pill' }, LEVEL_INFO[n.level][0]), n.popup && h('span', { class: 'pill' }, '彈窗'), n.expires && n.expires < Date.now() && h('span', { class: 'pill' }, '已過期')),
-      h('b', {}, n.title['zh-TW'] || '（未命名）'), h('small', {}, new Date(n.ts).toLocaleString()))),
+      h('b', {}, n.title['zh-TW'] || '（未命名）'), h('small', {}, new Date(n.ts).toLocaleString()),
+      h('span', { class: 'xdel', title: '刪除這則（發布後用戶就看不到）', onclick: async (e) => { e.stopPropagation(); if (await confirmX('刪除這則公告？發布後用戶就看不到它了。', true)) { ns.splice(i, 1); markDirty(); render(); } } }, '✕'))),
+    ns.some((n) => n.expires && n.expires < Date.now()) && h('button', { class: 'btn sm', onclick: async () => { if (await confirmX('刪除所有已過期的公告？', true)) { S.payload.notices = S.payload.notices.filter((n) => !(n.expires && n.expires < Date.now())); S.sel = 0; markDirty(); render(); } } }, '清除所有已過期'),
     !ns.length && h('div', { class: 'hint' }, '還沒有公告。'));
   pane.append(h('div', { class: 'split' }, list, ns.length ? editNotice(ns[S.sel]) : h('div', { class: 'card hint' }, '按左上角「＋ 新公告」開始。')));
 }
@@ -382,12 +387,55 @@ async function translateNotice(n) {
 }
 
 /* ---------- 功能開關 ---------- */
+const CF = { mode: 'cat', cat: null, q: '' };
+const catOf = (c) => c.group || '其他';
+const catFeat = (id) => S.payload.features.find((f) => f.id === 'cmd:' + id);
+function setCmdOff(c, off) {
+  const fs = S.payload.features; let f = catFeat(c.id);
+  if (off) { if (!f) fs.push({ id: 'cmd:' + c.id, label: c.title, off: true, cmds: [c.id] }); else f.off = true; }
+  else if (f) { if (f.rollout || f.reason) f.off = false; else fs.splice(fs.indexOf(f), 1); }
+  markDirty();
+}
 function viewFeatures(pane) {
+  const tabs = h('div', { class: 'row', style: 'margin-bottom:10px' },
+    h('button', { class: 'btn sm fix' + (CF.mode === 'cat' ? ' pri' : ''), onclick: () => { CF.mode = 'cat'; render(); } }, '按分類（點一下就停用）'),
+    h('button', { class: 'btn sm fix' + (CF.mode === 'custom' ? ' pri' : ''), onclick: () => { CF.mode = 'custom'; render(); } }, '進階：自訂開關'));
+  const body = h('div', {}); (CF.mode === 'cat' ? viewCatFeatures : viewCustomFeatures)(body);
+  pane.append(h('div', { style: 'max-width:960px;margin:0 auto' }, tabs, body));
+}
+function viewCatFeatures(pane) {
+  const groups = {}; for (const c of CATALOG) (groups[catOf(c)] ||= []).push(c);
+  const names = Object.keys(groups); if (!CF.cat || !groups[CF.cat]) CF.cat = names[0];
+  const offCount = (g) => groups[g].filter((c) => catFeat(c.id)?.off).length;
+  const bar = h('div', { class: 'cattabs' }, ...names.map((g) => h('button', { class: 'cattab' + (g === CF.cat ? ' on' : ''), onclick: () => { CF.cat = g; CF.q = ''; render(); } }, g, h('small', {}, offCount(g) ? ` ${offCount(g)}/${groups[g].length} 已停用` : ` ${groups[g].length}`))));
+  const q = h('input', { type: 'text', value: CF.q, placeholder: '搜尋所有分類的功能（中文名稱或 id）', oninput: (e) => { CF.q = e.target.value; list(); } });
+  const box = h('div', {});
+  const row = (c) => {
+    const f = catFeat(c.id); const prot = PROTECTED.includes(c.id); const off = !!f?.off;
+    const other = !f && S.payload.features.find((x) => x.off && x.cmds.some((g) => g === c.id || (g.endsWith('*') && c.id.startsWith(g.slice(0, -1)))));
+    return h('div', { class: 'crow' + (off ? ' off' : '') },
+      h('label', { class: 'sw danger fix' }, h('input', { type: 'checkbox', checked: off, disabled: prot, onchange: (e) => { setCmdOff(c, e.target.checked); render(); } }), h('span', { class: 'tr' })),
+      h('div', { class: 'cn' }, h('b', {}, c.title), h('code', {}, c.id), prot && h('span', { class: 'pill' }, '受保護，不可停用'), other && h('span', { class: 'pill' }, `已被自訂開關「${other.label}」停用`)),
+      off && h('div', { class: 'row fix' }, h('small', {}, '停用範圍'), ...[10, 25, 50, 100].map((v) => h('button', { class: 'btn sm fix' + ((f.rollout || 100) === v ? ' pri' : ''), onclick: () => { if (v === 100) delete f.rollout; else f.rollout = v; markDirty(); render(); } }, v + '%'))));
+  };
+  const list = () => {
+    const k = CF.q.trim().toLowerCase();
+    const items = k ? CATALOG.filter((c) => (c.id + c.title + catOf(c)).toLowerCase().includes(k)).slice(0, 80) : groups[CF.cat];
+    const head = k ? h('h3', {}, `搜尋結果 ${items.length}`) : h('div', { class: 'row', style: 'margin:8px 0' }, h('h3', { style: 'flex:1' }, `${CF.cat}（${items.length} 項）`),
+      h('button', { class: 'btn sm fix', onclick: async () => { if (await confirmX(`停用「${CF.cat}」整個分類（受保護的除外）？`, true)) { items.filter((c) => !PROTECTED.includes(c.id)).forEach((c) => setCmdOff(c, true)); render(); } } }, '整類停用'),
+      h('button', { class: 'btn sm fix', onclick: () => { items.forEach((c) => setCmdOff(c, false)); render(); } }, '整類恢復'));
+    box.replaceChildren(head, ...items.map(row));
+  };
+  list();
+  pane.append(h('div', { class: 'warn' }, '點開關＝停用該功能：選單、功能區圖示、命令面板搜尋、快捷鍵會一起消失（用戶下次連線更新時生效，不用重新安裝）。可再選停用範圍做灰度（例如先停 10% 的用戶觀察）。改完記得到「發布」。新功能加進軟體後，我每次改版都會重新產生後台，就會自動出現在這裡。'),
+    h('div', { class: 'row', style: 'margin:10px 0' }, q), bar, box);
+}
+function viewCustomFeatures(pane) {
   const fs = S.payload.features;
-  pane.append(h('div', { style: 'max-width:900px;margin:0 auto' },
+  pane.append(h('div', {},
     h('div', { class: 'warn' }, '關閉的功能會在所有用戶的選單、功能區、命令面板和快捷鍵裡一起消失（用戶重新開啟軟體或下次連線更新時生效）。出現嚴重 Bug 時，找到那個功能、打開「已關閉」、發布即可。'),
     h('div', { class: 'row', style: 'margin-bottom:12px' }, h('button', { class: 'btn pri fix', onclick: () => { fs.push({ id: 'f' + Date.now().toString(36), label: '新功能開關', off: false, cmds: [] }); markDirty(); render(); } }, '＋ 新增功能開關'), h('span', { class: 'hint' }, '一個開關可以包含多個命令；新功能上線時，加一個開關就能隨時遠端控制。')),
-    ...fs.map((f, i) => featureCard(f, i)), !fs.length && h('div', { class: 'hint' }, '還沒有任何功能開關。')));
+    ...fs.map((f, i) => f.id.startsWith('cmd:') ? null : featureCard(f, i)), !fs.length && h('div', { class: 'hint' }, '還沒有任何功能開關。')));
 }
 function featureCard(f, i) {
   const ta = h('textarea', { rows: 3, class: 'mono', placeholder: '每行一個命令 id，結尾可加 * 當萬用字元，例如 guide.*', oninput: (e) => { f.cmds = e.target.value.split(/[\s,]+/).filter(Boolean); markDirty(); } }); ta.value = f.cmds.join('\n');
