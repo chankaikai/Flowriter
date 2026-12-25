@@ -38,7 +38,7 @@ import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
 import { runUiPlugin } from './runUi'
 import { tableUiPlugin } from './tableUi'
-import { tableFxPlugin } from './tableFx'
+import { tableFxPlugin, flashAfterUniverEdit } from './tableFx'
 import { musicPlugin } from './musicUi'
 import { copyElementPng } from '@/lib/copyPng'
 import { tr, trf } from '@/lib/i18n'
@@ -1475,7 +1475,26 @@ function univerWidget(n: number, json: string, view: EditorView, getPos: () => n
   el.appendChild(host)
   host.textContent = '試算表載入中…'
   univerEls.set(n, el)
-  mountUniver(host, json, writeBlock)
+  // 只有「儲存格內容」真的變了才算（Univer 的視窗、選取等狀態變動也會觸發存檔回呼，不該閃）
+  let lastCells = ''
+  try {
+    lastCells = JSON.stringify(univerToGrid(JSON.parse(json)))
+  } catch {
+    /* 內容不是合法 JSON */
+  }
+  mountUniver(host, json, (raw) => {
+    writeBlock(raw)
+    let cells = ''
+    try {
+      cells = JSON.stringify(univerToGrid(JSON.parse(raw)))
+    } catch {
+      return
+    }
+    if (cells === lastCells) return
+    lastCells = cells
+    const end = getPos()
+    if (end !== undefined) window.setTimeout(() => flashAfterUniverEdit(view, end), 120) // 等寫回的文件更新完再算依賴
+  })
     .then((h) => ((host.firstChild as Text | null)?.nodeType === 3 && (host.textContent = ''), (handle = h)))
     .catch((e: unknown) => {
       host.textContent = '試算表載入失敗：' + String((e as Error)?.message ?? e).slice(0, 120)

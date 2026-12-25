@@ -256,3 +256,15 @@ export function openCfDialog(view: EditorView, tablePos: number): void {
   paint()
   document.body.appendChild(scrim)
 }
+
+/** Univer 試算表被改了：把依賴它的圖表、程式碼塊、正文綁定閃一下（和 Markdown 表格的聯動閃動同一套）。end＝代碼塊結尾位置 */
+export function flashAfterUniverEdit(view: EditorView, end: number): void {
+  if (view.isDestroyed) return
+  try {
+    const t = listTables(view.state.doc).find((x) => x.kind === 'univer' && x.pos + x.node.nodeSize === end)
+    if (!t) return
+    for (const p of downstream(view, new Set([t.index]))) flash(view.nodeDOM(p) as Element)
+  } catch {
+    /* 依賴圖算不出來就不閃 */
+  }
+}

@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.13',
+    items: ['改了 Univer 試算表的儲存格內容後，依賴它的圖表、程式碼塊和正文綁定會短暫閃一下，一眼看出牽動了誰']
+  },
+  {
     version: '1.0.12',
     items: ['Univer 試算表加入「條件格式」、「資料驗證」（下拉清單、數值範圍限制）與「篩選／排序」，在工具列和右鍵選單裡使用；這三項是選配功能，載入失敗時不影響試算表本身']
   },
