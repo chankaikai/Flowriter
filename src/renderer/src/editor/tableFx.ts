@@ -216,7 +216,7 @@ export function openCfDialog(view: EditorView, tablePos: number): void {
     CF_OPS.forEach(([o, l]) => opSel.add(new Option(tr(l), o)))
     const val = document.createElement('input')
     val.placeholder = tr('值')
-    val.spellCheck = false
+    val.spellcheck = false
     opSel.addEventListener('change', () => (val.style.display = opSel.value === 'empty' ? 'none' : ''))
     const sw = document.createElement('div')
     sw.className = 'cf-sw'
