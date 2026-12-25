@@ -171,9 +171,9 @@ export function nextPopup(s: AnnSnapshot): Notice | null {
 }
 
 /** 這個命令是否被後台遠端關閉。 */
-const PROTECTED = new Set(['nav.commands', 'app.settings', 'app.about', 'app.checkUpdate', 'file.save', 'file.open', 'file.new'])
+const PROTECTED = new Set<string>() // 不再有受保護命令：是否停用完全由後台決定
 export function offFeatureForCmd(id: string): FeatureSwitch | null {
-  if (PROTECTED.has(id)) return null // 就算後台誤設，也要保證還能存檔、開啟、更新
+  if (PROTECTED.has(id)) return null
   return cmdOff(payload, id, getDeviceId())
 }
 /** 主題市場的目錄（簽名檔裡的 themes；沒有就是空的） */
