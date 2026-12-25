@@ -112,7 +112,7 @@ export async function mountUniver(
       locale: LocaleType.ZH_TW,
       locales: { [LocaleType.ZH_TW]: mergeLocales((zhTW as any).default ?? zhTW, ...(extra.locales as any[])) },
       darkMode: document.documentElement.dataset.tone === 'dark',
-      presets: [UniverSheetsCorePreset({ container }), ...extra.presets]
+      presets: [UniverSheetsCorePreset({ container }), ...(extra.presets as any[])]
     })
   } catch (e) {
     throw new Error(String((e as Error)?.message ?? e) + '（請確認 @univerjs/presets 與各個 preset-sheets-* 為同一版本，重新 npm install）')
