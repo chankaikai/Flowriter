@@ -9,6 +9,9 @@ import { abcEdit, type AbcTool } from '@/lib/music/abcEdit'
 import { MusicError } from '@/lib/music/abcRenderer'
 import { copyElementPng } from '@/lib/copyPng'
 import { createEngine, type Engine } from '@/lib/music/engines'
+import { eventsToMidi } from '@/lib/music/midiFile'
+import { scoreHtml } from '@/lib/music/scorePdf'
+import { renderScoreSvgs } from '@/lib/music/exportMusic'
 import { NotePlayer, fmtTime, markFromEvents, type Mark, type PlayInfo, type Transport } from '@/lib/music/player'
 import { jianpuEdit, type JianpuTool } from '@/lib/music/jianpuEdit'
 import { listScoreParts } from '@/lib/music/scoreParts'
@@ -328,6 +331,51 @@ function create(lang: MusicLang, source: string, key: string, reg: Reg): Block {
             await new Promise((res) => window.setTimeout(res, 250)) // 多頁時錯開，避免被當成連續彈出而擋掉
           }
           return true
+        }
+      },
+      {
+        label: '下載 PDF',
+        title: '把這塊譜存成 PDF（不含代碼，每頁譜一張 A4）',
+        doneLabel: '已匯出',
+        enabled: () => getHide(hl, hn) !== 'render',
+        run: async () => {
+          const svgs = await renderScoreSvgs(lang, b.source)
+          if (!svgs.length) {
+            err.textContent = tr('還沒有可匯出的譜面')
+            return false
+          }
+          const out = await window.api.exportPdf({ name: `score-${lang}`, html: scoreHtml(`score-${lang}`, svgs) })
+          return !!out
+        }
+      },
+      {
+        label: '下載 MIDI',
+        title: '把這份譜的音符存成 MIDI 檔（可用任何播放器或音樂軟體開啟）',
+        doneLabel: '已下載',
+        enabled: () => getHide(hl, hn) !== 'render',
+        run: async () => {
+          if (!b.engine.transport) {
+            err.textContent = tr('這種譜暫不支援匯出 MIDI')
+            return false
+          }
+          try {
+            const t = b.transport ?? (await b.engine.transport())
+            if (!t || !t.events.length) {
+              err.textContent = tr('這份譜沒有可匯出的音符（先確認譜面能正常顯示）')
+              return false
+            }
+            const a = document.createElement('a')
+            a.href = URL.createObjectURL(new Blob([eventsToMidi(t.events) as BlobPart], { type: 'audio/midi' }))
+            a.download = `score-${lang}.mid`
+            document.body.appendChild(a)
+            a.click()
+            a.remove()
+            window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+            return true
+          } catch (e) {
+            err.textContent = `${tr('無法匯出 MIDI')}：${String((e as Error)?.message ?? e).slice(0, 100)}`
+            return false
+          }
         }
       }
     ],

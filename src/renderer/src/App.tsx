@@ -58,6 +58,7 @@ import { SelectionBubble } from '@/components/SelectionBubble'
 import { ResumeBubble } from '@/components/ResumeBubble'
 import { TextPrompt, type PromptRequest } from '@/components/TextPrompt'
 import { TemplateDialog } from '@/components/TemplateDialog'
+import { ThemeStore } from '@/components/ThemeStore'
 import { saveUserTemplate } from '@/lib/templates'
 import { CapacityDialog, clampKeep } from '@/components/VersionAdmin'
 import { addResume, getBookmark, getResumes, removeResume, saveCaret, type Resume } from '@/lib/bookmarks'
@@ -192,6 +193,12 @@ export default function App() {
   const [searchSignal, setSearchSignal] = useState(0)
   const [replaceSignal, setReplaceSignal] = useState(0)
   const [tplOpen, setTplOpen] = useState(false)
+  const [themeStoreOpen, setThemeStoreOpen] = useState(false)
+  useEffect(() => {
+    const f = () => setThemeStoreOpen(true)
+    window.addEventListener('fw-theme-store', f)
+    return () => window.removeEventListener('fw-theme-store', f)
+  }, [])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [toast, setToast] = useState<{ id: number; msg: string } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -1332,6 +1339,7 @@ export default function App() {
       setReplaceSignal((n) => n + 1)
     },
     fromTemplate: () => setTplOpen(true),
+    themeStore: () => setThemeStoreOpen(true),
     saveAsTemplate: async () => {
       syncFromEditor()
       const md = mdRef.current
@@ -2522,6 +2530,7 @@ export default function App() {
             ).map(([id, label, icon]) => ({ id, label, icon, run: () => cmdRun(id) }))}
           />
           <TextPrompt req={promptReq} />
+          {themeStoreOpen && <ThemeStore settings={settings} update={update} onClose={() => setThemeStoreOpen(false)} />}
           {tplOpen && (
             <TemplateDialog
               onClose={() => setTplOpen(false)}

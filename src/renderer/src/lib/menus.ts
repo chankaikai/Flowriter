@@ -182,6 +182,7 @@ export const MENUS: MenuDef[] = [
       c('doc.compare'),
       { sub: '接續提示', items: [c('doc.resumeHint', '添加接續提示'), c('panel.resumes', '接續列表')] },
       SEP,
+      c('app.themeStore'),
       c('app.settings')
     ]
   },

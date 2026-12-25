@@ -152,6 +152,9 @@ export function SettingsPanel({
                 </>
               }
             >
+              <div className="css-actions">
+                <button className="btn" onClick={() => window.dispatchEvent(new Event('fw-theme-store'))}>{tr('主題市場…')}</button>
+              </div>
               {[
                 ['淺色主題', themeCards(THEMES.filter((t) => !t.dark))],
                 ['深色主題', themeCards(THEMES.filter((t) => t.dark))],

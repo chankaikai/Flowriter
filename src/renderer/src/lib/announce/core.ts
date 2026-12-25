@@ -32,6 +32,35 @@ export interface FeatureSwitch {
   /** 灰度：關閉只對這個百分比（1–99）的裝置生效；省略＝全部。例如 90＝90% 的用戶看不到這個功能 */
   rollout?: number
 }
+/** 主題市場裡的一個主題：整包（含樣式與橫幅）隨簽名檔下發，不需要任何伺服器 */
+export interface ThemePalette {
+  dark: boolean
+  bg: string
+  side: string
+  elev: string
+  fg: string
+  accent: string
+  alt: string
+}
+export interface ThemeEntry {
+  id: string
+  name: string
+  author: string
+  desc: Record<string, string>
+  /** 上架時間（毫秒） */
+  ts: number
+  /** 主題 CSS（已經是本程式的選擇器；安裝時還會再過一次匯入過濾） */
+  css: string
+  /** 預覽橫幅：data:image/png|jpeg|webp;base64,… */
+  banner?: string
+  /** 調色盤；有的話安裝時一併套用成「自訂主題」 */
+  palette?: ThemePalette
+  /** 作者精選（好評）；stars 是作者標的星等 0–5 */
+  featured?: boolean
+  stars?: number
+}
+export const THEME_LIMITS = { css: 30_000, banner: 60_000, count: 40 }
+
 export interface Payload {
   v: 1
   /** 單調遞增（用發布時的 Unix 秒），防止有人拿舊檔案回滾 */
@@ -39,6 +68,7 @@ export interface Payload {
   issued: number
   notices: Notice[]
   features: FeatureSwitch[]
+  themes?: ThemeEntry[]
 }
 export interface Envelope {
   v: 1
@@ -86,6 +116,20 @@ function textMap(x: unknown, max: number): Record<string, string> {
 const pct = (x: unknown): number | undefined => (typeof x === 'number' && x >= 1 && x < 100 ? Math.floor(x) : undefined)
 const num = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) ? x : undefined)
 
+const HEX = /^#[0-9a-f]{6}$/i
+const BANNER = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
+function themeEntry(r: Record<string, unknown>): ThemeEntry | null {
+  const id = str(r?.id, 64)
+  const name = str(r?.name, 40).trim()
+  const css = str(r?.css, THEME_LIMITS.css)
+  const pal = r?.palette as Record<string, unknown> | undefined
+  const palette = pal && ['bg', 'side', 'elev', 'fg', 'accent', 'alt'].every((k) => typeof pal[k] === 'string' && HEX.test(pal[k] as string)) ? ({ dark: pal.dark === true, bg: pal.bg, side: pal.side, elev: pal.elev, fg: pal.fg, accent: pal.accent, alt: pal.alt } as ThemePalette) : undefined
+  if (!id || !name || (!css.trim() && !palette)) return null
+  const banner = typeof r.banner === 'string' && r.banner.length <= THEME_LIMITS.banner && BANNER.test(r.banner) ? r.banner : undefined
+  const stars = typeof r.stars === 'number' && r.stars >= 0 && r.stars <= 5 ? Math.round(r.stars * 10) / 10 : undefined
+  return { id, name, author: str(r.author, 40) || '—', desc: textMap(r.desc, 300), ts: num(r.ts) ?? 0, css, ...(banner ? { banner } : {}), ...(palette ? { palette } : {}), ...(r.featured === true ? { featured: true } : {}), ...(stars ? { stars } : {}) }
+}
+
 /** 把未知輸入整理成安全的 Payload；欄位不合法就丟掉，整體不合法就丟出錯誤。 */
 export function normalizePayload(x: unknown): Payload {
   const o = x as Record<string, unknown>
@@ -120,7 +164,12 @@ export function normalizePayload(x: unknown): Payload {
     const cmds = (Array.isArray(r.cmds) ? (r.cmds as unknown[]) : []).map((s) => str(s, 80)).filter(Boolean)
     features.push({ id, label: str(r.label, 80) || id, off: r.off === true, ...(pct(r.rollout) ? { rollout: pct(r.rollout) } : {}), ...(str(r.reason, 300) ? { reason: str(r.reason, 300) } : {}), cmds })
   }
-  return { v: 1, seq: num(o.seq) ?? 0, issued: num(o.issued) ?? 0, notices, features }
+  const themes: ThemeEntry[] = []
+  for (const r of Array.isArray(o.themes) ? (o.themes as Record<string, unknown>[]) : []) {
+    const t = themeEntry(r)
+    if (t && !themes.some((x) => x.id === t.id) && themes.length < THEME_LIMITS.count) themes.push(t)
+  }
+  return { v: 1, seq: num(o.seq) ?? 0, issued: num(o.issued) ?? 0, notices, features, ...(themes.length ? { themes } : {}) }
 }
 
 /* ------------------------------ 封裝 / 開封 ------------------------------ */

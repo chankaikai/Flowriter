@@ -28,6 +28,7 @@ export interface Actions {
   openPalette(mode: 'files' | 'commands' | 'recent'): void
   openFind(replace: boolean): void
   openSettings(): void
+  themeStore(): void
   insertWikilink(): void
   dockPanel(m: 'left' | 'float' | 'right'): void
   resetWorkspace(): void
@@ -179,6 +180,7 @@ export function buildCommands(a: Actions): Cmd[] {
     { id: 'app.checkUpdate', title: '檢查更新', group: '檢視', run: a.checkUpdate },
     { id: 'view.lineHeight', title: '行高設定（段落內／段落間／清單）', group: '檢視', run: a.openSettings },
     { id: 'tool.aiModel', title: 'AI 模型設定', group: '面板', run: () => { a.openSettings(); window.setTimeout(() => window.dispatchEvent(new CustomEvent('flowriter:settings-focus', { detail: 'ai' })), 60) } },
+    { id: 'app.themeStore', title: '主題市場…', group: '檢視', keys: [], run: a.themeStore },
     { id: 'app.settings', title: '偏好設定', group: '檢視', keys: ['Mod+Comma'], run: a.openSettings },
 
     // 編輯

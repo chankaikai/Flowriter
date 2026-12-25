@@ -1,6 +1,6 @@
 // 公告與功能開關的軟體端：定時拉取 → 驗簽解密 → 本機快取 → 已讀記錄。
 import { getLang } from '@/lib/i18n'
-import { activeNotices, cmdOff, offSwitches, open, pickText, type FeatureSwitch, type Notice, type Payload } from './core'
+import { activeNotices, cmdOff, offSwitches, open, pickText, type FeatureSwitch, type Notice, type Payload, type ThemeEntry } from './core'
 import { APP_KEY_B64, DEFAULT_SOURCES, PUBLIC_JWK } from './keys'
 
 const K_ENV = 'fw.ann.env'
@@ -176,6 +176,8 @@ export function offFeatureForCmd(id: string): FeatureSwitch | null {
   if (PROTECTED.has(id)) return null // 就算後台誤設，也要保證還能存檔、開啟、更新
   return cmdOff(payload, id, getDeviceId())
 }
+/** 主題市場的目錄（簽名檔裡的 themes；沒有就是空的） */
+export const getThemeCatalog = (): ThemeEntry[] => payload?.themes ?? []
 export const offFeatureList = (): FeatureSwitch[] => offSwitches(payload, getDeviceId())
 export const noticeText = (n: Notice): { title: string; body: string; label: string } => {
   const lang = getLang()

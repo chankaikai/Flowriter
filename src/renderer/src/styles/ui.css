@@ -744,3 +744,23 @@ body.d-roomy .snd-card { padding: 16px; gap: 11px; }
 .repall-line del, .repall-line ins { text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; border-radius: 3px; }
 .repall-line del { background: color-mix(in srgb, #e74c3c 18%, transparent); }
 .repall-line ins { background: color-mix(in srgb, #27ae60 20%, transparent); }
+
+/* 表格：條件格式與聯動閃動 */
+.milkdown .ProseMirror td.fw-cf, .milkdown .ProseMirror th.fw-cf { background: color-mix(in srgb, var(--cf) 26%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cf) 45%, transparent); }
+@keyframes fw-flash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); background-color: color-mix(in srgb, var(--accent) 34%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; background-color: transparent; } }
+.fw-flash { animation: fw-flash .9s ease-out 1; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .fw-flash { animation: none; outline: 2px solid var(--accent); } }
+.cf-box { width: min(460px, 94vw); }
+.cf-hint { font-size: 12px; color: var(--fg-muted); line-height: 1.5; }
+.cf-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
+.cf-empty { font-size: 12.5px; color: var(--fg-faint); padding: 6px 2px; }
+.cf-rule { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; background: var(--hover); font-size: 13px; }
+.cf-rule i { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.cf-rule span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-rule button { color: var(--fg-muted); font-size: 16px; line-height: 1; padding: 0 4px; }
+.cf-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cf-form input, .cf-form select { min-width: 0; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); font: inherit; font-size: 13px; }
+.cf-sw { display: flex; gap: 6px; align-items: center; }
+.cf-sw button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; }
+.cf-sw button.on { border-color: var(--fg); }
+.cf-form .btn { justify-self: end; }

@@ -224,15 +224,22 @@ async function saveVault() { store.set(VAULT_KEY, JSON.stringify(await vaultSeal
 /* ---------- GitHub ---------- */
 const api = (p, o = {}) => fetch('https://api.github.com' + p, { ...o, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + S.cfg.token, 'X-GitHub-Api-Version': '2022-11-28', ...(o.headers || {}) } });
 const b64s = (s) => b64e(new TextEncoder().encode(s));
+/** GitHub 的 contents 介面只在檔案 ≤1MB 時才附內容；主題市場的檔案可能更大，這時改用 raw 格式再讀一次 */
+async function contentText(j, url) {
+  if (j.content) return new TextDecoder().decode(b64d(j.content.replace(/\s/g, '')));
+  const r = await api(url, { headers: { Accept: 'application/vnd.github.raw+json' } });
+  if (!r.ok) throw new Error('讀取檔案內容失敗（' + r.status + '）');
+  return r.text();
+}
 async function loadRemote() {
   const { repo, branch, path } = S.cfg;
   const r = await api(`/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`);
   if (r.status === 404) { S.sha = null; S.loaded = true; log('遠端還沒有公告檔案，會在第一次發布時建立。'); return; }
   if (!r.ok) throw new Error(`讀取失敗（${r.status}）：${r.status === 401 || r.status === 403 ? '令牌無效或權限不足' : '請檢查倉庫與分支'}`);
   const j = await r.json(); S.sha = j.sha;
-  const env = JSON.parse(new TextDecoder().decode(b64d(j.content.replace(/\s/g, ''))));
+  const env = JSON.parse(await contentText(j, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`));
   S.payload = await open(env, APP_KEY_B64, PUBLIC_JWK); S.loaded = true; S.dirty = false;
-  log(`已讀取遠端：${S.payload.notices.length} 則公告、${S.payload.features.length} 個功能開關（版本 ${S.payload.seq}）。`);
+  log(`已讀取遠端：${S.payload.notices.length} 則公告、${S.payload.features.length} 個功能開關、${(S.payload.themes || []).length} 個主題（版本 ${S.payload.seq}）。`);
 }
 function log(m) { S.log += `[${new Date().toLocaleTimeString()}] ${m}\n`; const el = $('#logbox'); if (el) { el.textContent = S.log; el.scrollTop = el.scrollHeight; } }
 function problems() {
@@ -243,6 +250,16 @@ function problems() {
     if (n.rollout && (n.rollout < 1 || n.rollout > 99)) out.push(`「${n.title['zh-TW'] || i + 1}」的灰度比例要在 1–99 之間`);
     if (n.minVer && n.maxVer && cmpVer(n.minVer, n.maxVer) > 0) out.push(`「${n.title['zh-TW'] || i + 1}」的最低版本大於最高版本`);
   });
+  const ids = new Set();
+  (S.payload.themes || []).forEach((t, i) => {
+    const nm = t.name || `第 ${i + 1} 個主題`;
+    if (!t.id || ids.has(t.id)) out.push(`「${nm}」的編號缺少或重複`); ids.add(t.id);
+    if (!t.name?.trim()) out.push(`第 ${i + 1} 個主題缺少名稱`);
+    if (!t.css?.trim() && !t.palette) out.push(`「${nm}」沒有樣式也沒有調色盤`);
+    if ((t.css || '').length > TH_LIMITS.css) out.push(`「${nm}」的 CSS 超過 ${TH_LIMITS.css} 字元`);
+    if ((t.banner || '').length > TH_LIMITS.banner) out.push(`「${nm}」的橫幅圖太大`);
+  });
+  if (themesBytes() > 850_000) out.push('主題總大小接近 GitHub 單檔讀取上限，請下架幾個舊主題或縮小橫幅');
   S.payload.features.forEach((f) => {
     if (!f.cmds.length) out.push(`功能開關「${f.label}」沒有指定任何命令`);
     const hit = f.off ? f.cmds.filter((c) => PROTECTED.includes(c)) : [];
@@ -289,10 +306,10 @@ function renderTop() {
 function setTab(t) { S.tab = t; render(); }
 function render() {
   renderTop();
-  const tabs = [['notices', '公告'], ['features', '功能開關'], ['conn', '連線與密鑰'], ['history', '歷史與回滾'], ['publish', '發布']];
+  const tabs = [['notices', '公告'], ['features', '功能開關'], ['themes', '主題市場'], ['conn', '連線與密鑰'], ['history', '歷史與回滾'], ['publish', '發布']];
   $('#tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => setTab(k) }, l, k === 'features' && S.payload.features.some((f) => f.off) ? ' ⚠' : '')));
   const pane = $('#pane'); pane.replaceChildren();
-  ({ notices: viewNotices, features: viewFeatures, conn: viewConn, history: viewHistory, publish: viewPublish })[S.tab](pane);
+  ({ notices: viewNotices, features: viewFeatures, themes: viewThemes, conn: viewConn, history: viewHistory, publish: viewPublish })[S.tab](pane);
 }
 
 /* ---------- 公告 ---------- */
@@ -391,6 +408,66 @@ function featureCard(f, i) {
     f.cmds.some((c) => PROTECTED.includes(c)) && h('div', { class: 'hint bad' }, '其中有受保護的命令（設定、存檔、開啟、更新…），軟體不會關掉它們。'));
 }
 
+/* ---------- 主題市場 ---------- */
+const TH_LIMITS = { css: 30000, banner: 60000, count: 40 };
+const themesBytes = () => (S.payload.themes || []).reduce((n, t) => n + (t.css || '').length * 1.3 + (t.banner || '').length, 0) * 1.4 + 20000;
+const fmtKB = (n) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
+function pickBanner(t) {
+  const i = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const W = 640, H = 280; const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); const k = Math.max(W / bmp.width, H / bmp.height);
+      g.drawImage(bmp, (W - bmp.width * k) / 2, (H - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+      let q = 0.86, d = c.toDataURL('image/jpeg', q);
+      while (d.length > TH_LIMITS.banner && q > 0.3) { q -= 0.08; d = c.toDataURL('image/jpeg', q); }
+      if (d.length > TH_LIMITS.banner) return toast('這張圖壓不到 60KB，請換簡單一點的圖', 5000);
+      t.banner = d; markDirty(); render();
+    } catch (e) { toast('讀取圖片失敗：' + (e.message || e), 4000); }
+  };
+  i.click();
+}
+function viewThemes(pane) {
+  const ts = (S.payload.themes ||= []);
+  const total = themesBytes();
+  pane.append(h('div', { style: 'max-width:900px;margin:0 auto' },
+    h('div', { class: 'warn' }, '主題會跟著簽名公告檔一起發布，軟體裡的「主題市場」就能看到並一鍵安裝，不需要任何伺服器。評分沒有伺服器就收不到全體用戶的星等，所以這裡的「星等／精選」是你自己標的，市場的「精選好評」分頁只列你標過的。'),
+    h('div', { class: 'row', style: 'margin-bottom:12px' },
+      h('button', { class: 'btn pri fix', onclick: () => { if (ts.length >= TH_LIMITS.count) return toast('最多 ' + TH_LIMITS.count + ' 個主題'); ts.unshift({ id: 't' + Date.now().toString(36), name: '新主題', author: '', desc: { 'zh-TW': '' }, ts: Date.now(), css: '' }); markDirty(); render(); } }, '＋ 上架新主題'),
+      h('span', { class: 'hint' }, `目前 ${ts.length} 個，預估檔案 ${fmtKB(total)}（上限約 850 KB）`)),
+    ...ts.map((t, i) => themeCard(t, i)), !ts.length && h('div', { class: 'hint' }, '還沒有上架的主題。')));
+}
+function themeCard(t, i) {
+  const ts = S.payload.themes;
+  const bind = (obj, k, extra = {}) => h('input', { type: 'text', value: obj[k] || '', spellcheck: 'false', oninput: (e) => { obj[k] = e.target.value; markDirty(); }, ...extra });
+  const desc = (lang, label) => h('label', { class: 'f' }, label, h('textarea', { rows: 2, oninput: (e) => { t.desc ||= {}; t.desc[lang] = e.target.value; markDirty(); } }, t.desc?.[lang] || ''));
+  const css = h('textarea', { rows: 8, class: 'mono', spellcheck: 'false', placeholder: '主題 CSS（本軟體的選擇器；也可匯入 Typora／Obsidian 主題，安裝時軟體會自動轉換）', oninput: (e) => { t.css = e.target.value; markDirty(); size.textContent = sizeText(); } }); css.value = t.css || '';
+  const sizeText = () => `CSS ${fmtKB(new TextEncoder().encode(t.css || '').length)}／橫幅 ${fmtKB((t.banner || '').length)}`;
+  const size = h('span', { class: 'hint' }, sizeText());
+  const pal = t.palette;
+  const colors = pal && h('div', { class: 'row', style: 'flex-wrap:wrap' },
+    ...[['bg', '背景'], ['side', '側欄'], ['elev', '面板'], ['fg', '文字'], ['accent', '強調'], ['alt', '輔色']].map(([k, l]) => h('label', { class: 'f fix', style: 'width:84px' }, l, h('input', { type: 'color', value: pal[k], oninput: (e) => { pal[k] = e.target.value; markDirty(); } }))),
+    h('label', { class: 'sw fix' }, h('input', { type: 'checkbox', checked: !!pal.dark, onchange: (e) => { pal.dark = e.target.checked; markDirty(); } }), h('span', { class: 'tr' }), '深色'));
+  return h('div', { class: 'card feat' },
+    h('div', { class: 'row' }, h('label', { class: 'f' }, '名稱', bind(t, 'name')), h('label', { class: 'f' }, '開發者', bind(t, 'author')), h('label', { class: 'f fix', style: 'width:150px' }, '編號（不要改）', bind(t, 'id')),
+      h('button', { class: 'btn sm dng fix', onclick: async () => { if (await confirmX(`下架「${t.name}」？發布後市場裡就看不到它了（已安裝的用戶不受影響）。`, true)) { ts.splice(i, 1); markDirty(); render(); } } }, '下架')),
+    desc('zh-TW', '簡介（繁體中文）'), desc('en', '簡介（English，其他語言會退回這個）'),
+    h('label', { class: 'f' }, '主題 CSS', css), h('div', { class: 'row' }, size,
+      h('button', { class: 'btn sm fix', onclick: () => { const f = h('input', { type: 'file', accept: '.css' }); f.onchange = async () => { t.css = await f.files[0].text(); markDirty(); render(); }; f.click(); } }, '從 .css 檔載入')),
+    h('div', { class: 'row' },
+      h('div', { class: 'f' }, '預覽橫幅（約 640×280）', t.banner ? h('img', { src: t.banner, style: 'display:block;max-width:100%;border-radius:8px;margin:6px 0' }) : h('div', { class: 'hint' }, '沒有橫幅時，市場會用調色盤畫一張色塊。'),
+        h('div', { class: 'row' }, h('button', { class: 'btn sm fix', onclick: () => pickBanner(t) }, t.banner ? '更換圖片…' : '選擇圖片…'), t.banner && h('button', { class: 'btn sm fix', onclick: () => { delete t.banner; markDirty(); render(); } }, '移除'))),
+      h('div', { class: 'f' }, '調色盤（安裝時一併套用）', h('label', { class: 'sw' }, h('input', { type: 'checkbox', checked: !!pal, onchange: (e) => { if (e.target.checked) t.palette = { dark: false, bg: '#fbfaf7', side: '#f3f1ec', elev: '#ffffff', fg: '#26241f', accent: '#b5412c', alt: '#7a56c9' }; else delete t.palette; markDirty(); render(); } }), h('span', { class: 'tr' }), pal ? '附調色盤' : '不附'), colors)),
+    h('div', { class: 'row' },
+      h('label', { class: 'sw fix' }, h('input', { type: 'checkbox', checked: !!t.featured, onchange: (e) => { if (e.target.checked) t.featured = true; else delete t.featured; markDirty(); } }), h('span', { class: 'tr' }), '精選好評'),
+      h('label', { class: 'f fix', style: 'width:130px' }, '星等', h('select', { onchange: (e) => { const v = parseFloat(e.target.value); if (v) t.stars = v; else delete t.stars; markDirty(); } }, ...['', '3', '3.5', '4', '4.5', '5'].map((v) => h('option', { value: v, selected: String(t.stars || '') === v }, v ? v + ' ★' : '不標')))),
+      h('span', { class: 'hint' }, `上架時間 ${new Date(t.ts).toLocaleDateString()}`),
+      h('button', { class: 'btn sm fix', title: '改過樣式想讓已安裝的用戶看到「有更新」時按這個', onclick: () => { t.ts = Date.now(); markDirty(); render(); } }, '標為剛更新'),
+      h('button', { class: 'btn sm fix', onclick: () => { S.payload.notices.unshift({ id: uid(), level: 'blue', popup: false, ts: Date.now(), title: { 'zh-TW': `主題市場上架新主題：${t.name}`, en: `New theme in the Theme Store: ${t.name}` }, body: { 'zh-TW': (t.desc?.['zh-TW'] || '') + '\n到「檢視 → 主題市場」即可安裝。', en: (t.desc?.en || '') + '\nOpen View → Theme Store to install it.' } }); markDirty(); toast('已建立一則藍色上架公告，到「公告」頁可以修改'); } }, '建立上架公告')));
+}
+
 /* ---------- 連線與密鑰 ---------- */
 function viewConn(pane) {
   const c = S.cfg; const T = (c.translate ||= { url: '', key: '', model: '' });
@@ -431,9 +508,9 @@ async function payloadAt(sha) {
   const r = await api(`/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${sha}`);
   if (!r.ok) throw new Error('讀取該版本失敗（' + r.status + '）');
   const j = await r.json();
-  return (HIST.cache[sha] = await open(JSON.parse(new TextDecoder().decode(b64d(j.content.replace(/\s/g, '')))), APP_KEY_B64, PUBLIC_JWK));
+  return (HIST.cache[sha] = await open(JSON.parse(await contentText(j, `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${sha}`)), APP_KEY_B64, PUBLIC_JWK));
 }
-const summary = (p) => `${p.notices.length} 則公告 · ${p.features.length} 個開關（${p.features.filter((f) => f.off).length} 個關閉）`;
+const summary = (p) => `${p.notices.length} 則公告 · ${p.features.length} 個開關（${p.features.filter((f) => f.off).length} 個關閉） · ${(p.themes || []).length} 個主題`;
 function viewHistory(pane) {
   if (HIST.rows === null) { loadHistory(); pane.append(h('div', { class: 'hint' }, '讀取中…')); return; }
   pane.append(h('div', { style: 'max-width:860px;margin:0 auto' },

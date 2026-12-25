@@ -14,6 +14,7 @@ import {
   deleteTable
 } from '@milkdown/kit/prose/tables'
 import { tr } from '@/lib/i18n'
+import { openCfDialog } from './tableFx'
 
 /**
  * 表格工具列：游標在表格裡時，浮在表格上方；在表格上按右鍵會在滑鼠位置展開同一組按鈕。
@@ -84,7 +85,9 @@ const ACTIONS: (Action | 'sep')[] = [
   'sep',
   { label: '靠左', title: '本列內容靠左', run: (v, c) => setColumnAlign(v, c, 'left') },
   { label: '置中', title: '本列內容置中', run: (v, c) => setColumnAlign(v, c, 'center') },
-  { label: '靠右', title: '本列內容靠右', run: (v, c) => setColumnAlign(v, c, 'right') }
+  { label: '靠右', title: '本列內容靠右', run: (v, c) => setColumnAlign(v, c, 'right') },
+  'sep',
+  { label: '條件格式', title: '依規則替符合條件的儲存格上色（大於、小於、包含文字…）', run: (v, c) => openCfDialog(v, c.tablePos) }
 ]
 
 export const tableUiPlugin = $prose(

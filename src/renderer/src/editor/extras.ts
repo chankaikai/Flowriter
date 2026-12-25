@@ -38,6 +38,7 @@ import { mathHoverPlugin } from './mathUi'
 import { firstUnexplained, jumpyBlocks, type BlockInfo } from '@/lib/readerLens'
 import { runUiPlugin } from './runUi'
 import { tableUiPlugin } from './tableUi'
+import { tableFxPlugin } from './tableFx'
 import { musicPlugin } from './musicUi'
 import { copyElementPng } from '@/lib/copyPng'
 import { tr, trf } from '@/lib/i18n'
@@ -2529,6 +2530,7 @@ export const extraPlugins = [
   levelPlugin,
   flashPlugin,
   tableUiPlugin,
+  tableFxPlugin,
   musicPlugin,
   voicePlugin,
   notesMarksPlugin,
