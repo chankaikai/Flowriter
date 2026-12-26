@@ -1783,5 +1783,9 @@ export const IT: Dict = {
   "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "Il menu contestuale della barra laterale dei file ha «Chiudi cartella» e «Aggiornamenti e info» mostra un codice dispositivo univoco da copiare",
   "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Alla chiusura con contenuto non salvato la domanda è una sola: Sì / No / Annulla",
   "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "Rimosso «Esporta → Pagina web interattiva»; usa «Esporta come HTML»",
-  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Le funzioni disattivate dall’amministratore non si possono più usare da nessun punto di accesso, nemmeno dal «＋» della barra delle schede"
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Le funzioni disattivate dall’amministratore non si possono più usare da nessun punto di accesso, nemmeno dal «＋» della barra delle schede",
+  "「{0}」有尚未儲存的更改，要儲存嗎？": "«{0}» ha modifiche non salvate. Salvarle?",
+  "是": "Sì",
+  "否": "No",
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Anche chiudendo una scheda con contenuto non salvato compare la stessa domanda unica: Sì / No / Annulla"
 }

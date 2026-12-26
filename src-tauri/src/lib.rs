@@ -1481,6 +1481,22 @@ async fn dialog_confirm(app: tauri::AppHandle, message: String, detail: Option<S
     app.dialog().message(text).kind(MessageDialogKind::Info).buttons(MessageDialogButtons::OkCancelCustom(ok, cancel)).blocking_show()
 }
 
+/// 三按鈕對話框：回傳 "yes"／"no"／"cancel"（關掉對話框算 cancel）
+#[tauri::command]
+async fn dialog_ask3(app: tauri::AppHandle, message: String, yes: String, no: String, cancel: String) -> String {
+    use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind, MessageDialogResult as R};
+    let (y2, n2) = (yes.clone(), no.clone());
+    let res = app.dialog().message(message).kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::YesNoCancelCustom(yes, no, cancel)).blocking_show_with_result();
+    match res {
+        R::Yes => "yes",
+        R::No => "no",
+        R::Custom(s) if s == y2 => "yes",
+        R::Custom(s) if s == n2 => "no",
+        _ => "cancel",
+    }
+    .to_string()
+}
+
 #[tauri::command]
 fn app_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
@@ -2536,6 +2552,7 @@ pub fn run() {
             win_splash,
             window_sticky,
             dialog_confirm,
+            dialog_ask3,
             app_version,
             shell_external,
             shell_reveal,

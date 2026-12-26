@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.16',
+    items: ['關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示']
+  },
+  {
     version: '1.0.15',
     items: [
       '軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新',

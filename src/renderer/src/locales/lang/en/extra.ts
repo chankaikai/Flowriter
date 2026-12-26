@@ -499,5 +499,9 @@ export const EXTRA: Record<string, string> = {
   "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "The file sidebar context menu now has \"Close folder\", and \"Update & About\" shows a copyable unique device code",
   "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Closing with unsaved content now asks only once: Yes / No / Cancel",
   "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "Removed \"Export → Interactive web page\"; use \"Export as HTML\" instead",
-  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Features disabled by the administrator can no longer be used from any entry point, including the \"+\" in the tab bar"
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Features disabled by the administrator can no longer be used from any entry point, including the \"+\" in the tab bar",
+  "「{0}」有尚未儲存的更改，要儲存嗎？": "\"{0}\" has unsaved changes. Save them?",
+  "是": "Yes",
+  "否": "No",
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Closing a tab with unsaved content now asks the same single question: Yes / No / Cancel"
 }

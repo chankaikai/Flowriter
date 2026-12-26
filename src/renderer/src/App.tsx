@@ -74,7 +74,7 @@ import { LARGE_DOC, computeStats, parseOutline, type DocStats, type OutlineItem 
 import { basename, dirname, samePath, stripExt, toAbsolutePath, toDisplayUrl } from '@/lib/path'
 import { THEMES, isDarkTheme } from '@/lib/themes'
 import { useApplySettings, useSettings, type SidebarTab, type ThemeName } from '@/lib/settings'
-import { confirmBox } from '@/lib/confirm'
+import { confirmBox, askSave } from '@/lib/confirm'
 import { Splash, welcomed } from '@/components/Splash'
 import { changelogFor } from '@/lib/changelog'
 import { dismissUpdate, dismissedUpdate, isNewerVersion } from '@/lib/versionCmp'
@@ -663,8 +663,21 @@ export default function App() {
         if (t.path && settingsRef.current.autosave) {
           if (isActive) await save(true)
           else await window.api.saveFile(t.path, t.md)
-        } else if (!(await confirmBox(trf('「{0}」有尚未儲存的更改，確定要關閉嗎？', stripExt(isActive ? docRef.current.name : t.name)), tr('關閉不儲存')))) {
-          return
+        } else {
+          // 一個對話框：是（儲存後關閉）／否（不儲存直接關閉）／取消
+          const ans = await askSave(trf('「{0}」有尚未儲存的更改，要儲存嗎？', stripExt(isActive ? docRef.current.name : t.name)))
+          if (ans === 'cancel') return
+          if (ans === 'yes') {
+            if (isActive) {
+              await save(true)
+              if (!docRef.current.path || mdRef.current !== savedRef.current) return // 另存新檔被取消：不關
+            } else if (t.path) {
+              if (!(await window.api.saveFile(t.path, t.md))) return
+            } else {
+              await switchTab(id) // 未命名的背景分頁：切過去再請使用者另存
+              return
+            }
+          }
         }
       }
       const idx = tabsRef.current.findIndex((x) => x.id === id)
@@ -681,7 +694,7 @@ export default function App() {
       if (isActive) activate(rest[Math.min(idx, rest.length - 1)])
       else publishTabs()
     },
-    [activate, publishTabs, save, syncFromEditor]
+    [activate, publishTabs, save, syncFromEditor, switchTab]
   )
 
   /**

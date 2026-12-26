@@ -1783,5 +1783,9 @@ export const DE: Dict = {
   "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "Das Kontextmenü der Dateileiste hat „Ordner schließen“, und unter „Update & Info“ steht ein kopierbarer, eindeutiger Gerätecode",
   "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Beim Schließen mit ungespeicherten Inhalten wird nur noch einmal gefragt: Ja / Nein / Abbrechen",
   "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "„Export → Interaktive Webseite“ wurde entfernt; nutze stattdessen „Als HTML exportieren“",
-  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Vom Administrator deaktivierte Funktionen lassen sich über keinen Zugang mehr nutzen, auch nicht über das „＋“ der Tableiste"
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Vom Administrator deaktivierte Funktionen lassen sich über keinen Zugang mehr nutzen, auch nicht über das „＋“ der Tableiste",
+  "「{0}」有尚未儲存的更改，要儲存嗎？": "„{0}“ hat ungespeicherte Änderungen. Speichern?",
+  "是": "Ja",
+  "否": "Nein",
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Auch beim Schließen eines Tabs mit ungespeichertem Inhalt gibt es jetzt nur noch die eine Abfrage Ja / Nein / Abbrechen"
 }

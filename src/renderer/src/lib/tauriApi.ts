@@ -168,6 +168,7 @@ export function createTauriApi(): InkwellApi {
     // 視窗與系統
     appVersion: () => invoke('app_version'),
     deviceId: () => invoke<string>('device_id').catch(() => ''),
+    ask3: (o) => invoke<'yes' | 'no' | 'cancel'>('dialog_ask3', o).catch(() => 'cancel' as const),
     confirm: (o) => invoke('dialog_confirm', { message: o.message, detail: o.detail ?? null, ok: o.ok ?? null, cancel: o.cancel ?? null }),
     forceClose: () => void invoke('win_force_close'),
     closeWindow: () => void invoke('win_close'),

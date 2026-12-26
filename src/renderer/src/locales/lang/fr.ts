@@ -1783,5 +1783,9 @@ export const FR: Dict = {
   "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "Le menu contextuel de la barre latérale des fichiers propose « Fermer le dossier », et « Mise à jour et à propos » affiche un code d’appareil unique à copier",
   "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "À la fermeture avec du contenu non enregistré, la question n’est posée qu’une fois : Oui / Non / Annuler",
   "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "« Exporter → Page web interactive » est supprimé ; utilisez « Exporter en HTML »",
-  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Les fonctions désactivées par l’administrateur ne sont plus utilisables par aucune entrée, y compris le « ＋ » de la barre d’onglets"
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Les fonctions désactivées par l’administrateur ne sont plus utilisables par aucune entrée, y compris le « ＋ » de la barre d’onglets",
+  "「{0}」有尚未儲存的更改，要儲存嗎？": "« {0} » contient des modifications non enregistrées. Les enregistrer ?",
+  "是": "Oui",
+  "否": "Non",
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "À la fermeture d’un onglet avec du contenu non enregistré, la même question unique Oui / Non / Annuler est posée"
 }

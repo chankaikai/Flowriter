@@ -185,6 +185,8 @@ export interface InkwellApi {
   /** 略過未儲存提示，直接關閉視窗（儲存完成後使用） */
   forceClose(): void
   /** 原生確認對話框（不要用 window.confirm，它會讓編輯器失去焦點） */
+  /** 三按鈕對話框（是／否／取消）；關掉視窗算取消 */
+  ask3(o: { message: string; yes: string; no: string; cancel: string }): Promise<'yes' | 'no' | 'cancel'>
   confirm(o: { message: string; detail?: string; ok?: string; cancel?: string }): Promise<boolean>
   appVersion(): Promise<string>
   /** 這台電腦的唯一設備碼（取自硬體，重裝系統不變）；讀不到時回傳空字串 */
