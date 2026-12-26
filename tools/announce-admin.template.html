@@ -50,17 +50,20 @@ h2 { margin: 0 0 4px; font-size: 16px; } h3 { margin: 0 0 8px; font-size: 14px; 
 #lock .btns { display: flex; gap: 8px; margin-top: 18px; } #lock .btns .btn { flex: 1; height: 36px; }
 
 /* 主畫面 */
-#main { height: 100%; display: flex; flex-direction: column; }
-.top { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--bg-side); }
-.top .brand { font-weight: 700; } .top .st { font-size: 12.5px; color: var(--fg-faint); }
-.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg-side); }
-.tab { padding: 9px 14px; border: 0; background: transparent; color: var(--fg-muted); cursor: pointer; border-bottom: 2px solid transparent; font-weight: 600; }
+#main { height: 100%; display: grid; grid-template-columns: 216px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'nav top' 'nav pane'; }
+.top { grid-area: top; display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--bg-elev); }
+.top .brand { font-weight: 700; display: none; } .top .st { font-size: 12.5px; color: var(--fg-faint); }
+/* 左側深色導覽列（後台管理風格，與軟體本身的外觀刻意不同） */
+.tabs { grid-area: nav; display: flex; flex-direction: column; gap: 3px; padding: 14px 10px; background: #18222d; color: #c9d4e0; overflow: auto; }
+.tabs::before { content: "Flowriter\A後台管理"; white-space: pre; padding: 4px 10px 16px; font-weight: 700; font-size: 15px; line-height: 1.35; color: #fff; letter-spacing: .02em; }
+.tab { display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: #aebccb; cursor: pointer; font-weight: 600; }
+.tab:hover { background: rgba(255,255,255,.07); color: #fff; }
+.tab.on { background: var(--accent); color: #fff; }
 .cattabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .cattab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--fg-muted); cursor: pointer; font-weight: 600; } .cattab.on { border-color: var(--accent); color: var(--accent); } .cattab small { opacity: .75; font-weight: 400; }
 .crow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: var(--bg-elev); flex-wrap: wrap; } .crow.off { border-color: #d9534f; background: color-mix(in srgb, #d9534f 8%, var(--bg-elev)); } .crow .cn { flex: 1; min-width: 200px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .crow code { color: var(--fg-faint); font-size: 11.5px; }
-.tab:hover { color: var(--fg); } .tab.on { color: var(--accent); border-bottom-color: var(--accent); }
-.pane { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+.pane { grid-area: pane; min-height: 0; overflow: auto; padding: 20px 24px; }
 .split { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; height: 100%; }
-@media (max-width: 860px) { .split { grid-template-columns: 1fr; height: auto; } }
+@media (max-width: 860px) { #main { grid-template-columns: 150px minmax(0, 1fr); } .split { grid-template-columns: 1fr; height: auto; } }
 .list { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
 .item { position: relative; text-align: left; padding: 10px 12px 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ann, var(--fg)) 6%, var(--bg-elev)); cursor: pointer; }
 .item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--ann, var(--line-strong)); }
@@ -309,7 +312,7 @@ function renderTop() {
 function setTab(t) { S.tab = t; render(); }
 function render() {
   renderTop();
-  const tabs = [['notices', '公告'], ['features', '功能開關'], ['themes', '主題市場'], ['conn', '連線與密鑰'], ['history', '歷史與回滾'], ['publish', '發布']];
+  const tabs = [['notices', '📢  公告'], ['features', '🎚  功能開關與灰度'], ['themes', '🎨  主題市場'], ['conn', '🔑  連線與密鑰'], ['history', '🕘  歷史與回滾'], ['publish', '🚀  發布']];
   $('#tabs').replaceChildren(...tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => setTab(k) }, l, k === 'features' && S.payload.features.some((f) => f.off) ? ' ⚠' : '')));
   const pane = $('#pane'); pane.replaceChildren();
   ({ notices: viewNotices, features: viewFeatures, themes: viewThemes, conn: viewConn, history: viewHistory, publish: viewPublish })[S.tab](pane);
