@@ -1787,5 +1787,6 @@ export const FR: Dict = {
   "「{0}」有尚未儲存的更改，要儲存嗎？": "« {0} » contient des modifications non enregistrées. Les enregistrer ?",
   "是": "Oui",
   "否": "Non",
-  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "À la fermeture d’un onglet avec du contenu non enregistré, la même question unique Oui / Non / Annuler est posée"
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "À la fermeture d’un onglet avec du contenu non enregistré, la même question unique Oui / Non / Annuler est posée",
+  "移除軟體內的開發者模式入口（連點版本號）；後台管理改為單獨的「Flowriter 後台」應用，軟體也因此變小": "Le mode développeur intégré (clics répétés sur le numéro de version) est supprimé ; l’administration passe à l’application distincte « Flowriter Admin », et l’application devient plus légère"
 }

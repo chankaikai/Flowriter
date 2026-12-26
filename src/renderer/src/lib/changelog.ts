@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.17',
+    items: ['移除軟體內的開發者模式入口（連點版本號）；後台管理改為單獨的「Flowriter 後台」應用，軟體也因此變小']
+  },
+  {
     version: '1.0.16',
     items: ['關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示']
   },

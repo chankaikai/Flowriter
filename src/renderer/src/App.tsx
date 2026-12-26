@@ -80,7 +80,6 @@ import { changelogFor } from '@/lib/changelog'
 import { dismissUpdate, dismissedUpdate, isNewerVersion } from '@/lib/versionCmp'
 import { AboutPanel, UpdateBanner } from '@/components/AboutPanel'
 import { openRestartPrompt } from '@/components/UpdatePrompt'
-import { AdminConsole } from '@/components/AdminConsole'
 import { AnnPanel, AnnPopup, BellButton, useAnn } from '@/components/Announce'
 import { nextPopup, offFeatureForCmd, startAnn } from '@/lib/announce/store'
 import type { UpdateStatus } from '../../shared/update'
@@ -174,18 +173,7 @@ export default function App() {
   const [splashOn, setSplashOn] = useState(() => !welcomed())
   const [logOpen, setLogOpen] = useState(false)
   const [annOpen, setAnnOpen] = useState(false)
-  const [adminOpen, setAdminOpen] = useState(false)
   const ann = useAnn()
-  useEffect(() => {
-    const on = (): void => setAdminOpen(true)
-    // 開發者模式永遠進得去：即使後台把「關於」停用了，Ctrl+Alt+Shift+D 也能打開（進去後仍要輸入金庫密碼）
-    const key = (e: KeyboardEvent): void => {
-      if (e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); on() }
-    }
-    window.addEventListener('fw-admin', on)
-    window.addEventListener('keydown', key, true)
-    return () => { window.removeEventListener('fw-admin', on); window.removeEventListener('keydown', key, true) }
-  }, [])
   // 升級後第一次啟動：先看歡迎畫面，再顯示這個版本的更新日誌
   const [updatedFrom, setUpdatedFrom] = useState<string | null | undefined>(undefined)
   const [stats, setStats] = useState<DocStats>(() => computeStats(INITIAL_DOC))
@@ -2880,7 +2868,6 @@ export default function App() {
         /></Suspense>
       )}
       <Pomodoro getWords={() => wordsRef.current} openSignal={pomoSignal} slot={popSlot} otherPanelOpen={panel !== null} onDockOpen={() => setPanel(null)} />
-      {adminOpen && <AdminConsole onClose={() => setAdminOpen(false)} />}
       {annOpen && <AnnPanel onClose={() => setAnnOpen(false)} />}
       {(() => {
         // 彈窗公告：開屏動畫、更新說明、全新安裝的歡迎頁都不打斷（全新安裝的第一次啟動完全不彈）

@@ -1787,5 +1787,6 @@ export const DE: Dict = {
   "「{0}」有尚未儲存的更改，要儲存嗎？": "„{0}“ hat ungespeicherte Änderungen. Speichern?",
   "是": "Ja",
   "否": "Nein",
-  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Auch beim Schließen eines Tabs mit ungespeichertem Inhalt gibt es jetzt nur noch die eine Abfrage Ja / Nein / Abbrechen"
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Auch beim Schließen eines Tabs mit ungespeichertem Inhalt gibt es jetzt nur noch die eine Abfrage Ja / Nein / Abbrechen",
+  "移除軟體內的開發者模式入口（連點版本號）；後台管理改為單獨的「Flowriter 後台」應用，軟體也因此變小": "Der Entwicklermodus in der App (Mehrfachklick auf die Versionsnummer) wurde entfernt; die Verwaltung läuft jetzt in der eigenen App „Flowriter Admin“, und die App selbst wird kleiner"
 }

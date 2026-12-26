@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FEEDBACK_EMAIL, REPO_URL, type UpdateStatus } from '../../../shared/update'
 import { tr, trf } from '@/lib/i18n'
 import { CHANGELOG } from '@/lib/changelog'
@@ -32,7 +32,7 @@ export function updateText(s: UpdateStatus): string {
 }
 
 /** 「關於 Flowriter」：版本、檢查更新、回饋信箱。 */
-export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () => void }) {
+export function AboutPanel({ version, status }: Props) {
   const [copied, setCopied] = useState(false)
   const [devId, setDevId] = useState('')
   const [devCopied, setDevCopied] = useState(false)
@@ -49,17 +49,6 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
   }, [])
   const [diagCopied, setDiagCopied] = useState(false)
   const [errCount, setErrCount] = useState(() => getErrors().length)
-  const taps = useRef<number[]>([])
-  // 連點版本號 7 次（4 秒內）：打開隱藏的管理員命令提示
-  const tapVersion = (): void => {
-    const now = Date.now()
-    taps.current = [...taps.current.filter((t) => now - t < 4000), now]
-    if (taps.current.length >= 7) {
-      taps.current = []
-      onAdmin?.()
-      window.dispatchEvent(new CustomEvent('fw-admin'))
-    }
-  }
   const busy = status.state === 'checking' || status.state === 'downloading'
   const copy = () => {
     void navigator.clipboard.writeText(FEEDBACK_EMAIL).then(() => {
@@ -70,7 +59,7 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
   return (
     <div className="about">
       <div className="about-name">Flowriter</div>
-      <div className="about-ver" onClick={tapVersion}>版本 {version || '—'}</div>
+      <div className="about-ver">版本 {version || '—'}</div>
       <p className="about-desc">{tr('所見即所得的 Markdown 編輯器。檔案永遠是標準 Markdown，內容存在你自己的電腦上。')}</p>
 
       <div className="about-sec">{tr('設備碼')}</div>

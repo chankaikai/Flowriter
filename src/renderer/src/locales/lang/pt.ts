@@ -1787,5 +1787,6 @@ export const PT: Dict = {
   "「{0}」有尚未儲存的更改，要儲存嗎？": "«{0}» tem alterações não salvas. Deseja salvá-las?",
   "是": "Sim",
   "否": "Não",
-  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Ao fechar uma aba com conteúdo não salvo, também aparece a mesma pergunta única: Sim / Não / Cancelar"
+  "關閉分頁時如有未儲存的內容，也改成同一種「是／否／取消」單一提示": "Ao fechar uma aba com conteúdo não salvo, também aparece a mesma pergunta única: Sim / Não / Cancelar",
+  "移除軟體內的開發者模式入口（連點版本號）；後台管理改為單獨的「Flowriter 後台」應用，軟體也因此變小": "O modo desenvolvedor dentro do app (cliques repetidos no número da versão) foi removido; a administração passa ao app separado «Flowriter Admin», e o app fica mais leve"
 }

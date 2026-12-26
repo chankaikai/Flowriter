@@ -28,7 +28,7 @@
 
 1. **改倉庫草稿**：在 GitHub 網頁編輯 `.github/.cache/src.json`，格式見下。需要先把私鑰 JSON 存成倉庫 Secret `ANNOUNCE_SIGN_KEY`，Action 會簽名、加密並提交 `fw-n.dat`。注意：倉庫公開時草稿是明文，別人看得到；要保密請用方式 2 或 3。
 2. **獨立後台網頁**：雙擊 `tools/announce-admin.html`。第一次進去填帳號、密碼、驗證口令，貼上私鑰、GitHub 令牌（Fine-grained，只授權這個倉庫的 Contents 讀寫，記得設過期）。
-3. **軟體內隱藏入口**：「設定 → 關於」或「說明 → 關於」裡連點版本號 7 次，在命令提示輸入 `admin`，之後和方式 2 相同（保險箱存在軟體自己的儲存空間，與方式 2 各自獨立，可用「匯出／匯入保險箱」搬移）。
+3. **軟體內的隱藏入口已移除**（1.0.17）：後台只保留獨立應用 `admin/`（見 `admin/README.md`，由 GitHub Actions「Admin app」打包），保險箱存在該應用自己的本機儲存裡。
 
 ## 草稿格式（方式 1）
 
