@@ -66,7 +66,7 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
         {status.state === 'available' ? (
           <button className="btn" onClick={() => void window.api.updateDownload()}>{tr('立即更新')}</button>
         ) : status.state === 'downloaded' ? (
-          <button className="btn" onClick={onInstall}>{tr('重啟並安裝')}</button>
+          <button className="btn" onClick={() => window.api.updateInstall()}>{tr('重啟並安裝')}</button>
         ) : (
           <button className="btn" disabled={busy || status.state === 'dev'} onClick={() => void window.api.updateCheck()}>{tr('檢查更新')}</button>
         )}
@@ -128,14 +128,9 @@ export function UpdateBanner({ status, onDismiss, onAbout, onInstall }: { status
   if (status.state !== 'downloaded') return null
   return (
     <div className="upd-banner" role="status">
-      <div className="upd-text">
-        {status.state === 'available' && `發現新版本 ${status.version ?? ''}`}
-        {status.state === 'downloading' && `正在下載新版本… ${status.percent ?? 0}%`}
-        {status.state === 'downloaded' && `新版本 ${status.version ?? ''} 已就緒`}
-      </div>
+      <div className="upd-text">{`新版本 ${status.version ?? ''} 已就緒`}</div>
       <div className="upd-actions">
-        {status.state === 'available' && <button className="btn" onClick={() => void window.api.updateDownload()}>{tr('立即更新')}</button>}
-        {status.state === 'downloaded' && <button className="btn" onClick={() => window.api.updateInstall()}>{tr('重啟並安裝')}</button>}
+        <button className="btn" onClick={onInstall}>{tr('重啟並安裝')}</button>
         <button className="btn ghost" onClick={onAbout}>{tr('詳情')}</button>
         <button className="btn ghost" onClick={onDismiss}>{tr('稍後')}</button>
       </div>
