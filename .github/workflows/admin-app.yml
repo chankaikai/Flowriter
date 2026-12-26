@@ -1,0 +1,44 @@
+name: Admin app
+
+# 打包「Flowriter 後台管理」獨立程式（Windows）。產物放在這次執行的 Artifacts，不建立 release／tag。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin/**'
+      - 'tools/announce-admin.template.html'
+      - 'scripts/build-admin.mjs'
+      - 'src/renderer/src/lib/announce/core.ts'
+      - 'src/renderer/src/lib/commands.ts'
+      - '.github/workflows/admin-app.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: admin/src-tauri
+      - name: 產生最新的後台頁面並放進應用
+        shell: bash
+        run: |
+          node scripts/build-admin.mjs
+          mkdir -p admin/dist
+          cp tools/announce-admin.html admin/dist/index.html
+      - name: 安裝 Tauri CLI
+        working-directory: admin
+        run: npm install
+      - name: 打包
+        working-directory: admin
+        run: npx tauri build --ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowriter-admin-windows
+          path: admin/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

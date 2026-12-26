@@ -1,0 +1,21 @@
+[package]
+name = "flowriter-admin"
+version = "1.0.0"
+description = "Flowriter 後台管理（公告、功能開關、灰度、主題市場）"
+edition = "2021"
+
+# 獨立 workspace，不影響主程式與 core 的編譯
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

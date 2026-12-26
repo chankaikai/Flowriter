@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "後台只需要預設的視窗權限",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
