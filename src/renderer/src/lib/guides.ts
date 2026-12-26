@@ -12,7 +12,6 @@ import collabMd from '../../../../docs/collab.md?raw'
 import askMd from '../../../../docs/ask.md?raw'
 import sealMd from '../../../../docs/seal.md?raw'
 import replayMd from '../../../../docs/replay.md?raw'
-import appMd from '../../../../docs/interactive-export.md?raw'
 
 export interface Guide {
   id: string
@@ -48,7 +47,6 @@ const OVERVIEW = `# Flowriter 指南手冊
 | 問本機文件 | 對自己的文件資料夾提問，答案附出處 |
 | 封存與驗證 | 把文件封存成可信執行的檔案，並驗證沒被改過 |
 | 書寫回放 | 把寫作過程像影片一樣回放 |
-| 互動網頁匯出 | 文件變成可以操作的網頁程式 |
 
 ## 先認識三個通用概念
 
@@ -118,8 +116,7 @@ export const GUIDES: Guide[] = [
   { id: 'collab', title: '區域網路協作', group: '協作與保護', md: () => collabMd },
   { id: 'ask', title: '問本機文件', group: '協作與保護', md: () => askMd },
   { id: 'seal', title: '封存與驗證', group: '協作與保護', md: () => sealMd },
-  { id: 'replay', title: '書寫回放', group: '協作與保護', md: () => replayMd },
-  { id: 'app', title: '互動網頁匯出', group: '協作與保護', md: () => appMd }
+  { id: 'replay', title: '書寫回放', group: '協作與保護', md: () => replayMd }
 ]
 
 export const guideCmdId = (id: string): string => `guide.${id}`

@@ -40,33 +40,25 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   ctx.closePath()
 }
 
-/** 軟體圖示：圓角方塊＋漸層＋白色 </> */
+/** 軟體圖示的白色字形（文件＋M），座標 0–1，由設計稿描出 */
+const APP_GLYPH = 'M0.4082 0.6836L0.4092 0.7637L0.5010 0.8564L0.5908 0.7656L0.5918 0.6836L0.5020 0.7754ZM0.1953 0.1465L0.1895 0.1533L0.1895 0.3643L0.2393 0.3643L0.2402 0.1963L0.6436 0.1963L0.6445 0.3525L0.8018 0.3535L0.8018 0.6299L0.7998 0.6309L0.7617 0.5928L0.7617 0.3955L0.6680 0.3955L0.5020 0.5645L0.3340 0.3955L0.1895 0.3955L0.1895 0.8379L0.2158 0.8379L0.3291 0.7188L0.3301 0.5479L0.5020 0.7227L0.6709 0.5469L0.6719 0.7178L0.7881 0.8379L0.8506 0.8379L0.8506 0.3369L0.6660 0.1484L0.6582 0.1445Z'
+
+/** 軟體圖示：圓角方塊＋漸層底色＋白色「文件 M」字形 */
 export function drawAppIcon(ctx: CanvasRenderingContext2D, s: number, color: string) {
   const c = valid(color) ? color : ICON_PALETTES[0].color
   const g = ctx.createLinearGradient(0, 0, s, s)
-  g.addColorStop(0, mix(c, 255, 0.28))
-  g.addColorStop(1, mix(c, 0, 0.18))
+  g.addColorStop(0, mix(c, 255, 0.12))
+  g.addColorStop(1, mix(c, 0, 0.22))
   ctx.clearRect(0, 0, s, s)
-  rr(ctx, s * 0.04, s * 0.04, s * 0.92, s * 0.92, s * 0.22)
+  rr(ctx, s * 0.04, s * 0.04, s * 0.92, s * 0.92, s * 0.2)
   ctx.fillStyle = g
   ctx.fill()
-  ctx.strokeStyle = '#fff'
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = s * 0.075
-  ctx.beginPath()
-  ctx.moveTo(s * 0.4, s * 0.32)
-  ctx.lineTo(s * 0.22, s * 0.5)
-  ctx.lineTo(s * 0.4, s * 0.68)
-  ctx.moveTo(s * 0.6, s * 0.32)
-  ctx.lineTo(s * 0.78, s * 0.5)
-  ctx.lineTo(s * 0.6, s * 0.68)
-  ctx.stroke()
-  ctx.lineWidth = s * 0.07
-  ctx.beginPath()
-  ctx.moveTo(s * 0.54, s * 0.26)
-  ctx.lineTo(s * 0.46, s * 0.74)
-  ctx.stroke()
+  ctx.save()
+  ctx.translate(s * 0.04, s * 0.04)
+  ctx.scale(s * 0.92, s * 0.92)
+  ctx.fillStyle = '#fff'
+  ctx.fill(new Path2D(APP_GLYPH), 'evenodd')
+  ctx.restore()
 }
 
 /** .md 檔案圖示：米白紙張、折角、三條灰線、底部色帶寫 MD */

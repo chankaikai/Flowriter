@@ -187,6 +187,8 @@ export interface InkwellApi {
   /** 原生確認對話框（不要用 window.confirm，它會讓編輯器失去焦點） */
   confirm(o: { message: string; detail?: string; ok?: string; cancel?: string }): Promise<boolean>
   appVersion(): Promise<string>
+  /** 這台電腦的唯一設備碼（取自硬體，重裝系統不變）；讀不到時回傳空字串 */
+  deviceId(): Promise<string>
   updateStatus(): Promise<import('./update').UpdateStatus>
   updateCheck(): Promise<import('./update').UpdateStatus>
   updateDownload(): Promise<import('./update').UpdateStatus>

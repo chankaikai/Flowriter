@@ -764,3 +764,16 @@ body.d-roomy .snd-card { padding: 16px; gap: 11px; }
 .cf-sw button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; }
 .cf-sw button.on { border-color: var(--fg); }
 .cf-form .btn { justify-self: end; }
+
+/* 主題卡片的預覽塊：和強調色圓點共用過 .swatch 名稱而被縮成小圓，造成色點壓在「Aa」上；這裡用更高優先級還原成長方塊，色點移到右上角 */
+.theme-card .swatch { width: 100%; height: 42px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; display: grid; place-items: center; padding: 0; overflow: hidden; }
+.theme-card .swatch > i { right: 7px; top: 7px; bottom: auto; width: 8px; height: 8px; }
+.theme-card .swatch { padding-right: 8px; }
+
+/* 設定 → 程式碼執行：每種語言一組「名稱／下拉／狀態」直排；工具包一列三欄（名稱、狀態、按鈕）；底部按鈕自動換行並留間距 */
+.tc-lang { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 2px; }
+.tc-lang > span:first-child { font-weight: 600; }
+.tc-lang select { width: 100%; }
+.tc-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.tc-tool .btn { min-width: 64px; }
+.tc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

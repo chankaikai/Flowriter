@@ -1772,5 +1772,16 @@ export const DE: Dict = {
   "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "Jetzt neu starten und das Update abschließen? Vor dem Neustart werden alle geänderten Dokumente gespeichert, es gehen keine Daten verloren.",
   "稍後再說": "Später",
   "儲存並重新啟動": "Speichern und neu starten",
-  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Neue Versionen werden jetzt automatisch im Hintergrund geladen. Danach wirst du gefragt, ob du sofort neu starten willst; vorher werden alle geänderten Dokumente gespeichert. Mit „Später“ kannst du das Update auch manuell nachholen"
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Neue Versionen werden jetzt automatisch im Hintergrund geladen. Danach wirst du gefragt, ob du sofort neu starten willst; vorher werden alle geänderten Dokumente gespeichert. Mit „Später“ kannst du das Update auch manuell nachholen",
+  "關閉資料夾": "Ordner schließen",
+  "設備碼": "Gerätecode",
+  "複製設備碼": "Gerätecode kopieren",
+  "這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。": "Das ist die eindeutige Nummer dieses Computers; sie bleibt auch nach einer Neuinstallation der App oder des Systems gleich. Kopiere sie, wenn du ein Problem meldest oder der Administrator Einstellungen gezielt an diesen Rechner senden soll.",
+  "此功能已被管理員暫時停用": "Diese Funktion wurde vom Administrator vorübergehend deaktiviert",
+  "軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新": "Das App-Symbol hat ein neues „Dokument-M“-Design; Installer- und Fenstersymbole wurden mit aktualisiert",
+  "修正縮小視窗後開啟設定會又變成全螢幕；主題預覽的色點不再壓在文字上；程式碼執行頁的按鈕排版重新整理": "Behoben: Nach dem Verkleinern des Fensters wurde beim Öffnen der Einstellungen wieder Vollbild; Farbpunkte in der Themenvorschau überdecken den Text nicht mehr; die Schaltflächen der Seite „Code ausführen“ sind neu geordnet",
+  "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "Das Kontextmenü der Dateileiste hat „Ordner schließen“, und unter „Update & Info“ steht ein kopierbarer, eindeutiger Gerätecode",
+  "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Beim Schließen mit ungespeicherten Inhalten wird nur noch einmal gefragt: Ja / Nein / Abbrechen",
+  "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "„Export → Interaktive Webseite“ wurde entfernt; nutze stattdessen „Als HTML exportieren“",
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Vom Administrator deaktivierte Funktionen lassen sich über keinen Zugang mehr nutzen, auch nicht über das „＋“ der Tableiste"
 }

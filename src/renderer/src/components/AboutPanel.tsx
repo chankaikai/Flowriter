@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FEEDBACK_EMAIL, REPO_URL, type UpdateStatus } from '../../../shared/update'
 import { tr, trf } from '@/lib/i18n'
 import { CHANGELOG } from '@/lib/changelog'
@@ -34,6 +34,19 @@ export function updateText(s: UpdateStatus): string {
 /** 「關於 Flowriter」：版本、檢查更新、回饋信箱。 */
 export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () => void }) {
   const [copied, setCopied] = useState(false)
+  const [devId, setDevId] = useState('')
+  const [devCopied, setDevCopied] = useState(false)
+  useEffect(() => {
+    void window.api.deviceId().then((d) => {
+      if (d) return setDevId(d)
+      // 讀不到硬體識別：用本機保存的隨機碼頂替（此時重灌系統會變）
+      try {
+        let r = localStorage.getItem('fw.devcode')
+        if (!r) { r = 'FW-' + [0, 1, 2, 3].map(() => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('-').toUpperCase(); localStorage.setItem('fw.devcode', r) }
+        setDevId(r)
+      } catch { /* ignore */ }
+    })
+  }, [])
   const [diagCopied, setDiagCopied] = useState(false)
   const [errCount, setErrCount] = useState(() => getErrors().length)
   const taps = useRef<number[]>([])
@@ -59,6 +72,13 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
       <div className="about-name">Flowriter</div>
       <div className="about-ver" onClick={tapVersion}>版本 {version || '—'}</div>
       <p className="about-desc">{tr('所見即所得的 Markdown 編輯器。檔案永遠是標準 Markdown，內容存在你自己的電腦上。')}</p>
+
+      <div className="about-sec">{tr('設備碼')}</div>
+      <div className="about-mail" style={{ userSelect: 'text' }}>{devId || '…'}</div>
+      <div className="about-row">
+        <button className="btn ghost" disabled={!devId} onClick={() => void navigator.clipboard.writeText(devId).then(() => { setDevCopied(true); window.setTimeout(() => setDevCopied(false), 1500) })}>{devCopied ? tr('已複製') : tr('複製設備碼')}</button>
+      </div>
+      <p className="about-hint">{tr('這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。')}</p>
 
       <div className="about-sec">{tr('檢查更新')}</div>
       <div className={`about-upd ${status.state}`}>{updateText(status) || '點下面的按鈕檢查是否有新版本'}</div>

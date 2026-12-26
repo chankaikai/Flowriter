@@ -68,14 +68,14 @@ export function ToolchainPanel() {
         const t = toolFor(l)
         const label = nativeLang(l)?.label ?? l
         return (
-          <div className="row" key={l}>
+          <div className="tc-lang" key={l}>
             <span>{label}</span>
             <select className="ai-input" value={src[l] ?? 'auto'} onChange={(e) => setSource(l, e.target.value as NativeSource)}>
               <option value="auto">{tr('自動（先用本機，找不到再用下載的）')}</option>
               <option value="system">{tr('只用本機已安裝的')}</option>
               <option value="bundled">{tr('只用下載的免安裝版')}</option>
             </select>
-            <span className="hist-hint" style={{ minWidth: 70 }}>{t ? (t.installed ? `${tr('已下載')}${t.version ? ' ' + t.version : ''}` : tr('未下載')) : ''}</span>
+            <span className="hist-hint">{t ? (t.installed ? `${tr('已下載')}${t.version ? ' ' + t.version : ''}` : tr('未下載')) : ''}</span>
           </div>
         )
       })}
@@ -87,7 +87,7 @@ export function ToolchainPanel() {
             const p = prog && prog.id === t.id && prog.phase !== 'done' ? prog : null
             const pct = p && p.phase === 'download' && p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : null
             return (
-              <div className="row" key={t.id}>
+              <div className="tc-tool" key={t.id}>
                 <span>
                   {t.name}
                   {t.requires.length > 0 && <span className="hist-hint"> {tr('（會一併下載 Zig）')}</span>}
@@ -107,7 +107,7 @@ export function ToolchainPanel() {
           <div className="hist-hint">
             {tr('下載不順（例如連不上 GitHub）時，可以手動去發佈頁下載對應的 zip，解壓到下面這個資料夾裡、資料夾名稱用工具代號（zig、go、java、rust、ruby、php、perl、lua），重新打開這個設定就會顯示「已下載」。')}
           </div>
-          <div className="row">
+          <div className="tc-actions">
             <button className="btn" onClick={() => api.openExternal(st.page)}>{tr('打開 GitHub 下載頁')}</button>
             <button className="btn" onClick={() => void api.toolchainDir?.().then((d) => api.reveal(d))}>{tr('打開工具資料夾')}</button>
             <button className="btn" onClick={refresh}>{tr('重新檢查')}</button>

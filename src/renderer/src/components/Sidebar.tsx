@@ -6,6 +6,7 @@ import type { SidebarTab } from '@/lib/settings'
 import { basename, stripExt } from '@/lib/path'
 import { Icon } from './Icon'
 import { Segmented } from './Segmented'
+import { offFeatureForCmd } from '@/lib/announce/store'
 import { BatchExportDialog, MergeDialog } from './TreeDialogs'
 
 /* ------------------------------ 文件樹 ------------------------------ */
@@ -79,7 +80,8 @@ function FileTree({
   onOpen,
   onCreated,
   onRenamed,
-  onTrashed
+  onTrashed,
+  onCloseFolder
 }: {
   root: string
   /** 新建文件時自動建同名資料夾 */
@@ -91,6 +93,7 @@ function FileTree({
   onCreated(path: string): void
   onRenamed(from: string, to: string): void
   onTrashed(path: string): void
+  onCloseFolder(): void
 }) {
   const [cache, setCache] = useState<Record<string, DirEntry[]>>({})
   const [open, setOpen] = useState<Set<string>>(new Set())
@@ -186,6 +189,7 @@ function FileTree({
   }
 
   const startNew = (dir: string) => {
+    if (offFeatureForCmd('file.new')) return // 後台已停用「新建文件」：樹裡的各個入口一律不能建
     setOpen((prev) => new Set(prev).add(dir))
     if (!cache[dir]) load(dir)
     setEditing({ kind: 'new', dir })
@@ -464,7 +468,7 @@ function FileTree({
     const targets = en ? (sel.has(en.path) ? [...sel] : [en.path]) : []
     const multi = targets.length > 1
     if (!multi) {
-      menuItems.push({ label: '新建文件', run: () => startNew(dir) })
+      if (!offFeatureForCmd('file.new')) menuItems.push({ label: '新建文件', run: () => startNew(dir) })
       menuItems.push({ label: '新建資料夾', run: () => startFolder(dir) })
     }
     if (en) {
@@ -492,6 +496,7 @@ function FileTree({
       if (!multi) menuItems.push({ label: '在檔案管理器中顯示', run: () => window.api.reveal(en.path), sep: !en.isDir })
       menuItems.push({ label: '刪除', run: () => void remove(targets), danger: true, sep: true })
     }
+    if (!multi) menuItems.push({ label: '關閉資料夾', run: onCloseFolder, sep: true })
     menuItems.push({ label: '刷新', run: () => void refreshAll(), sep: true })
   }
 
@@ -794,6 +799,7 @@ export interface SidebarProps {
   bundleDocs?: boolean
   exportTitle?: boolean
   onOpenFolder(): void
+  onCloseFolder(): void
   activePath: string | null
   onOpenFile(path: string, find?: string, context?: string): void
   onCreated(path: string): void
@@ -826,7 +832,7 @@ export function Sidebar(p: SidebarProps) {
             {p.folder ? basename(p.folder) : (<><img className="brand-logo" src={logo} alt="" />Flowriter</>)}
           </span>
           <div className="head-actions">
-            {p.folder && (
+            {p.folder && !offFeatureForCmd('file.new') && (
               <button
                 className="icon-btn"
                 onClick={() => {
@@ -867,6 +873,7 @@ export function Sidebar(p: SidebarProps) {
                 onCreated={p.onCreated}
                 onRenamed={p.onRenamed}
                 onTrashed={p.onTrashed}
+                onCloseFolder={p.onCloseFolder}
               />
             ) : (
               <div className="side-empty">

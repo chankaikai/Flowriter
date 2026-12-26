@@ -1772,5 +1772,16 @@ export const FR: Dict = {
   "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "Redémarrer maintenant pour terminer la mise à jour ? Tous les documents modifiés seront enregistrés avant le redémarrage, vos données ne seront pas perdues.",
   "稍後再說": "Plus tard",
   "儲存並重新啟動": "Enregistrer et redémarrer",
-  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Les nouvelles versions se téléchargent désormais automatiquement en arrière-plan, puis l’application demande s’il faut redémarrer maintenant ; tous les documents modifiés sont enregistrés avant le redémarrage. Avec « Plus tard », vous pouvez redémarrer manuellement plus tard"
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Les nouvelles versions se téléchargent désormais automatiquement en arrière-plan, puis l’application demande s’il faut redémarrer maintenant ; tous les documents modifiés sont enregistrés avant le redémarrage. Avec « Plus tard », vous pouvez redémarrer manuellement plus tard",
+  "關閉資料夾": "Fermer le dossier",
+  "設備碼": "Code de l’appareil",
+  "複製設備碼": "Copier le code de l’appareil",
+  "這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。": "C’est le numéro unique de cet ordinateur ; il ne change pas après une réinstallation de l’application ou du système. Copiez-le pour signaler un problème ou pour qu’un administrateur envoie des réglages à cet ordinateur uniquement.",
+  "此功能已被管理員暫時停用": "Cette fonction a été désactivée temporairement par l’administrateur",
+  "軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新": "L’icône de l’application adopte un nouveau design « document M », et celles du programme d’installation et de la fenêtre sont mises à jour",
+  "修正縮小視窗後開啟設定會又變成全螢幕；主題預覽的色點不再壓在文字上；程式碼執行頁的按鈕排版重新整理": "Corrigé : après avoir réduit la fenêtre, l’ouverture des réglages repassait en plein écran ; les points de couleur de l’aperçu des thèmes ne recouvrent plus le texte ; les boutons de la page d’exécution de code sont réorganisés",
+  "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "Le menu contextuel de la barre latérale des fichiers propose « Fermer le dossier », et « Mise à jour et à propos » affiche un code d’appareil unique à copier",
+  "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "À la fermeture avec du contenu non enregistré, la question n’est posée qu’une fois : Oui / Non / Annuler",
+  "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "« Exporter → Page web interactive » est supprimé ; utilisez « Exporter en HTML »",
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Les fonctions désactivées par l’administrateur ne sont plus utilisables par aucune entrée, y compris le « ＋ » de la barre d’onglets"
 }

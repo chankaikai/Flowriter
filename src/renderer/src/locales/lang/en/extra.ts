@@ -488,5 +488,16 @@ export const EXTRA: Record<string, string> = {
   "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "Restart now to finish the update? All modified documents are saved before restarting, so no data is lost.",
   "稍後再說": "Later",
   "儲存並重新啟動": "Save and restart",
-  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "New versions now download automatically in the background, then you are asked whether to restart right away; all modified documents are saved first. Choose \"Later\" to restart and update manually whenever you like"
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "New versions now download automatically in the background, then you are asked whether to restart right away; all modified documents are saved first. Choose \"Later\" to restart and update manually whenever you like",
+  "關閉資料夾": "Close folder",
+  "設備碼": "Device code",
+  "複製設備碼": "Copy device code",
+  "這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。": "This is the unique number of this computer; it stays the same after reinstalling the app or the system. Copy it when reporting a problem, or when an administrator needs to send settings to this computer only.",
+  "此功能已被管理員暫時停用": "This feature has been temporarily disabled by the administrator",
+  "軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新": "The app icon has a new \"document M\" design, and the installer and window icons are updated too",
+  "修正縮小視窗後開啟設定會又變成全螢幕；主題預覽的色點不再壓在文字上；程式碼執行頁的按鈕排版重新整理": "Fixed: after shrinking the window, opening Settings made it full screen again; color dots in theme previews no longer cover the text; the buttons on the Code Execution page are laid out properly",
+  "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "The file sidebar context menu now has \"Close folder\", and \"Update & About\" shows a copyable unique device code",
+  "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Closing with unsaved content now asks only once: Yes / No / Cancel",
+  "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "Removed \"Export → Interactive web page\"; use \"Export as HTML\" instead",
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Features disabled by the administrator can no longer be used from any entry point, including the \"+\" in the tab bar"
 }

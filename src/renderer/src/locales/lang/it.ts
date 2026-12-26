@@ -1772,5 +1772,16 @@ export const IT: Dict = {
   "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "Riavviare ora per completare l’aggiornamento? Prima del riavvio verranno salvati tutti i documenti modificati, quindi non perdi dati.",
   "稍後再說": "Più tardi",
   "儲存並重新啟動": "Salva e riavvia",
-  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Le nuove versioni ora si scaricano da sole in background e, a fine download, ti viene chiesto se riavviare subito; prima vengono salvati tutti i documenti modificati. Con «Più tardi» puoi riavviare manualmente quando vuoi"
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Le nuove versioni ora si scaricano da sole in background e, a fine download, ti viene chiesto se riavviare subito; prima vengono salvati tutti i documenti modificati. Con «Più tardi» puoi riavviare manualmente quando vuoi",
+  "關閉資料夾": "Chiudi cartella",
+  "設備碼": "Codice dispositivo",
+  "複製設備碼": "Copia codice dispositivo",
+  "這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。": "È il numero univoco di questo computer e non cambia se reinstalli l’app o il sistema. Copialo quando segnali un problema o quando l’amministratore deve inviare impostazioni solo a questo computer.",
+  "此功能已被管理員暫時停用": "Questa funzione è stata disattivata temporaneamente dall’amministratore",
+  "軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新": "L’icona dell’app passa al nuovo design «documento M»; aggiornate anche le icone del programma di installazione e della finestra",
+  "修正縮小視窗後開啟設定會又變成全螢幕；主題預覽的色點不再壓在文字上；程式碼執行頁的按鈕排版重新整理": "Corretto: dopo aver rimpicciolito la finestra, aprire le impostazioni la riportava a schermo intero; i puntini colorati dell’anteprima dei temi non coprono più il testo; riordinati i pulsanti della pagina di esecuzione del codice",
+  "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "Il menu contestuale della barra laterale dei file ha «Chiudi cartella» e «Aggiornamenti e info» mostra un codice dispositivo univoco da copiare",
+  "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Alla chiusura con contenuto non salvato la domanda è una sola: Sì / No / Annulla",
+  "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "Rimosso «Esporta → Pagina web interattiva»; usa «Esporta come HTML»",
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Le funzioni disattivate dall’amministratore non si possono più usare da nessun punto di accesso, nemmeno dal «＋» della barra delle schede"
 }

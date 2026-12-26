@@ -1772,5 +1772,16 @@ export const ES: Dict = {
   "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "¿Reiniciar ahora para terminar la actualización? Antes de reiniciar se guardarán todos los documentos modificados, así que no se pierden datos.",
   "稍後再說": "Más tarde",
   "儲存並重新啟動": "Guardar y reiniciar",
-  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Las versiones nuevas ahora se descargan solas en segundo plano y, al terminar, se te pregunta si quieres reiniciar ya; antes se guardan todos los documentos modificados. Con «Más tarde» puedes reiniciar a mano cuando quieras"
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Las versiones nuevas ahora se descargan solas en segundo plano y, al terminar, se te pregunta si quieres reiniciar ya; antes se guardan todos los documentos modificados. Con «Más tarde» puedes reiniciar a mano cuando quieras",
+  "關閉資料夾": "Cerrar carpeta",
+  "設備碼": "Código del dispositivo",
+  "複製設備碼": "Copiar código del dispositivo",
+  "這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。": "Es el número único de este equipo y no cambia al reinstalar la aplicación ni el sistema. Cópialo al informar de un problema o para que el administrador envíe ajustes solo a este equipo.",
+  "此功能已被管理員暫時停用": "El administrador ha desactivado esta función temporalmente",
+  "軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新": "El icono de la aplicación estrena el diseño «documento M»; también se actualizan los iconos del instalador y de la ventana",
+  "修正縮小視窗後開啟設定會又變成全螢幕；主題預覽的色點不再壓在文字上；程式碼執行頁的按鈕排版重新整理": "Corregido: al reducir la ventana y abrir los ajustes volvía a pantalla completa; los puntos de color de la vista previa de temas ya no tapan el texto; se reordenaron los botones de la página de ejecución de código",
+  "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "El menú contextual de la barra lateral de archivos incluye «Cerrar carpeta», y «Actualización y acerca de» muestra un código de dispositivo único que se puede copiar",
+  "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Al cerrar con contenido sin guardar, ahora solo se pregunta una vez: Sí / No / Cancelar",
+  "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "Se quita «Exportar → Página web interactiva»; usa «Exportar como HTML»",
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Las funciones desactivadas por el administrador ya no se pueden usar desde ninguna entrada, ni siquiera con el «＋» de la barra de pestañas"
 }

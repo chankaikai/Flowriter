@@ -1311,27 +1311,32 @@ fn handle_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) 
         CloseStep::AskSave => {
             api.prevent_close();
             let w = window.clone();
-            let a2 = app.clone();
-            // 先問「儲存」；選別的再問「不儲存／取消」（對話框外掛只保證兩顆按鈕）。關掉對話框一律視為取消
+            // 一個對話框三顆按鈕：是（儲存後關閉）／否（不儲存直接關閉）／取消。關掉對話框視為取消
+            let (yes, no, cancel) = (crate::i18n::t("是"), crate::i18n::t("否"), crate::i18n::t("取消"));
+            let (y2, n2) = (yes.clone(), no.clone());
             app.dialog()
-                .message(crate::i18n::t("有尚未儲存的更改，要先儲存嗎？\n選「不儲存」會捨棄這些更改。"))
+                .message(crate::i18n::t("有尚未儲存的更改，要儲存嗎？"))
                 .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::t("儲存"), crate::i18n::t("其他選項…")))
-                .show(move |save| {
-                    let guards = w.app_handle().state::<Guards>();
-                    if save {
-                        guards.with(w.label(), |g| answer_save(g, SaveAnswer::Save));
-                        let _ = w.emit_to(w.label(), "menu", "app.saveAllAndQuit");
-                        return;
-                    }
-                    let w2 = w.clone();
-                    a2.dialog().message(crate::i18n::t("要捨棄未儲存的更改嗎？")).kind(MessageDialogKind::Warning).buttons(MessageDialogButtons::OkCancelCustom(crate::i18n::t("不儲存"), crate::i18n::t("取消"))).show(move |discard| {
-                        let ans = if discard { SaveAnswer::Discard } else { SaveAnswer::Cancel };
-                        let act = w2.app_handle().state::<Guards>().with(w2.label(), |g| answer_save(g, ans));
-                        if act == SaveAction::CloseNow {
-                            let _ = w2.close();
+                .buttons(MessageDialogButtons::YesNoCancelCustom(yes, no, cancel))
+                .show_with_result(move |res| {
+                    use tauri_plugin_dialog::MessageDialogResult as R;
+                    let ans = match res {
+                        R::Yes => SaveAnswer::Save,
+                        R::No => SaveAnswer::Discard,
+                        R::Custom(s) if s == y2 => SaveAnswer::Save,
+                        R::Custom(s) if s == n2 => SaveAnswer::Discard,
+                        _ => SaveAnswer::Cancel,
+                    };
+                    let act = w.app_handle().state::<Guards>().with(w.label(), |g| answer_save(g, ans));
+                    match act {
+                        SaveAction::SaveAllAndQuit => {
+                            let _ = w.emit_to(w.label(), "menu", "app.saveAllAndQuit");
                         }
-                    });
+                        SaveAction::CloseNow => {
+                            let _ = w.close();
+                        }
+                        _ => {}
+                    }
                 });
         }
     }
@@ -2036,6 +2041,92 @@ fn win_build() -> u32 {
     })
 }
 
+// ---------- 設備碼 ----------
+
+/// 硬體序號裡常見的「廠商沒填」占位值
+fn hw_bad(s: &str) -> bool {
+    let t = s.trim().to_ascii_lowercase();
+    t.is_empty()
+        || t.len() < 4
+        || t.chars().all(|c| c == 'f' || c == '0' || c == '-')
+        || ["to be filled", "default string", "not specified", "not applicable", "system serial", "123456789", "unknown", "o.e.m", "none"].iter().any(|b| t.contains(b))
+}
+
+fn run_text(cmd: &str, args: &[&str]) -> String {
+    let mut c = std::process::Command::new(cmd);
+    c.args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000);
+    }
+    c.output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default()
+}
+
+/// 取機器本身的硬體識別（主機板／BIOS 的 SMBIOS UUID 與序號）。這些寫在硬體裡，重灌系統、重裝軟體都不變；
+/// 只有換主機板時才會變。讀不到時退回系統安裝識別（重灌系統會變）。
+fn hw_parts() -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    #[cfg(windows)]
+    {
+        let t = run_text(
+            "powershell",
+            &["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance Win32_ComputerSystemProduct).UUID; (Get-CimInstance Win32_BaseBoard).SerialNumber; (Get-CimInstance Win32_BIOS).SerialNumber"],
+        );
+        out.extend(t.lines().map(|l| l.trim().to_string()).filter(|l| !hw_bad(l)));
+        if out.is_empty() {
+            let t = run_text("reg", &["query", r"HKLM\SOFTWARE\Microsoft\Cryptography", "/v", "MachineGuid"]);
+            if let Some(g) = t.split_whitespace().last() {
+                if !hw_bad(g) {
+                    out.push(g.to_string());
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let t = run_text("ioreg", &["-rd1", "-c", "IOPlatformExpertDevice"]);
+        if let Some(l) = t.lines().find(|l| l.contains("IOPlatformUUID")) {
+            if let Some(v) = l.split('"').nth(3) {
+                if !hw_bad(v) {
+                    out.push(v.to_string());
+                }
+            }
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        for p in ["/sys/class/dmi/id/product_uuid", "/sys/class/dmi/id/board_serial", "/etc/machine-id"] {
+            if let Ok(v) = std::fs::read_to_string(p) {
+                if !hw_bad(&v) {
+                    out.push(v.trim().to_string());
+                    if p.ends_with("product_uuid") {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// 這台電腦的設備碼：FW-XXXX-XXXX-XXXX-XXXX。讀不到任何硬體識別時回傳空字串，由前端用本機隨機碼頂替。
+#[tauri::command]
+async fn device_id() -> String {
+    static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    if let Some(v) = ID.get() {
+        return v.clone();
+    }
+    let parts = tauri::async_runtime::spawn_blocking(hw_parts).await.unwrap_or_default();
+    if parts.is_empty() {
+        return String::new();
+    }
+    let h = core::update::sha256_hex(format!("flowriter-device-v1|{}", parts.join("|")).as_bytes()).to_ascii_uppercase();
+    let id = format!("FW-{}-{}-{}-{}", &h[0..4], &h[4..8], &h[8..12], &h[12..16]);
+    let _ = ID.set(id.clone());
+    id
+}
+
 #[tauri::command]
 fn material_support() -> &'static str {
     core::window::material_support(std::env::consts::OS, win_build())
@@ -2462,6 +2553,7 @@ pub fn run() {
             inbox_close,
             inbox_setup,
             update_status,
+            device_id,
             update_check,
             update_download,
             update_install,

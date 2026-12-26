@@ -41,7 +41,9 @@ function addControls(invoke: Invoke): void {
     b.title = tr(title)
     b.setAttribute('aria-label', tr(title))
     b.innerHTML = svg
-    b.addEventListener('click', () => void invoke(cmd))
+    b.tabIndex = -1 // 不進入 Tab 順序，也不在點擊後保留焦點：之後按空白鍵／Enter 不會再次觸發最大化
+    b.addEventListener('mousedown', (e) => e.preventDefault())
+    b.addEventListener('click', () => { void invoke(cmd); b.blur() })
     bar.appendChild(b)
   }
   mk('', ICONS.min, '最小化', 'win_minimize')
@@ -51,15 +53,26 @@ function addControls(invoke: Invoke): void {
   document.body.appendChild(bar)
 }
 
+/** 自己記錄上一次在標題列拖曳區的按下：只有「兩次都在拖曳區、時間與位置都很近」才算雙擊，不依賴瀏覽器的 detail（它會把剛才在別處的點擊也算進去） */
+let lastDrag = { t: 0, x: 0, y: 0 }
+const isRealDoubleClick = (e: MouseEvent): boolean => {
+  const ok = e.timeStamp - lastDrag.t < 450 && Math.abs(e.clientX - lastDrag.x) < 6 && Math.abs(e.clientY - lastDrag.y) < 6
+  lastDrag = ok ? { t: 0, x: 0, y: 0 } : { t: e.timeStamp, x: e.clientX, y: e.clientY }
+  return ok
+}
+/** 有浮層（設定、對話框…）蓋住畫面時，標題列的拖曳／雙擊最大化一律不作用 */
+const overlayOpen = (): boolean => !!document.querySelector('.overlay.open, .univer-dialog-mask, .xp-overlay, [role="dialog"], dialog[open]')
+
 export function installWindowChrome(invoke: Invoke, platform: string): void {
   document.addEventListener(
     'mousedown',
     (e) => {
       if (e.button !== 0 || !(e.target instanceof Element)) return
       if (e.target.closest('button,a,input,textarea,select,label,[role="button"],[contenteditable="true"]')) return // 互動元件上永遠不拖曳，避免吃掉點擊
-      if (nearestRegion(e.target) !== 'drag') return
+      if (nearestRegion(e.target) !== 'drag') { lastDrag = { t: 0, x: 0, y: 0 }; return }
+      if (overlayOpen()) return
       e.preventDefault()
-      void invoke(e.detail === 2 ? 'win_toggle_maximize' : 'win_drag')
+      void invoke(isRealDoubleClick(e) ? 'win_toggle_maximize' : 'win_drag')
     },
     true
   )

@@ -1,7 +1,6 @@
 import type { MaterialSupport } from '../../shared/types'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Recorder } from '@/lib/replay'
-import { fwRuntime, APP_CSS } from '@/export/appRuntime'
 import { openReplay } from '@/editor/replayUi'
 import { openAsk } from '@/components/AskDialog'
 import { showSealResult } from '@/components/SealDialog'
@@ -179,8 +178,13 @@ export default function App() {
   const ann = useAnn()
   useEffect(() => {
     const on = (): void => setAdminOpen(true)
+    // 開發者模式永遠進得去：即使後台把「關於」停用了，Ctrl+Alt+Shift+D 也能打開（進去後仍要輸入金庫密碼）
+    const key = (e: KeyboardEvent): void => {
+      if (e.ctrlKey && e.altKey && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); on() }
+    }
     window.addEventListener('fw-admin', on)
-    return () => window.removeEventListener('fw-admin', on)
+    window.addEventListener('keydown', key, true)
+    return () => { window.removeEventListener('fw-admin', on); window.removeEventListener('keydown', key, true) }
   }, [])
   // 升級後第一次啟動：先看歡迎畫面，再顯示這個版本的更新日誌
   const [updatedFrom, setUpdatedFrom] = useState<string | null | undefined>(undefined)
@@ -794,14 +798,23 @@ export default function App() {
     [openInTab, showToast, runPendingJump]
   )
 
+  /** 後台停用了某功能時，不管從哪個入口進來都不執行；回傳 true 表示已擋下 */
+  const featureOff = useCallback((id: string): boolean => {
+    if (!offFeatureForCmd(id)) return false
+    showToast(tr('此功能已被管理員暫時停用'))
+    return true
+  }, [showToast])
+
   const newDoc = useCallback(async () => {
+    if (featureOff('file.new')) return
     await openInTab(null, '')
-  }, [openInTab])
+  }, [openInTab, featureOff])
 
   const openFile = useCallback(async () => {
+    if (featureOff('file.open')) return
     const r = await window.api.openFile()
     if (r) await openInTab(r.path, r.content)
-  }, [openInTab])
+  }, [openInTab, featureOff])
 
   /** 啟動時還原上次的分頁（有路徑的從磁碟重新讀取，未命名的用保存的內容）。 */
   const restoreSession = useCallback(async () => {
@@ -908,11 +921,12 @@ export default function App() {
   }
 
   const openFolder = useCallback(async () => {
+    if (featureOff('file.openFolder')) return
     const p = await window.api.openFolder()
     if (!p) return
     setFolder(p)
     update({ lastFolder: p, sidebarOpen: true, sidebarTab: 'files' })
-  }, [update])
+  }, [update, featureOff])
 
   /** 開啟文件樹：已有資料夾就直接顯示，否則請使用者選一個 */
   const showTree = useCallback(() => {
@@ -1030,6 +1044,7 @@ export default function App() {
 
   const exportAs = useCallback(
     async (kind: ExportKind) => {
+      if (featureOff(kind === 'print' ? 'file.print' : `export.${kind}`)) return
       syncFromEditor()
       const md = mdRef.current
       const base = stripExt(docRef.current.name)
@@ -1055,12 +1070,6 @@ export default function App() {
         const { buildHtmlDocument, renderHtmlBody } = await import('@/export/exportHtml')
         if (kind === 'md') {
           out = await window.api.exportFile({ name: base, ext: 'md', filterName: 'Markdown', data: md })
-        } else if (kind === 'app') {
-          showToast(tr('正在打包成互動網頁…'))
-          const body = await renderHtmlBody(mdT, dir, musicHiddenMode, true)
-          const look = readAppLook()
-          const html = buildHtmlDocument(base, body, optionsCss(loadExportOpts(), 'html', look) + APP_CSS, `(${fwRuntime.toString()})()`)
-          out = await window.api.exportFile({ name: base + '-app', ext: 'html', filterName: 'HTML', data: html })
         } else if (kind === 'png') {
           showToast(tr('正在繪製長圖…'))
           const body = await renderHtmlBody(mdT, dir, musicHiddenMode)
@@ -1088,7 +1097,7 @@ export default function App() {
         showToast(tr('匯出失敗'))
       }
     },
-    [syncFromEditor, showToast]
+    [syncFromEditor, showToast, featureOff]
   )
 
   /* ------------------------------ 命令 ------------------------------ */
@@ -1329,7 +1338,7 @@ export default function App() {
         others: tabsRef.current.filter((t) => t.id !== act).map((t) => ({ label: t.name, md: t.md }))
       })
     },
-    newWindow: () => window.api.newWindow(),
+    newWindow: () => { if (!featureOff('file.newWindow')) window.api.newWindow() },
     closeFolder,
     showTree,
     save: () => void save(),
@@ -2317,6 +2326,7 @@ export default function App() {
         bundleDocs={settings.bundleDocs}
         exportTitle={settings.exportTitle}
         onOpenFolder={openFolder}
+        onCloseFolder={closeFolder}
         activePath={doc.path}
         onOpenFile={openPath}
         onCreated={(p) => void openPath(p)}
@@ -2439,9 +2449,11 @@ export default function App() {
                 </button>
               </div>
             ))}
-            <button className="icon-btn sm tab-add" onClick={() => void newDoc()} title={tr('新建 (Ctrl/⌘+N)')}>
-              <Icon name="plus" size={15} />
-            </button>
+            {!offFeatureForCmd('file.new') && (
+              <button className="icon-btn sm tab-add" onClick={() => void newDoc()} title={tr('新建 (Ctrl/⌘+N)')}>
+                <Icon name="plus" size={15} />
+              </button>
+            )}
           </div>
         </header>
 
@@ -2605,6 +2617,7 @@ export default function App() {
               current={cmp.current}
               others={cmp.others}
               onPickFile={async () => {
+                if (featureOff('file.open')) return null
                 const r = await window.api.openFile()
                 return r ? { label: basename(r.path), md: r.content } : null
               }}

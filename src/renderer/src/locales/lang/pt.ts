@@ -1772,5 +1772,16 @@ export const PT: Dict = {
   "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "Reiniciar agora para concluir a atualização? Antes de reiniciar, todos os documentos alterados serão salvos, então nenhum dado se perde.",
   "稍後再說": "Mais tarde",
   "儲存並重新啟動": "Salvar e reiniciar",
-  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "As novas versões agora são baixadas sozinhas em segundo plano e, ao terminar, o app pergunta se você quer reiniciar já; antes, todos os documentos alterados são salvos. Com «Mais tarde» você reinicia manualmente quando quiser"
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "As novas versões agora são baixadas sozinhas em segundo plano e, ao terminar, o app pergunta se você quer reiniciar já; antes, todos os documentos alterados são salvos. Com «Mais tarde» você reinicia manualmente quando quiser",
+  "關閉資料夾": "Fechar pasta",
+  "設備碼": "Código do dispositivo",
+  "複製設備碼": "Copiar código do dispositivo",
+  "這是這台電腦的唯一編號，重裝軟體或重灌系統都不變。回報問題，或請管理員針對這台電腦單獨推送設定時，把它複製給對方即可。": "É o número exclusivo deste computador e não muda ao reinstalar o app ou o sistema. Copie-o ao relatar um problema ou quando o administrador precisar enviar configurações só para este computador.",
+  "此功能已被管理員暫時停用": "Esta função foi desativada temporariamente pelo administrador",
+  "軟體圖示換成新的「文件 M」設計，安裝程式與視窗圖示一併更新": "O ícone do app ganhou o novo design «documento M»; os ícones do instalador e da janela também foram atualizados",
+  "修正縮小視窗後開啟設定會又變成全螢幕；主題預覽的色點不再壓在文字上；程式碼執行頁的按鈕排版重新整理": "Corrigido: ao reduzir a janela e abrir as configurações, ela voltava à tela cheia; os pontos coloridos da prévia de temas não cobrem mais o texto; os botões da página de execução de código foram reorganizados",
+  "檔案側邊欄的右鍵選單加入「關閉資料夾」；「更新與關於」顯示可複製的唯一設備碼": "O menu de contexto da barra lateral de arquivos tem «Fechar pasta», e «Atualização e sobre» mostra um código de dispositivo exclusivo que pode ser copiado",
+  "關閉視窗時如有未儲存的內容，只問一次：是／否／取消": "Ao fechar com conteúdo não salvo, a pergunta agora é feita uma vez só: Sim / Não / Cancelar",
+  "移除「匯出 → 互動網頁」，請改用「匯出為 HTML」": "«Exportar → Página web interativa» foi removido; use «Exportar como HTML»",
+  "被後台停用的功能，從任何入口（包含分頁列的「＋」）都無法再使用": "Funções desativadas pelo administrador não podem mais ser usadas por nenhuma entrada, nem pelo «＋» da barra de abas"
 }
