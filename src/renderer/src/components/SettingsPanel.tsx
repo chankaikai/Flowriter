@@ -199,6 +199,9 @@ export function SettingsPanel({
               <Row label={tr('依時段自動換主題（日間淺色、傍晚護眼、夜間深色）')}>
                 <Toggle on={settings.autoTheme} onChange={(v) => update({ autoTheme: v })} />
               </Row>
+              <Row label={tr('常用工具欄顯示功能名稱')}>
+                <Toggle on={settings.ribbonLabels !== false} onChange={(v) => update({ ribbonLabels: v })} />
+              </Row>
               <Row label={materialKind === 'none' ? '系統毛玻璃（此系統不支援）' : '系統毛玻璃'}>
                 <Toggle
                   on={settings.translucent && materialKind !== 'none'}

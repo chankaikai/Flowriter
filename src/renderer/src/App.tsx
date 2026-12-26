@@ -24,6 +24,8 @@ import { RefsPanel } from '@/components/RefsPanel'
 import { addRef, emptyRefs, parseRefs, removeRef, serializeRefs, type RefsFile } from '@/lib/refs'
 import { NotesPanel } from '@/components/NotesPanel'
 import { addNote, emptyNotes, parseNotes, removeNote, serializeNotes, updateNote, type NotesFile } from '@/lib/notes'
+import { GuideBook } from './components/GuideBook'
+import { TopSearch } from './components/TopSearch'
 import { MenuBar } from '@/components/MenuBar'
 import { Ribbon } from '@/components/Ribbon'
 import logo from './assets/logo.png'
@@ -181,6 +183,8 @@ export default function App() {
   const [activeHeading, setActiveHeading] = useState(-1)
   const [folder, setFolder] = useState<string | null>(settings.lastFolder)
   const [palette, setPalette] = useState<null | 'files' | 'commands' | 'recent'>(null)
+  const [paletteSeed, setPaletteSeed] = useState('')
+  const [guideBook, setGuideBook] = useState<string | null>(null)
   const [find, setFind] = useState<null | 'find' | 'replace'>(null)
   const [findSignal, setFindSignal] = useState(0)
   const [searchSignal, setSearchSignal] = useState(0)
@@ -1385,8 +1389,7 @@ export default function App() {
       showToast(saveUserTemplate(name, md) ? trf('已存成模板「{0}」', name.trim()) : tr('存不下這個模板（內容太大或本機儲存空間已滿）'))
     },
     openGuide: (id) => {
-      const g = GUIDES.find((x) => x.id === id)
-      if (g) void openInTab(null, tr(g.md()))
+      if (GUIDES.some((x) => x.id === id)) setGuideBook(id)
     },
     sealDoc: async () => {
       const d = docRef.current
@@ -2302,9 +2305,13 @@ export default function App() {
       <header className="topbar">
         <img className="tb-logo" src={logo} alt="" />
         <MenuBar commands={commands} checks={checks} editorEnabled={mode === 'wysiwyg'} />
-        <div className="tb-title" title={doc.path ?? ''}>
-          {(doc.name || tr('未命名')) + (dirty ? ' ●' : '')} — Flowriter
-        </div>
+        <div className="tb-spacer" />
+        <TopSearch
+          onSearch={(m, q) => {
+            setPaletteSeed(q)
+            setPalette(m)
+          }}
+        />
       </header>
       <Ribbon
         commands={commands}
@@ -2314,6 +2321,7 @@ export default function App() {
         onCollapse={foldRibbon}
         onInsertTable={(r, c) => editorRef.current?.insertTable(r, c)}
         spacing={{ settings, update }}
+        labels={settings.ribbonLabels !== false}
         layout={{ hidden: settings.ribbonHidden ?? [], order: settings.ribbonOrder ?? {} }}
         overrides={{ ...(caretLocked ? { 'edit.lock': { label: '段落解鎖', icon: 'unlock' } } : {}), ...(speaking ? { 'doc.speak': { label: '停止朗讀' } } : {}), ...(isFull ? { 'view.fullscreen': { label: '退出全螢幕', icon: 'compress' as const } } : {}), ...(hasFront ? { 'fmt.frontmatter': { label: '移除前置資料', glyph: '✕' } } : {}) }}
       />
@@ -2933,12 +2941,26 @@ export default function App() {
         </select>
       </footer>
 
+      {guideBook && (
+        <GuideBook
+          startId={guideBook}
+          onClose={() => setGuideBook(null)}
+          onOpenAsDoc={(g) => {
+            setGuideBook(null)
+            void openInTab(null, tr(g.md()))
+          }}
+        />
+      )}
       <Palette
         mode={palette}
+        seed={paletteSeed}
         commands={commands}
         recent={recent}
         folder={folder}
-        onClose={() => setPalette(null)}
+        onClose={() => {
+          setPalette(null)
+          setPaletteSeed('')
+        }}
         onOpenFile={(p) => void openPath(p)}
         onOpenFolder={openFolder}
       />

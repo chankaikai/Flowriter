@@ -48,5 +48,7 @@ export function installLangZh(): void {
   }
   document.addEventListener('click', soon, true)
   document.addEventListener('keyup', soon, true)
-  window.setInterval(apply, 1000)
+  window.setInterval(() => {
+    if (!document.hidden) apply()
+  }, 1500)
 }

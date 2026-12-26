@@ -266,7 +266,9 @@ fn collab_host(window: tauri::Window, state: tauri::State<Collab>, name: String,
     if let Some(old) = g.take() {
         old.stop();
     }
-    let sess = core::collab::Session::host(&name, 0, &md, collab_callback(window.app_handle().clone(), window.label().to_string()))?;
+    let cb = collab_callback(window.app_handle().clone(), window.label().to_string());
+    // 先試固定的 7878（好記、好放行防火牆），被佔用才改用系統挑的埠
+    let sess = core::collab::Session::host(&name, core::collab::DEFAULT_PORT, &md, cb.clone()).or_else(|_| core::collab::Session::host(&name, 0, &md, cb))?;
     let info = CollabInfo { host: true, ip: core::collab::local_ip(), port: sess.port, code: sess.code.clone() };
     *g = Some(sess);
     Ok(info)

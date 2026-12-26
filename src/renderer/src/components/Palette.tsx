@@ -9,6 +9,8 @@ import { tr } from '@/lib/i18n'
 interface Item {
   key: string
   title: string
+  /** 額外參與搜尋的文字（例如原始的繁體標題），不顯示 */
+  alt?: string
   hint?: string
   keys?: string[]
   run(): void
@@ -16,6 +18,7 @@ interface Item {
 
 export function Palette({
   mode,
+  seed,
   commands,
   recent,
   folder,
@@ -24,6 +27,8 @@ export function Palette({
   onOpenFolder
 }: {
   mode: 'files' | 'commands' | 'recent' | null
+  /** 從選單列搜尋框帶進來的起始字 */
+  seed?: string
   commands: Cmd[]
   recent: string[]
   folder: string | null
@@ -40,19 +45,20 @@ export function Palette({
 
   useEffect(() => {
     if (!open) return
-    setQ('')
+    setQ(seed ?? '')
     setSel(0)
     requestAnimationFrame(() => inputRef.current?.focus())
     if (mode === 'files' && folder) window.api.listAll(folder).then(setFiles)
-  }, [open, mode, folder])
+  }, [open, mode, folder, seed])
 
   const items: Item[] = useMemo(() => {
     let all: Item[] = []
     if (mode === 'commands') {
       all = commands.map((c) => ({
         key: c.id,
-        title: c.title,
-        hint: c.group,
+        title: tr(c.title), // 顯示與搜尋都用目前介面語言：簡體介面用簡體搜，英文介面用英文搜
+        alt: tr(c.title) === c.title ? '' : c.title,
+        hint: tr(c.group),
         keys: c.keys?.[0] ? formatKeys(c.keys[0]) : undefined,
         run: c.run
       }))
@@ -68,7 +74,7 @@ export function Palette({
     }
     if (!q) return all.slice(0, 60)
     return all
-      .map((it) => ({ it, s: fuzzyScore(q, it.title + ' ' + (it.hint ?? '')) }))
+      .map((it) => ({ it, s: fuzzyScore(q, it.title + ' ' + (it.hint ?? '') + ' ' + (it.alt ?? '') + ' ' + it.key) }))
       .filter((x) => x.s >= 0)
       .sort((a, b) => b.s - a.s)
       .slice(0, 60)

@@ -15,7 +15,7 @@
 .workspace { background: transparent; }
 
 /* ---------- 通用玻璃材質 ---------- */
-.sidebar, .palette, .findbar, .drawer, .ctx-menu, .dock {
+.palette, .findbar, .drawer, .ctx-menu, .dock {
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 .sidebar { background: var(--glass-side); }
@@ -128,8 +128,9 @@
   background: conic-gradient(from var(--beam-angle), transparent 0 64%, var(--beam-a) 82%, var(--beam-b) 91%, transparent 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: beam 7s linear infinite;
+  animation: beam 7s linear infinite; animation-play-state: paused;
 }
+.gcard:hover > .gbeam { animation-play-state: running; }
 .gbeam.glow { filter: blur(7px); opacity: 0.5; padding: 3px; }
 @keyframes beam { to { --beam-angle: 360deg; } }
 
@@ -714,3 +715,7 @@ body > #root > .graph-inline { height: 100vh; }
 .ts-detail .link-btn { align-self: flex-start; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font-size: 13px; }
 
 .ts-scrim { z-index: 200; }
+
+/* 效能：視窗在背景／失焦時暫停所有動畫，避免風扇空轉；gcard 不常駐 will-change */
+body.fw-idle *, body.fw-idle *::before, body.fw-idle *::after { animation-play-state: paused !important; }
+.gcard:not(:hover) { will-change: auto; }

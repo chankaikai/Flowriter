@@ -474,6 +474,7 @@ export const RIBBON: RibbonTab[] = [
               { cmd: 'theme.system', label: '跟隨系統' }
             ]
           }),
+          r('app.themeStore', '主題市場', { icon: 'image', lg: true }),
           r('app.settings', '偏好設定', { icon: 'gear', lg: true }),
           r('app.about', '說明', {
             icon: 'book',
@@ -514,7 +515,8 @@ export const RIBBON: RibbonTab[] = [
           r('panel.notes', '頁邊便條', { icon: 'pen', lg: true }),
           r('panel.refs', '參考抽屜', { icon: 'book', lg: true }),
           r('doc.milestone', '里程碑', { icon: 'flag', lg: true }),
-          r('doc.compare', '文件比對', { icon: 'diag', lg: true })
+          r('doc.compare', '文件比對', { icon: 'diag', lg: true }),
+          r('doc.collab', '區域協作', { icon: 'link', lg: true })
         ]
       },
       {

@@ -22,11 +22,12 @@ interface Props {
   /** 行高滑桿用的設定 */
   /** 使用者自訂的隱藏／排序 */
   layout?: RibbonLayout
+  labels?: boolean
   spacing?: { settings: Pick<Settings, 'lineHeight' | 'paraGap' | 'listLineHeight'>; update(p: Partial<Settings>): void }
 }
 
 /** 仿 Word 的功能區：上方分頁，下方依群組排列按鈕；可收合。 */
-export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse, overrides, onInsertTable, spacing, layout }: Props) {
+export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse, overrides, onInsertTable, spacing, layout, labels = true }: Props) {
   const [subOpen, setSubOpen] = useState<string | null>(null)
   useEffect(() => {
     if (!subOpen) return
@@ -80,7 +81,7 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
       </div>
       {!collapsed && (
         <div
-          className={`rb-body${cur.compact ? ' compact' : ''}`}
+          className={`rb-body${cur.compact ? ' compact' : ''}${cur.compact && labels ? ' labeled' : ''}`}
           role="toolbar"
           aria-label={tr(cur.label)}
           onKeyDown={(e) => {
@@ -146,7 +147,7 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
                           onClick={() => setSubOpen(subOpen === it.cmd ? null : it.cmd)}
                         >
                           <span className={gl}>{icon ? <Icon name={icon} size={sm ? 20 : 22} /> : null}</span>
-                          {sm ? <span className="rb-caret">▾</span> : <span className="rb-lbl">{label} ▾</span>}
+                          {sm && !(labels && cur.compact) ? <span className="rb-caret">▾</span> : <span className="rb-lbl">{label ?? tr(cmd.title)} ▾</span>}
                         </button>
                         {subOpen === it.cmd && spacing && (
                           <div className="rb-drop sp-drop">
@@ -167,7 +168,7 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
                           onClick={() => setSubOpen(subOpen === it.cmd ? null : it.cmd)}
                         >
                           <span className={gl}>{glyph ? glyph : icon ? <Icon name={icon} size={sm ? 20 : 22} /> : null}</span>
-                          {sm ? <span className="rb-caret">▾</span> : <span className="rb-lbl">{label} ▾</span>}
+                          {sm && !(labels && cur.compact) ? <span className="rb-caret">▾</span> : <span className="rb-lbl">{label ?? tr(cmd.title)} ▾</span>}
                         </button>
                         {subOpen === it.cmd && (
                           <div className="rb-drop" role="menu">
@@ -202,7 +203,7 @@ export function Ribbon({ commands, checks, editorEnabled, collapsed, onCollapse,
                       <span className={gl}>
                         {glyph ? glyph : icon ? <Icon name={icon} size={sm ? 20 : 22} /> : null}
                       </span>
-                      {!sm && <span className="rb-lbl">{label}</span>}
+                      {(!sm || labels) && <span className="rb-lbl">{label ?? tr(cmd.title)}</span>}
                     </button>
                   )
                 })}

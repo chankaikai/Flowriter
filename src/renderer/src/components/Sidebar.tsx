@@ -150,7 +150,7 @@ function FileTree({
 
   // 在檔案管理器裡新增、刪除、改名之後，回到軟體時自動更新；開著的時候也每幾秒檢查一次
   useEffect(() => {
-    const tick = () => { if (!document.hidden) void refreshAll() }
+    const tick = () => { if (!document.hidden && document.hasFocus()) void refreshAll() }
     window.addEventListener('focus', tick)
     const id = window.setInterval(tick, 5000)
     return () => {

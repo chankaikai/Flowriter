@@ -63,6 +63,8 @@ export interface Settings {
   uiDensity: 'compact' | 'normal' | 'roomy'
   /** 功能區：隱藏的指令與各群組自訂順序 */
   ribbonHidden: string[]
+  /** 常用分頁的按鈕下方顯示功能名稱 */
+  ribbonLabels: boolean
   /** 自訂快捷鍵 */
   keyMap: Record<string, string[]>
   /** 提示框自訂名稱／圖示 */
@@ -148,6 +150,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiRadius: 'normal',
   uiDensity: 'normal',
   ribbonHidden: [],
+  ribbonLabels: true,
   keyMap: {},
   calloutNames: {},
   calloutIcons: {},

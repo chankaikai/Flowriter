@@ -16,6 +16,15 @@ import './styles/translucent.css'
 // Tauri 裡沒有 preload：先補上 window.api（Electron 裡什麼都不做）
 installTauriApi()
 
+// 視窗在背景或失焦時暫停所有 CSS 動畫（省電、降風扇）
+{
+  const sync = () => document.body.classList.toggle('fw-idle', document.hidden || !document.hasFocus())
+  window.addEventListener('blur', sync)
+  window.addEventListener('focus', sync)
+  document.addEventListener('visibilitychange', sync)
+  window.addEventListener('DOMContentLoaded', sync)
+}
+
 /** 把錯誤直接顯示在視窗裡，避免白屏時什麼線索都沒有。 */
 function showFatal(title: string, err: unknown): void {
   recordError(title, err)

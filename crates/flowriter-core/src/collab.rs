@@ -423,8 +423,11 @@ impl Session {
 
     /// 加入別人主持的文件。`addr` 形如 `192.168.1.5:7878`。
     pub fn join(name: &str, addr: &str, code: &str, cb: Callback) -> Result<Session, String> {
+        let addr = normalize_addr(addr);
         let sock = addr.to_socket_addrs().map_err(|_| "位址格式不對（例：192.168.1.5:7878）".to_string())?.next().ok_or("找不到這個位址")?;
-        let mut stream = TcpStream::connect_timeout(&sock, Duration::from_secs(5)).map_err(|e| format!("連不上主持人：{e}"))?;
+        let mut stream = TcpStream::connect_timeout(&sock, Duration::from_secs(6)).map_err(|e| {
+            format!("連不上主持人（{e}）。請確認：兩台在同一個 Wi-Fi／網段、位址與連接埠正確，並在主持人那台的 Windows 防火牆彈窗選「允許」（或手動允許 Flowriter 的私人網路連入）")
+        })?;
         let _ = stream.set_nodelay(true);
         let hello = obj([("t", s("hello")), ("name", s(name)), ("code", s(code.trim()))]);
         if !send(&mut stream, &hello) {
@@ -621,6 +624,22 @@ fn serve_client(stream: TcpStream, shared: Arc<Mutex<Shared>>, stop: Arc<AtomicB
     announce_peers(&mut g, &cb);
 }
 
+/// 整理使用者輸入的位址：去掉空白與 http://、全形冒號轉半形、沒寫連接埠就補預設 7878
+pub fn normalize_addr(raw: &str) -> String {
+    let mut a: String = raw.trim().replace('：', ":").replace('。', ".").replace('\u{3000}', "");
+    a.retain(|c| !c.is_whitespace());
+    for p in ["http://", "https://", "tcp://"] {
+        if let Some(r) = a.strip_prefix(p) {
+            a = r.to_string();
+        }
+    }
+    let a = a.trim_end_matches('/').to_string();
+    if a.contains(':') { a } else { format!("{a}:{DEFAULT_PORT}") }
+}
+
+/// 預設連接埠：固定好記，也方便在防火牆放行
+pub const DEFAULT_PORT: u16 = 7878;
+
 /// 區域網路上別人連得到的本機位址（拿來顯示給對方輸入）；找不到時回傳空
 pub fn local_ip() -> String {
     // 不會真的送封包：UDP connect 只是讓系統挑出對外網卡
@@ -637,6 +656,13 @@ pub fn local_ip() -> String {
 mod tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn normalizes_addr() {
+        assert_eq!(normalize_addr(" 192.168.1.5 "), "192.168.1.5:7878");
+        assert_eq!(normalize_addr("192.168.1.5：9000"), "192.168.1.5:9000");
+        assert_eq!(normalize_addr("http://10.0.0.2:7878/"), "10.0.0.2:7878");
+    }
 
     #[test]
     fn splits_blocks_and_respects_fences() {
