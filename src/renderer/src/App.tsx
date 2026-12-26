@@ -80,6 +80,7 @@ import { Splash, welcomed } from '@/components/Splash'
 import { changelogFor } from '@/lib/changelog'
 import { dismissUpdate, dismissedUpdate, isNewerVersion } from '@/lib/versionCmp'
 import { AboutPanel, UpdateBanner } from '@/components/AboutPanel'
+import { openRestartPrompt } from '@/components/UpdatePrompt'
 import { AdminConsole } from '@/components/AdminConsole'
 import { AnnPanel, AnnPopup, BellButton, useAnn } from '@/components/Announce'
 import { nextPopup, offFeatureForCmd, startAnn } from '@/lib/announce/store'
@@ -466,6 +467,31 @@ export default function App() {
       showToast(tr('儲存失敗，已取消關閉'))
     }
   }
+
+  /** 更新前先把所有已修改的文件存好；回傳 false 代表有東西沒存成，不該重啟 */
+  async function saveAllForUpdate(): Promise<boolean> {
+    try {
+      syncFromEditor()
+      if (dirtyRef.current) {
+        await save(true)
+        if (!docRef.current.path || mdRef.current !== savedRef.current) return false
+      }
+      for (const t of tabsRef.current) {
+        if (t.id === activeIdRef.current || t.md === t.saved) continue
+        if (!t.path) { showToast(trf('「{0}」尚未命名，請先另存新檔', stripExt(t.name))); return false }
+        if (!(await window.api.saveFile(t.path, t.md))) { showToast(tr('儲存失敗')); return false }
+      }
+      return true
+    } catch {
+      showToast(tr('儲存失敗'))
+      return false
+    }
+  }
+  const installUpdateNow = async (): Promise<void> => {
+    if (await saveAllForUpdate()) window.api.updateInstall()
+  }
+  const installUpdateRef = useRef(installUpdateNow)
+  installUpdateRef.current = installUpdateNow
 
   const saveAs = useCallback(async () => {
     syncFromEditor()
@@ -1893,6 +1919,20 @@ export default function App() {
     })
   }, [])
 
+  // 新版本：背景靜默下載；下載完成後問使用者要不要現在重啟（會先存檔），選稍後可再從右下角提示手動重啟
+  const updAuto = useRef<{ dl: string; ask: string }>({ dl: '', ask: '' })
+  useEffect(() => {
+    if (!upd.version) return
+    if (upd.state === 'available' && updAuto.current.dl !== upd.version) {
+      updAuto.current.dl = upd.version
+      void window.api.updateDownload()
+    } else if (upd.state === 'downloaded' && updAuto.current.ask !== upd.version) {
+      updAuto.current.ask = upd.version
+      setUpdHidden(false)
+      openRestartPrompt(upd.version, () => void installUpdateRef.current())
+    }
+  }, [upd.state, upd.version])
+
   // 全域快捷鍵（開啟時才註冊；被其他程式占用會提示）
   useEffect(() => {
     let alive = true
@@ -2238,7 +2278,7 @@ export default function App() {
       data-sidebar={settings.sidebarOpen ? 'open' : 'closed'}
       data-mode={mode}
     >
-      {!updHidden && panel !== 'about' && (!upd.version || !appVersion || isNewerVersion(appVersion, upd.version)) && (upd.state !== 'available' || upd.version !== dismissedUpdate()) && <UpdateBanner status={upd} onDismiss={() => { setUpdHidden(true); if (upd.version) dismissUpdate(upd.version) }} onAbout={() => setPanel('about')} />}
+      {!updHidden && panel !== 'about' && (!upd.version || !appVersion || isNewerVersion(appVersion, upd.version)) && (upd.state !== 'available' || upd.version !== dismissedUpdate()) && <UpdateBanner status={upd} onInstall={() => void installUpdateNow()} onDismiss={() => { setUpdHidden(true); if (upd.version) dismissUpdate(upd.version) }} onAbout={() => setPanel('about')} />}
       {splashOn && <Splash onDone={() => { setSplashOn(false); if (updatedFrom) setLogOpen(true) }} />}
       {logOpen && changelogFor(appVersion) && (
         <div className="prompt-scrim" onMouseDown={() => setLogOpen(false)}>

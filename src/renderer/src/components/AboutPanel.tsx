@@ -66,7 +66,7 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
         {status.state === 'available' ? (
           <button className="btn" onClick={() => void window.api.updateDownload()}>{tr('立即更新')}</button>
         ) : status.state === 'downloaded' ? (
-          <button className="btn" onClick={() => window.api.updateInstall()}>{tr('重啟並安裝')}</button>
+          <button className="btn" onClick={onInstall}>{tr('重啟並安裝')}</button>
         ) : (
           <button className="btn" disabled={busy || status.state === 'dev'} onClick={() => void window.api.updateCheck()}>{tr('檢查更新')}</button>
         )}
@@ -123,8 +123,9 @@ export function AboutPanel({ version, status, onAdmin }: Props & { onAdmin?: () 
 }
 
 /** 發現新版本時，畫面右下角的提示條（可稍後再說） */
-export function UpdateBanner({ status, onDismiss, onAbout }: { status: UpdateStatus; onDismiss(): void; onAbout(): void }) {
-  if (status.state !== 'available' && status.state !== 'downloading' && status.state !== 'downloaded') return null
+export function UpdateBanner({ status, onDismiss, onAbout, onInstall }: { status: UpdateStatus; onDismiss(): void; onAbout(): void; onInstall(): void }) {
+  // 新版本會在背景自動下載，只在下載完成後才提示
+  if (status.state !== 'downloaded') return null
   return (
     <div className="upd-banner" role="status">
       <div className="upd-text">

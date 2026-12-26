@@ -6,6 +6,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.0.14',
+    items: ['新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新']
+  },
+  {
     version: '1.0.13',
     items: ['改了 Univer 試算表的儲存格內容後，依賴它的圖表、程式碼塊和正文綁定會短暫閃一下，一眼看出牽動了誰']
   },

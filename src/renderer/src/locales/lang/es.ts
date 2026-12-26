@@ -1767,5 +1767,10 @@ export const ES: Dict = {
   "第 {0} 列": "Columna {0}",
   "加入表格「聯動閃動」與「條件格式」、樂譜匯出 PDF／MIDI、主題市場：改了表格儲存格，它自己和依賴它的圖表、程式碼塊會短暫閃一下；表格工具列可依規則替儲存格上色；譜的工具列多了「下載 PDF」「下載 MIDI」；「檢視 → 主題市場」像商店一樣瀏覽、一鍵安裝或移除主題，主題隨簽名公告檔下發": "Al cambiar una celda de una tabla, parpadean brevemente ella y los gráficos y bloques de código que dependen de ella. La barra de tablas colorea celdas según reglas (formato condicional) y la de partituras suma «Descargar PDF» y «Descargar MIDI». En «Ver → Tienda de temas» puedes explorar, instalar o quitar temas con un clic (llegan por el archivo de anuncios firmado)",
   "Univer 試算表加入「條件格式」、「資料驗證」（下拉清單、數值範圍限制）與「篩選／排序」，在工具列和右鍵選單裡使用；這三項是選配功能，載入失敗時不影響試算表本身": "Las hojas de Univer incorporan «formato condicional», «validación de datos» (listas desplegables, rangos numéricos) y «filtrar/ordenar», en la barra de herramientas y el menú contextual. Son módulos opcionales: si no cargan, la hoja no se ve afectada",
-  "改了 Univer 試算表的儲存格內容後，依賴它的圖表、程式碼塊和正文綁定會短暫閃一下，一眼看出牽動了誰": "Al cambiar una celda de una hoja Univer, los gráficos, bloques de código y enlaces de texto que dependen de ella parpadean brevemente, para ver de un vistazo qué se ve afectado"
+  "改了 Univer 試算表的儲存格內容後，依賴它的圖表、程式碼塊和正文綁定會短暫閃一下，一眼看出牽動了誰": "Al cambiar una celda de una hoja Univer, los gráficos, bloques de código y enlaces de texto que dependen de ella parpadean brevemente, para ver de un vistazo qué se ve afectado",
+  "新版本 {0} 已經下載好了": "La nueva versión {0} ya está descargada",
+  "現在重新啟動並完成更新嗎？重啟前會先儲存所有已修改的文件，你的資料不會丟失。": "¿Reiniciar ahora para terminar la actualización? Antes de reiniciar se guardarán todos los documentos modificados, así que no se pierden datos.",
+  "稍後再說": "Más tarde",
+  "儲存並重新啟動": "Guardar y reiniciar",
+  "新版本改為在背景自動下載，下載完成後詢問你是否現在重新啟動更新；重啟前會先儲存所有已修改的文件，選「稍後再說」可以晚點手動重啟更新": "Las versiones nuevas ahora se descargan solas en segundo plano y, al terminar, se te pregunta si quieres reiniciar ya; antes se guardan todos los documentos modificados. Con «Más tarde» puedes reiniciar a mano cuando quieras"
 }

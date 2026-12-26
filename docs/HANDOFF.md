@@ -214,3 +214,4 @@
 | 2026-12-26 | 1.0.13 | Univer 儲存格內容變動後，依賴圖下游節點閃動（`tableFx.flashAfterUniverEdit`，extras 的 univerWidget 在存檔回呼裡比對儲存格內容，沒變就不閃）。Univer 的 xlsx／csv 匯入匯出早就有（工具列「匯入／匯出」，走 Rust `sheet_import`／`sheet_export`），只帶值不帶公式與樣式。 |
 | 2026-12-26 | 1.0.13（僅後台） | 後台「功能開關」改為按分類選項卡（分類來自命令 `group`，`scripts/build-admin.mjs` 的 `catalog()` 現在輸出 group，沒有 group 的歸「格式」）：每個命令一個開關，停用即產生 `cmd:<id>` 開關，可選 10/25/50/100% 灰度，支援整類停用/恢復，受保護命令鎖定；原手動編輯器移到「進階：自訂開關」。公告列表每則加 ✕ 刪除與「清除所有已過期」，發布後用戶端即移除。新增命令後需重跑 `node scripts/build-admin.mjs`（測試會檢查）。 |
 | 2026-12-26 | 1.0.13（後台＋store） | 取消受保護命令：後台所有命令（含設定、存檔、開啟、檢查更新）都可停用，機制與其他命令一致；`store.ts` 的 PROTECTED 改為空集合。 |
+| 2026-12-26 | 1.0.14 | 更新改為背景靜默下載：App.tsx 偵測到 `available` 後自動 `updateDownload`（每個版本只觸發一次），`downloaded` 時彈出 `components/UpdatePrompt.ts`「儲存並重新啟動／稍後再說」；選重啟會先 `saveAllForUpdate()`（存目前與其他已命名分頁，未命名的提示先另存並中止）再 `updateInstall`。選稍後則右下角 `UpdateBanner`（現只在 downloaded 顯示）保留「重啟並安裝」，同樣先存檔。沿用整包覆蓋安裝，資料在使用者資料夾不受影響。 |
